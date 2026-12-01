@@ -1,11 +1,11 @@
 {
   "manifest_version": 2,
-  "name": "Clint Engine Bridge",
+  "name": "ModaFox Engine Bridge",
   "version": "1.2",
-  "description": "Connects Clint Gecko to the Gecko engine",
+  "description": "Connects ModaFox to the Gecko engine",
   "browser_specific_settings": {
     "gecko": {
-      "id": "clint@jhaiian.com"
+      "id": "modafox@modafox.org"
     }
   },
   "permissions": [

@@ -305,8 +305,8 @@
             android:name=".downloads.DownloadActionReceiver"
             android:exported="false">
             <intent-filter>
-                <action android:name="com.jhaiian.clint.DOWNLOAD_PAUSE" />
-                <action android:name="com.jhaiian.clint.DOWNLOAD_RESUME" />
+                <action android:name="org.modafox.browser.DOWNLOAD_PAUSE" />
+                <action android:name="org.modafox.browser.DOWNLOAD_RESUME" />
             </intent-filter>
         </receiver>
 

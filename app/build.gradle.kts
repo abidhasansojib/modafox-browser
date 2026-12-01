@@ -26,7 +26,7 @@ val buildAbis = onlyAbi?.let { listOf(it) } ?: allAbis
 val skipMinify = providers.gradleProperty("skipMinify").isPresent
 
 android {
-    namespace = "com.jhaiian.clint"
+    namespace = "org.modafox.browser"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -36,11 +36,11 @@ android {
     ndkVersion = "27.2.12479018"
 
     defaultConfig {
-        applicationId = "com.jhaiian.clint.gecko"
+        applicationId = "org.modafox.browser"
         minSdk = 26
         targetSdk = 37
-        versionCode = 8
-        versionName = "1.0.6-r2"
+        versionCode = 1
+        versionName = "1.0.0"
 
         externalNativeBuild {
             cmake {
