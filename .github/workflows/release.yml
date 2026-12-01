@@ -124,7 +124,7 @@ jobs:
             done
           }
 
-          rename_flavor github "ClintGecko-${VERSION}"
+          rename_flavor github "ModaFox-${VERSION}"
 
           echo "apk_dir=$OUT_DIR" >> "$GITHUB_OUTPUT"
 
@@ -155,14 +155,14 @@ jobs:
           if match:
               heading = match.group(1).strip()
               heading = re.sub(
-                  r"^(#{1,6} )(?!Clint Gecko\b)(.*)$",
-                  r"\1Clint Gecko \2",
+                  r"^(#{1,6} )(?!ModaFox\b)(.*)$",
+                  r"\1ModaFox \2",
                   heading,
               )
               body = match.group(2).strip()
               changelog_text = f"{heading}\n\n{body}" if body else heading
           else:
-              changelog_text = f"## Clint Gecko {tag}"
+              changelog_text = f"## ModaFox {tag}"
 
           with open(manifest, "r", encoding="utf-8") as fh:
               data = json.load(fh)
@@ -174,7 +174,7 @@ jobs:
           archs = ["arm64-v8a", "armeabi-v7a", "x86_64", "universal"]
           data["downloads"].pop("x86", None)
           for arch in archs:
-              apk_name = f"ClintGecko-{version}-{arch}.apk"
+              apk_name = f"ModaFox-{version}-{arch}.apk"
               data["downloads"][arch] = f"{base_url}/{apk_name}"
 
           with open(manifest, "w", encoding="utf-8") as fh:
@@ -227,7 +227,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.info.outputs.tag }}
-          name: "ClintGecko ${{ steps.info.outputs.version }} (${{ steps.info.outputs.release_label }})"
+          name: "ModaFox ${{ steps.info.outputs.version }} (${{ steps.info.outputs.release_label }})"
           prerelease: ${{ steps.info.outputs.is_prerelease }}
           body_path: release_notes.md
           files: ${{ steps.apks.outputs.apk_dir }}/*.apk

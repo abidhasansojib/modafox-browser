@@ -1,4 +1,4 @@
-name: Build Clint Gecko ARM64
+name: Build ModaFox ARM64
 
 on:
   workflow_dispatch:
@@ -60,6 +60,6 @@ jobs:
       - name: Upload arm64-v8a APK
         uses: actions/upload-artifact@v7
         with:
-          name: Clint-arm64-v8a
+          name: ModaFox-arm64-v8a
           path: app/build/outputs/apk/github/release/app-github-arm64-v8a-release.apk
           if-no-files-found: error
