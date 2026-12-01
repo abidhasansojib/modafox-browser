@@ -9,9 +9,9 @@ import androidx.compose.runtime.setValue
 
 internal data class MegaOffer(val link: org.modafox.browser.downloads.mega.MegaLink, val userAgent: String)
 
-internal enum class AddressBarPosition { TOP, BOTTOM, SPLIT }
+internal enum class AddressBarPosition { TOP, BOTTOM }
 
-internal enum class SuggestionType { FIND_IN_PAGE, CLINT_PAGE, TAB, BOOKMARK, HISTORY, SUGGESTION }
+internal enum class SuggestionType { FIND_IN_PAGE, TAB, BOOKMARK, HISTORY, SUGGESTION }
 
 internal data class SuggestionItem(
     val query: String,
@@ -119,6 +119,4 @@ internal class MainUiState {
     var createShortcutRequest by mutableStateOf<org.modafox.browser.browser.dialogs.CreateShortcutRequest?>(null)
     var favoriteRequest by mutableStateOf<org.modafox.browser.browser.home.HomeEditRequest?>(null)
     var openInAppRequest by mutableStateOf<org.modafox.browser.browser.webview.OpenInAppRequest?>(null)
-    var websiteBlockedRequest by mutableStateOf<org.modafox.browser.blocker.blockedpage.WebsiteBlockedRequest?>(null)
-    var parentalGate by mutableStateOf<org.modafox.browser.parental.ParentalGateRequest?>(null)
 }

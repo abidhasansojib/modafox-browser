@@ -21,12 +21,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.modafox.browser.R
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import io.noties.markwon.Markwon
 
 @Composable
 private fun DocumentViewerContent(state: DocumentViewerUiState) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     when {
         state.isLoading -> Box(
             Modifier.fillMaxWidth().padding(vertical = 32.dp),
@@ -70,8 +70,8 @@ fun DocumentViewerDialog(
     hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,

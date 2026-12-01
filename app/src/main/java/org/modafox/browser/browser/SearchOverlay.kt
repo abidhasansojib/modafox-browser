@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -42,7 +45,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -90,8 +92,8 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.rememberClintFavicon
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.rememberModaFoxFavicon
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.flow.drop
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.Orientation
@@ -162,7 +164,7 @@ internal fun SearchOverlay(
     canPaste: Boolean = false,
     onPasteAndGo: () -> Unit = {}
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -252,10 +254,10 @@ internal fun SearchOverlay(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp)
+                    .height(48.dp)
                     .clip(fieldShape)
                     .background(colors.addressBarColor)
-                    .padding(start = if (showEngineButton) 6.dp else 18.dp, end = 4.dp)
+                    .padding(start = if (showEngineButton) 6.dp else 16.dp, end = 4.dp)
             ) {
                 if (showEngineButton) {
                     Box {
@@ -381,14 +383,14 @@ internal fun SearchOverlay(
         }
     }
 
-    val bottomInsetPx = maxOf(WindowInsets.ime.getBottom(density), navBarPaddingPx)
+    val bottomInsets = WindowInsets.ime.union(WindowInsets(bottom = navBarPaddingPx))
     Surface(color = colors.background, modifier = modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.fillMaxSize().padding(
-                top = with(density) { statusBarPaddingPx.toDp() },
-                bottom = with(density) { bottomInsetPx.toDp() }
-            )
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = with(density) { statusBarPaddingPx.toDp() })
+                .windowInsetsPadding(bottomInsets)
         ) {
             if (isBottom) {
                 Box(modifier = Modifier.weight(1f, fill = true), contentAlignment = Alignment.BottomCenter) { suggestionsList() }
@@ -402,9 +404,9 @@ internal fun SearchOverlay(
 }
 
 private fun sectionOrder(order: String): List<SuggestionType> = when (order) {
-    SUGGESTIONS_ORDER_HISTORY -> listOf(SuggestionType.FIND_IN_PAGE, SuggestionType.CLINT_PAGE, SuggestionType.TAB, SuggestionType.HISTORY, SuggestionType.BOOKMARK, SuggestionType.SUGGESTION)
-    SUGGESTIONS_ORDER_WEB -> listOf(SuggestionType.FIND_IN_PAGE, SuggestionType.CLINT_PAGE, SuggestionType.TAB, SuggestionType.SUGGESTION, SuggestionType.BOOKMARK, SuggestionType.HISTORY)
-    else -> listOf(SuggestionType.FIND_IN_PAGE, SuggestionType.CLINT_PAGE, SuggestionType.TAB, SuggestionType.BOOKMARK, SuggestionType.HISTORY, SuggestionType.SUGGESTION)
+    SUGGESTIONS_ORDER_HISTORY -> listOf(SuggestionType.FIND_IN_PAGE, SuggestionType.TAB, SuggestionType.HISTORY, SuggestionType.BOOKMARK, SuggestionType.SUGGESTION)
+    SUGGESTIONS_ORDER_WEB -> listOf(SuggestionType.FIND_IN_PAGE, SuggestionType.TAB, SuggestionType.SUGGESTION, SuggestionType.BOOKMARK, SuggestionType.HISTORY)
+    else -> listOf(SuggestionType.FIND_IN_PAGE, SuggestionType.TAB, SuggestionType.BOOKMARK, SuggestionType.HISTORY, SuggestionType.SUGGESTION)
 }
 
 private fun rankMixed(items: List<SuggestionItem>, query: String): List<SuggestionItem> {
@@ -412,7 +414,7 @@ private fun rankMixed(items: List<SuggestionItem>, query: String): List<Suggesti
     return items.sortedBy { item ->
         val texts = listOf(item.displayText.lowercase(), readableUrl(item.query).lowercase())
         when {
-            item.type == SuggestionType.FIND_IN_PAGE || item.type == SuggestionType.CLINT_PAGE || item.type == SuggestionType.TAB -> 0
+            item.type == SuggestionType.FIND_IN_PAGE || item.type == SuggestionType.TAB -> 0
             q.isEmpty() -> 1
             texts.any { it.startsWith(q) } -> 1
             texts.any { text -> text.split(' ', '.', '/', '-', '_').any { it.startsWith(q) } } -> 2
@@ -423,7 +425,7 @@ private fun rankMixed(items: List<SuggestionItem>, query: String): List<Suggesti
 
 @Composable
 private fun FieldIconButton(icon: ImageVector, description: String, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onClick)
@@ -438,24 +440,32 @@ private fun FieldIconButton(icon: ImageVector, description: String, onClick: () 
 }
 
 @Composable
-private fun EngineIcon(engine: SearchEngineOption, size: Dp) {
-    val colors = LocalClintColors.current
-    val favicon = rememberClintFavicon(engine.homeUrl)
+internal fun EngineIcon(engine: SearchEngineOption, size: Dp) {
+    val colors = LocalModaFoxColors.current
+    val favicon = rememberModaFoxFavicon(engine.homeUrl)
+    val needsLightDisc = favicon != null && engine.key != "duckduckgo"
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.size(size).clip(RoundedCornerShape(size * 0.25f))
+        modifier = Modifier
+            .size(size)
+            .clip(CircleShape)
+            .then(if (needsLightDisc) Modifier.background(androidx.compose.ui.graphics.Color.White) else Modifier)
     ) {
         if (favicon != null) {
             Image(
                 bitmap = favicon.asImageBitmap(),
                 contentDescription = null,
-                modifier = Modifier.fillMaxSize()
+                contentScale = if (needsLightDisc) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(if (needsLightDisc) 2.5.dp else 0.dp)
+                    .clip(CircleShape)
             )
         } else {
             Icon(
                 imageVector = Icons.Filled.Search,
                 contentDescription = null,
-                tint = colors.primary,
+                tint = colors.iconTint,
                 modifier = Modifier.size(size * 0.8f)
             )
         }
@@ -464,7 +474,7 @@ private fun EngineIcon(engine: SearchEngineOption, size: Dp) {
 
 @Composable
 private fun PasteChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -497,7 +507,7 @@ private fun PasteChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 @Composable
 private fun SectionHeader(text: String, compact: Boolean) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Text(
         text = text,
         color = if (compact) colors.secondaryText else colors.primary,
@@ -515,7 +525,7 @@ private fun FavoritesGrid(
     onClick: (HomeSiteTile) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -573,7 +583,7 @@ private fun SuggestionSectionCard(
     onDelete: (SuggestionItem) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val compact = display.compact
     val rows = if (isBottom) section.items.asReversed() else section.items
 
@@ -588,7 +598,6 @@ private fun SuggestionSectionCard(
                 text = stringResource(
                     when (section.type) {
                         SuggestionType.FIND_IN_PAGE -> R.string.suggestion_section_find
-                        SuggestionType.CLINT_PAGE -> R.string.suggestion_section_clint
                         SuggestionType.TAB -> R.string.suggestion_section_tabs
                         SuggestionType.BOOKMARK -> R.string.bookmarks_title
                         SuggestionType.HISTORY -> R.string.history_title
@@ -637,13 +646,12 @@ private fun SuggestionRow(
     onFill: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val compact = display.compact
     val isUrl = item.type != SuggestionType.FIND_IN_PAGE && (item.query.startsWith("http://") || item.query.startsWith("https://"))
-    val isClintPage = item.type == SuggestionType.CLINT_PAGE
     val isTab = item.type == SuggestionType.TAB
-    val readableUrl = remember(item.query, isClintPage) { if (isClintPage) item.query else readableUrl(item.query) }
-    val hasTitle = (isUrl || isClintPage) && item.displayText != item.query
+    val readableUrl = remember(item.query) { readableUrl(item.query) }
+    val hasTitle = isUrl && item.displayText != item.query
     val titleText = if (isUrl && !hasTitle) readableUrl else item.displayText
     val addressText = when {
         !hasTitle || display.urlMode == SUGGESTIONS_URL_OFF -> null
@@ -652,8 +660,8 @@ private fun SuggestionRow(
     }
     val switchLabel = stringResource(R.string.suggestion_switch_to_tab)
     val subtitle = if (isTab) listOfNotNull(switchLabel, addressText).joinToString(" · ") else addressText
-    val isSearchTerm = !isUrl && !isClintPage && (item.type == SuggestionType.SUGGESTION || item.type == SuggestionType.HISTORY)
-    val favicon = if (isUrl) rememberClintFavicon(item.query) else null
+    val isSearchTerm = !isUrl && (item.type == SuggestionType.SUGGESTION || item.type == SuggestionType.HISTORY)
+    val favicon = if (isUrl) rememberModaFoxFavicon(item.query) else null
     val suggestionUrlDesc = stringResource(R.string.suggestion_url_desc)
     val removeLabel = stringResource(R.string.history_delete_desc)
     val fillLabel = stringResource(R.string.suggestion_fill_desc)
@@ -721,15 +729,15 @@ private fun SuggestionRow(
                 contentAlignment = Alignment.Center
             ) {
                 if (favicon != null) {
+                    val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
                     Image(
-                        bitmap = favicon.asImageBitmap(),
+                        bitmap = faviconBitmap,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp).clip(RoundedCornerShape(4.dp))
                     )
                 } else {
                     val fallbackIcon = when {
                         isFind -> Icons.Filled.FindInPage
-                        isClintPage -> Icons.Filled.SportsEsports
                         isTab -> Icons.Filled.Tab
                         item.type == SuggestionType.BOOKMARK -> Icons.Filled.Bookmark
                         item.type == SuggestionType.HISTORY && !isUrl -> Icons.Filled.History
@@ -739,7 +747,7 @@ private fun SuggestionRow(
                     Icon(
                         imageVector = fallbackIcon,
                         contentDescription = stringResource(R.string.suggestion_icon_desc),
-                        tint = if (item.type == SuggestionType.BOOKMARK || isClintPage || isTab || isFind) colors.primary else if (compact) colors.secondaryText else colors.iconTint,
+                        tint = if (item.type == SuggestionType.BOOKMARK || isTab || isFind) colors.primary else if (compact) colors.secondaryText else colors.iconTint,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -811,7 +819,7 @@ private fun domainOf(url: String): String =
 
 @Composable
 private fun highlightMatch(text: String, query: String, boldUntyped: Boolean): AnnotatedString {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     return remember(text, query, boldUntyped, colors.onSurface) {
         val start = if (query.isEmpty()) -1 else text.indexOf(query, ignoreCase = true)
         val bold = SpanStyle(fontWeight = FontWeight.SemiBold, color = colors.onSurface)

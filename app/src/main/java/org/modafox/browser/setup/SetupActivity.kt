@@ -20,23 +20,21 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.browser.webview.ClintGecko
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.browser.webview.SecureDns
 import org.modafox.browser.crash.CrashHandler
-import org.modafox.browser.customtheme.isCustomAccent
-import org.modafox.browser.extensions.ClintExtensions
+import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.extensions.ExtensionHost
 import org.modafox.browser.privacy.PrivacyPrefs
 import org.modafox.browser.ui.DocumentViewer
 import org.modafox.browser.ui.OverlayHostActivity
-import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.BrandConfig
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.util.LocaleHelper
 
-class SetupActivity : ClintActivity(), OverlayHostActivity {
+class SetupActivity : ModaFoxActivity(), OverlayHostActivity {
 
     private lateinit var uiState: SetupUiState
 
@@ -75,8 +73,7 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
             accent = prefs.getString("accent_color", "material_you") ?: "material_you"
             intensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
             language = prefs.getString(LocaleHelper.PREF_APP_LANGUAGE, LocaleHelper.LANGUAGE_SYSTEM) ?: LocaleHelper.LANGUAGE_SYSTEM
-            addressBarPosition = prefs.getString("address_bar_position", "top") ?: "top"
-            menuStyle = prefs.getString("menu_style", "popup") ?: "popup"
+            addressBarPosition = if (prefs.getString("address_bar_position", "top") == "bottom") "bottom" else "top"
             scrollHideMode = sanitizeScrollHideMode(prefs.getString("scroll_hide_mode", "off") ?: "off", addressBarPosition)
             httpsOnly = prefs.getBoolean("https_only", true)
             doNotTrack = prefs.getBoolean("do_not_track", true)
@@ -91,19 +88,16 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
             screenshotBlocking = prefs.getBoolean(PrivacyPrefs.SCREENSHOT_BLOCKING, PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING)
             hideStatusBar = prefs.getBoolean("hide_status_bar", false)
             hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-            showAllAccents = accent !in SetupCuratedAccents && !isCustomAccent(accent)
             notificationsGranted = notificationsAllowed(this@SetupActivity)
             notificationsAsked = prefs.getBoolean(PREF_NOTIFICATIONS_ASKED, false)
-            isDefaultBrowser = isClintDefaultBrowser()
-            animateEntrance = savedInstanceState == null
+            isDefaultBrowser = isModaFoxDefaultBrowser()
             if (savedInstanceState != null) restoreFrom(savedInstanceState)
         }
 
         setContent {
-            ClintComposeTheme(theme = uiState.theme) {
+            ModaFoxComposeTheme(theme = uiState.theme) {
                 SetupScreen(activity = this, state = uiState)
                 ExtensionHost()
-                ConfirmDialogHost(uiState.confirmDialogConfig, uiState.hideStatusBar, uiState.hideSystemNavigation) { uiState.confirmDialogConfig = null }
                 overlayContent?.invoke()
             }
         }
@@ -154,18 +148,11 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
         PreferenceManager.getDefaultSharedPreferences(this).edit().putBoolean(PREF_NOTIFICATIONS_ASKED, true).apply()
     }
 
-    fun restartAppAfterRestore() {
-        val restartIntent = packageManager.getLaunchIntentForPackage(packageName)
-        restartIntent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        if (restartIntent != null) startActivity(restartIntent)
-        android.os.Process.killProcess(android.os.Process.myPid())
-    }
-
     private fun refreshDefaultBrowserState() {
-        uiState.isDefaultBrowser = isClintDefaultBrowser()
+        uiState.isDefaultBrowser = isModaFoxDefaultBrowser()
     }
 
-    private fun isClintDefaultBrowser(): Boolean {
+    private fun isModaFoxDefaultBrowser(): Boolean {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://"))
         val info = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
         return info?.activityInfo?.packageName == packageName
@@ -190,19 +177,19 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
         uiState.addonRequests = uiState.addonRequests + addon.id
         writeChoices(complete = false)
         runCatching {
-            ClintGecko.init(this)
-            ClintExtensions.install(addon.downloadUrl)
+            ModaFoxGecko.init(this)
+            ModaFoxExtensions.install(addon.downloadUrl)
         }
     }
 
     fun finishSetup() {
         if (isFinishing) return
         writeChoices(complete = true)
-        if (ClintGecko.isRuntimeReady()) {
+        if (ModaFoxGecko.isRuntimeReady()) {
             SecureDns.apply(this)
             PrivacyPrefs.applyGeckoPrefs(this)
-            ClintGecko.applyTrackingProtection(this)
-            ClintGecko.setCookiePolicy(uiState.cookiePolicy)
+            ModaFoxGecko.applyTrackingProtection(this)
+            ModaFoxGecko.setCookiePolicy(uiState.cookiePolicy)
         }
         startMainActivity(animated = true)
     }
@@ -216,7 +203,6 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
             .putString(org.modafox.browser.browser.CustomSearchEngineNameKey, state.customEngineName)
             .putString(org.modafox.browser.browser.CustomSearchEngineUrlKey, state.customEngineUrl)
             .putString("address_bar_position", state.addressBarPosition)
-            .putString("menu_style", state.menuStyle)
             .putString("scroll_hide_mode", sanitizeScrollHideMode(state.scrollHideMode, state.addressBarPosition))
             .putBoolean("https_only", state.httpsOnly)
             .putBoolean("do_not_track", state.doNotTrack)

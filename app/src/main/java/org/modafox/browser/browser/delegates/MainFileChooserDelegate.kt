@@ -60,7 +60,7 @@ internal fun MainActivity.launchFileChooser(
     if (!isVideoOnly && canUseCamera) {
         try {
             val values = android.content.ContentValues().apply {
-                put(android.provider.MediaStore.Images.Media.TITLE, "clint_capture_${System.currentTimeMillis()}")
+                put(android.provider.MediaStore.Images.Media.TITLE, "modafox_capture_${System.currentTimeMillis()}")
                 put(android.provider.MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
             }
             val uri = contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)

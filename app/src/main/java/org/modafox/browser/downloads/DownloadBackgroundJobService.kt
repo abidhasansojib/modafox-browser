@@ -34,17 +34,17 @@ class DownloadBackgroundJobService : JobService() {
         }
 
         private fun hasActiveDownloads(): Boolean =
-            ClintDownloadManager.downloadsFlow.value.any { it.status in DownloadStatus.ACTIVELY_WORKING }
+            ModaFoxDownloadManager.downloadsFlow.value.any { it.status in DownloadStatus.ACTIVELY_WORKING }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onStartJob(params: JobParameters): Boolean {
         scope.launch {
-            ClintDownloadManager.resumeSystemPaused(applicationContext)
-            ClintDownloadManager.tryDequeueNext(applicationContext)
+            ModaFoxDownloadManager.resumeSystemPaused(applicationContext)
+            ModaFoxDownloadManager.tryDequeueNext(applicationContext)
             while (true) {
-                ClintDownloadManager.downloadsFlow.first { list -> list.none { it.status in DownloadStatus.ACTIVELY_WORKING } }
+                ModaFoxDownloadManager.downloadsFlow.first { list -> list.none { it.status in DownloadStatus.ACTIVELY_WORKING } }
                 delay(IDLE_GRACE_MS)
                 if (!hasActiveDownloads()) break
             }
@@ -55,12 +55,12 @@ class DownloadBackgroundJobService : JobService() {
 
     override fun onStopJob(params: JobParameters): Boolean {
         scope.coroutineContext.cancelChildren()
-        val paused = ClintDownloadManager.downloadsFlow.value
+        val paused = ModaFoxDownloadManager.downloadsFlow.value
             .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable }
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Background download job stopped by the system; pausing ${paused.size} download(s) until it runs again" }
         paused.forEach {
-            ClintDownloadManager.timeoutPausedIds.add(it.id)
-            ClintDownloadManager.pause(applicationContext, it.id)
+            ModaFoxDownloadManager.timeoutPausedIds.add(it.id)
+            ModaFoxDownloadManager.pause(applicationContext, it.id)
         }
         val unresumableLeft = DownloadForegroundService.hasUnresumableTransfer() &&
             !DownloadForegroundService.startService(applicationContext)

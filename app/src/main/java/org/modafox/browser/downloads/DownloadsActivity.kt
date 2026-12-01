@@ -26,21 +26,21 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ClintSnackbarHost
+import org.modafox.browser.ui.ModaFoxSnackbarHost
 import org.modafox.browser.ui.ConfirmDialogHostActivity
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.SnackbarHostActivity
 import org.modafox.browser.ui.rememberMaxContentWidth
-import org.modafox.browser.ui.showClintSnackbar
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.showModaFoxSnackbar
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
+open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
 
     protected open val isDownloadReceiver: Boolean get() = false
 
@@ -108,7 +108,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     }
 
     private fun submitManualDownload(submission: ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) {
-        val ua = submission.userAgent.ifBlank { org.modafox.browser.browser.webview.ClintGecko.defaultUserAgent() }
+        val ua = submission.userAgent.ifBlank { org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent() }
         performManualDownload(
             submission = submission,
             userAgent = ua,
@@ -123,7 +123,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
                     finish()
                     return@performManualDownload
                 }
-                showClintSnackbar(
+                showModaFoxSnackbar(
                     message = getString(
                         if (submission.startPaused) R.string.download_added_paused else R.string.toast_downloading,
                         submission.filename
@@ -158,7 +158,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
 
         if (isDownloadReceiver) {
             setContent {
-                ClintComposeTheme(theme = theme) {
+                ModaFoxComposeTheme(theme = theme) {
                     Box {
                         if (uiState.manualDownloadDialogOpen) {
                             androidx.compose.runtime.key(uiState.manualDownloadPrefillUrl, uiState.manualDownloadSession) {
@@ -183,9 +183,9 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
         }
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 val maxContentWidth = rememberMaxContentWidth(this)
-                val everyItem by ClintDownloadManager.downloadsFlow.collectAsState()
+                val everyItem by ModaFoxDownloadManager.downloadsFlow.collectAsState()
                 val activeProfileId = remember { org.modafox.browser.profiles.ActiveProfile.id(this@DownloadsActivity) }
                 val allItems = remember(everyItem) { everyItem.filter { it.isIncognito || it.profileId == activeProfileId } }
 
@@ -221,9 +221,9 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
                             startActivity(Intent(this@DownloadsActivity, org.modafox.browser.settings.SettingsActivity::class.java)
                                 .putExtra(org.modafox.browser.settings.SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings"))
                         },
-                        onPause = { id -> ClintDownloadManager.pauseByUser(this@DownloadsActivity, id) },
-                        onResume = { id -> ClintDownloadManager.resume(this@DownloadsActivity, id) },
-                        onRetry = { id -> ClintDownloadManager.retryFailed(this@DownloadsActivity, id) },
+                        onPause = { id -> ModaFoxDownloadManager.pauseByUser(this@DownloadsActivity, id) },
+                        onResume = { id -> ModaFoxDownloadManager.resume(this@DownloadsActivity, id) },
+                        onRetry = { id -> ModaFoxDownloadManager.retryFailed(this@DownloadsActivity, id) },
                         itemActions = DownloadItemActions(
                             onOpen = { item -> handleOpenItem(item) },
                             onShare = { item -> shareFile(item) },
@@ -255,7 +255,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
                         DownloadConflictDialog(req, hideStatusBar, hideSystemNavigation) { uiState.conflictDialogRequest = null }
                     }
                     overlayContent?.invoke()
-                    ClintSnackbarHost(hostState = snackbarHostState)
+                    ModaFoxSnackbarHost(hostState = snackbarHostState)
                 }
             }
         }
@@ -271,7 +271,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     override fun onResume() {
         super.onResume()
         uiState.appearance = DownloadAppearance.read(PreferenceManager.getDefaultSharedPreferences(this))
-        ClintDownloadManager.resumeTimeoutPaused(this)
+        ModaFoxDownloadManager.resumeTimeoutPaused(this)
     }
 
     private fun pathFor(item: DownloadItem): String = when {
@@ -295,7 +295,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
         lifecycleScope.launch {
             withContext(Dispatchers.Default) {
                 toRemove.forEachIndexed { index, item ->
-                    ClintDownloadManager.remove(this@DownloadsActivity, item.id, deleteFromStorage)
+                    ModaFoxDownloadManager.remove(this@DownloadsActivity, item.id, deleteFromStorage)
                     val done = index + 1
                     withContext(Dispatchers.Main) { uiState.deleteProgress = DeleteProgress(done, count) }
                 }
@@ -316,7 +316,7 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
     private fun handleOpenIntent(intent: Intent?) {
         val id = intent?.getIntExtra(EXTRA_OPEN_ID, -1) ?: return
         if (id == -1) return
-        val item = ClintDownloadManager.findItem(id) ?: return
+        val item = ModaFoxDownloadManager.findItem(id) ?: return
         handleOpenItem(item)
     }
 
@@ -392,8 +392,8 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
             positiveLabel = getString(R.string.redownload_confirm_action),
             onPositive = {
                 items.forEach { item ->
-                    ClintDownloadManager.remove(this, item.id, true)
-                    ClintDownloadManager.redownloadItem(this, item)
+                    ModaFoxDownloadManager.remove(this, item.id, true)
+                    ModaFoxDownloadManager.redownloadItem(this, item)
                 }
                 lastRefreshMs = 0L
                 uiState.exitSelectionMode()
@@ -500,9 +500,9 @@ open class DownloadsActivity : ClintActivity(), OverlayHostActivity, SnackbarHos
             message = getString(R.string.redownload_confirm_message),
             positiveLabel = getString(R.string.redownload_confirm_action),
             onPositive = {
-                ClintDownloadManager.remove(this, item.id, true)
+                ModaFoxDownloadManager.remove(this, item.id, true)
                 lastRefreshMs = 0L
-                ClintDownloadManager.redownloadItem(this, item)
+                ModaFoxDownloadManager.redownloadItem(this, item)
             },
             negativeLabel = getString(R.string.action_cancel)
         )

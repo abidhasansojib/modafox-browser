@@ -78,21 +78,21 @@ internal object DownloadScheduleMonitor {
 
     fun reconcile(context: Context) {
         if (isWithinWindow(context)) {
-            val toResume = ClintDownloadManager.downloadsFlow.value
+            val toResume = ModaFoxDownloadManager.downloadsFlow.value
                 .filter { it.status == DownloadStatus.PAUSED && it.waitingForSchedule }
                 .map { it.id }
             scheduleWaitingIds.clear()
-            toResume.forEach { ClintDownloadManager.resume(context, it) }
-            ClintDownloadManager.tryDequeueNext(context)
+            toResume.forEach { ModaFoxDownloadManager.resume(context, it) }
+            ModaFoxDownloadManager.tryDequeueNext(context)
         } else {
-            val toPause = ClintDownloadManager.downloadsFlow.value.filter {
+            val toPause = ModaFoxDownloadManager.downloadsFlow.value.filter {
                 (it.status == DownloadStatus.QUEUED || it.status in DownloadStatus.ACTIVELY_WORKING) &&
                     it.scheduledStartAtMillis == 0L
             }
             toPause.forEach { item ->
-                ClintDownloadManager.updateItem(item.id) { it.copy(waitingForSchedule = true) }
+                ModaFoxDownloadManager.updateItem(item.id) { it.copy(waitingForSchedule = true) }
                 scheduleWaitingIds.add(item.id)
-                ClintDownloadManager.pause(context, item.id)
+                ModaFoxDownloadManager.pause(context, item.id)
             }
         }
         scheduleNextCheck(context)
@@ -108,13 +108,13 @@ class DownloadScheduleWorker(appContext: Context, params: WorkerParameters) :
 
     override suspend fun doWork(): Result {
         runCatching { setForeground(foregroundInfo()) }
-        ClintDownloadManager.init(applicationContext).join()
+        ModaFoxDownloadManager.init(applicationContext).join()
         DownloadScheduleMonitor.reconcile(applicationContext)
         return Result.success()
     }
 
     private fun foregroundInfo(): ForegroundInfo {
-        ClintDownloadManager.createNotificationChannel(applicationContext)
+        ModaFoxDownloadManager.createNotificationChannel(applicationContext)
         val notification = DownloadNotificationHelper.buildSummaryNotification(applicationContext, 0)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ForegroundInfo(

@@ -88,7 +88,7 @@ private fun DownloadsActivity.checkConflictAndEnqueueManual(
     onDismiss: () -> Unit,
     onRename: () -> Unit
 ) {
-    val existing = ClintDownloadManager.findActiveDownloadForUrl(submission.url)
+    val existing = ModaFoxDownloadManager.findActiveDownloadForUrl(submission.url)
     if (existing != null) {
         uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
             title = getString(R.string.download_already_active_title),
@@ -126,7 +126,7 @@ private fun DownloadsActivity.enqueueManualDownload(
             concurrentSegments = submission.concurrentSegments,
             convertTsToMp4 = submission.convertTsToMp4
         )
-        ClintDownloadManager.enqueueStream(
+        ModaFoxDownloadManager.enqueueStream(
             context = this,
             request = request,
             videoWidth = submission.streamVideoWidth,
@@ -141,7 +141,7 @@ private fun DownloadsActivity.enqueueManualDownload(
         )
         return
     }
-    ClintDownloadManager.enqueue(
+    ModaFoxDownloadManager.enqueue(
         this, submission.url, submission.filename, userAgent, submission.referer, submission.cookies,
         submission.retryEnabled, submission.unmeteredOnly, submission.splitParts, submission.multithreadingParts,
         submission.speedLimitBytesPerSec, submission.locationMode, submission.customLocationUri, submission.scheduledStartAtMillis,
@@ -187,8 +187,8 @@ private fun DownloadsActivity.deleteExistingManual(
     customLocationUri: String?,
     categorizeEnabled: Boolean
 ) {
-    val matchingIds = ClintDownloadManager.downloadsFlow.value.filter { it.filename == filename }.map { it.id }
-    matchingIds.forEach { ClintDownloadManager.remove(this, it, deleteFile = true) }
+    val matchingIds = ModaFoxDownloadManager.downloadsFlow.value.filter { it.filename == filename }.map { it.id }
+    matchingIds.forEach { ModaFoxDownloadManager.remove(this, it, deleteFile = true) }
     val isSaf = locationMode == DownloadSettingsKeys.MODE_CUSTOM
     if (isSaf) {
         val treeUri = customLocationUri?.let { Uri.parse(it) } ?: DownloadFileHelper.getSafTreeUri(this)

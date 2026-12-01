@@ -14,7 +14,6 @@ internal fun tabItemKey(tabId: String): String = "tab:$tabId"
 internal fun groupHeaderKey(groupId: String): String = "group:$groupId"
 internal fun tabCardOriginKey(tabId: String): String = "card:$tabId"
 internal fun groupCardOriginKey(groupId: String): String = "groupCard:$groupId"
-internal fun groupChipKey(groupId: String): String = "chip:$groupId"
 internal fun groupFillerKey(groupId: String, slot: Int): String = "filler:$groupId:$slot"
 internal fun groupFooterKey(groupId: String): String = "footer:$groupId"
 internal fun groupBeforeKey(groupId: String): String = "before:$groupId"
@@ -44,7 +43,6 @@ internal class TabDragState(private val gridState: LazyGridState) {
     var draggingGroupId by mutableStateOf<String?>(null)
         private set
     val active: Boolean get() = draggingId != null || draggingGroupId != null
-    val dragDistance: Float get() = dragOffset.getDistance()
     var dragOffset by mutableStateOf(Offset.Zero)
         private set
     var originOffset: Offset = Offset.Zero
@@ -56,11 +54,11 @@ internal class TabDragState(private val gridState: LazyGridState) {
         private set
 
     var gridOriginInRoot: Offset = Offset.Zero
-    val chipBounds = mutableMapOf<String, Rect>()
     val handleOrigins = mutableMapOf<String, Offset>()
     var collapsedGroupIds: Set<String> = emptySet()
     var columns: Int = 1
     var mergeEnabled: Boolean = true
+    var groupIsTile: Boolean = false
     private var pointerStartInRoot: Offset = Offset.Zero
 
     fun start(tabId: String, touchOffset: Offset, originKey: String = tabId) {
@@ -97,8 +95,7 @@ internal class TabDragState(private val gridState: LazyGridState) {
             hoverKey = if (item != null) refineGroupDragKey(item, inGrid) else endDropKey(inGrid)
             return
         }
-        hoverKey = chipBounds.entries.firstOrNull { it.value.contains(pointer) }?.let { groupChipKey(it.key) }
-            ?: if (item != null) refineItemKey(item, inGrid) else endDropKey(inGrid)
+        hoverKey = if (item != null) refineItemKey(item, inGrid) else endDropKey(inGrid)
     }
 
     private fun refineGroupDragKey(item: LazyGridItemInfo, inGrid: Offset): Any? {
@@ -108,9 +105,10 @@ internal class TabDragState(private val gridState: LazyGridState) {
         return when {
             key.startsWith("group:") -> {
                 val groupId = key.removePrefix("group:")
+                val fraction = if (groupIsTile && columns > 1) xFraction else yFraction
                 when {
                     groupId == draggingGroupId -> key
-                    yFraction < 0.5f -> groupBeforeKey(groupId)
+                    fraction < 0.5f -> groupBeforeKey(groupId)
                     else -> groupAfterKey(groupId)
                 }
             }
@@ -128,11 +126,24 @@ internal class TabDragState(private val gridState: LazyGridState) {
         return when {
             key.startsWith("group:") -> {
                 val groupId = key.removePrefix("group:")
-                val fraction = (inGrid.y - item.offset.y) / item.size.height.coerceAtLeast(1)
-                when {
-                    fraction < 0.35f -> groupBeforeKey(groupId)
-                    groupId in collapsedGroupIds && fraction > 0.65f -> groupAfterKey(groupId)
-                    else -> key
+                if (groupIsTile) {
+                    val fraction = if (columns > 1) {
+                        (inGrid.x - item.offset.x) / item.size.width.coerceAtLeast(1)
+                    } else {
+                        (inGrid.y - item.offset.y) / item.size.height.coerceAtLeast(1)
+                    }
+                    when {
+                        fraction < 0.25f -> groupBeforeKey(groupId)
+                        fraction > 0.75f -> groupAfterKey(groupId)
+                        else -> key
+                    }
+                } else {
+                    val fraction = (inGrid.y - item.offset.y) / item.size.height.coerceAtLeast(1)
+                    when {
+                        fraction < 0.35f -> groupBeforeKey(groupId)
+                        groupId in collapsedGroupIds && fraction > 0.65f -> groupAfterKey(groupId)
+                        else -> key
+                    }
                 }
             }
             key.startsWith("footer:") -> groupAfterKey(key.removePrefix("footer:"))

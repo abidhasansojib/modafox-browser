@@ -83,7 +83,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -96,7 +96,7 @@ sealed interface DownloadRowProgress {
 @Composable
 internal fun SpeedGraph(samples: List<Long>, color: Color, modifier: Modifier = Modifier) {
     val fill = color.copy(alpha = 0.14f)
-    val baseline = LocalClintColors.current.divider
+    val baseline = LocalModaFoxColors.current.divider
     Canvas(modifier) {
         val stroke = 2.5.dp.toPx()
         val usableHeight = size.height - stroke * 2
@@ -136,7 +136,7 @@ internal fun PartsStrip(
     minCellWidth: Dp? = null,
     maxHeight: Dp? = null
 ) {
-    val track = LocalClintColors.current.primary.copy(alpha = 0.12f)
+    val track = LocalModaFoxColors.current.primary.copy(alpha = 0.12f)
     val partial = color.copy(alpha = 0.55f)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val safeColumns = if (minCellWidth != null) {
@@ -166,7 +166,7 @@ internal fun PartsStrip(
 
 @Composable
 internal fun ProgressRing(progress: DownloadRowProgress, color: Color, modifier: Modifier = Modifier, strokeWidth: Dp = 4.dp) {
-    val track = LocalClintColors.current.primary.copy(alpha = 0.14f)
+    val track = LocalModaFoxColors.current.primary.copy(alpha = 0.14f)
     val sweepStart = if (progress is DownloadRowProgress.Indeterminate) {
         val transition = rememberInfiniteTransition(label = "ring")
         val angle by transition.animateFloat(
@@ -202,7 +202,7 @@ internal fun DownloadThumb(
     selected: Boolean = false,
     thumbnail: DownloadThumbnail? = rememberDownloadThumbnail(item, requestPx)
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val bitmap = thumbnail?.bitmap
     Box(
         modifier.clip(RoundedCornerShape(corner)).background(colors.primary.copy(alpha = 0.10f)),
@@ -241,7 +241,7 @@ internal fun DownloadThumb(
 
 @Composable
 internal fun StatChip(text: String, icon: ImageVector? = null, emphasized: Boolean = false, error: Boolean = false) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val tint = when {
         error -> colors.colorError
         emphasized -> colors.primary

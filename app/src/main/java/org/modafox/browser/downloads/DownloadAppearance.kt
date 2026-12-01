@@ -43,30 +43,12 @@ enum class SheetActionId(@StringRes val label: Int, val icon: ImageVector) {
     COPY_LINK(R.string.downloads_sheet_copy_link, Icons.Filled.Link),
     COPY_NAME(R.string.downloads_sheet_copy_name, Icons.Filled.ContentCopy),
     COPY_PATH(R.string.downloads_sheet_copy_path, Icons.Filled.ContentCopy),
-    PROPERTIES(R.string.download_menu_properties, Icons.Filled.Info),
-    LOG(R.string.download_log_view, Icons.Filled.BugReport)
+    PROPERTIES(R.string.download_menu_properties, Icons.Filled.Info)
 }
 
 object DownloadAppearanceKeys {
-    const val PROGRESS_STYLE = "download_appearance_progress_style"
-    const val DENSITY = "download_appearance_density"
-    const val SHOW_THUMBNAIL = "download_appearance_show_thumbnail"
-    const val SHOW_SPEED = "download_appearance_show_speed"
-    const val SHOW_ETA = "download_appearance_show_eta"
-    const val SHOW_SOURCE = "download_appearance_show_source"
-    const val SHOW_PARTS = "download_appearance_show_parts"
-    const val SHOW_LIVE_STATS = "download_appearance_show_live_stats"
-    const val SHOW_ITEM_GRAPH = "download_appearance_show_item_graph"
-    const val SHOW_TOTAL_GRAPH = "download_appearance_show_total_graph"
-    const val TAP_ACTION = "download_appearance_tap_action"
-    const val SHEET_ACTIONS = "download_appearance_sheet_actions"
     const val SORT_KEY = "download_appearance_sort_key"
     const val SORT_ORDER = "download_appearance_sort_order"
-    const val NOTIF_ACTIONS = "download_notification_actions"
-    const val NOTIF_SPEED = "download_notification_speed"
-    const val NOTIF_PROGRESS = "download_notification_progress"
-    const val NOTIF_QUIET_COMPLETE = "download_notification_quiet_complete"
-    const val NOTIF_LIVE_UPDATE = "download_notification_live_update"
 }
 
 data class DownloadAppearance(
@@ -94,28 +76,8 @@ data class DownloadAppearance(
         fun read(prefs: SharedPreferences): DownloadAppearance {
             val key = enumOf(prefs.getString(DownloadAppearanceKeys.SORT_KEY, null), DownloadSortKey.DATE)
             return DownloadAppearance(
-                progressStyle = enumOf(prefs.getString(DownloadAppearanceKeys.PROGRESS_STYLE, null), DownloadProgressStyle.RING),
-                density = enumOf(prefs.getString(DownloadAppearanceKeys.DENSITY, null), DownloadDensity.COMFORTABLE),
-                showThumbnail = prefs.getBoolean(DownloadAppearanceKeys.SHOW_THUMBNAIL, true),
-                showSpeed = prefs.getBoolean(DownloadAppearanceKeys.SHOW_SPEED, true),
-                showEta = prefs.getBoolean(DownloadAppearanceKeys.SHOW_ETA, true),
-                showSource = prefs.getBoolean(DownloadAppearanceKeys.SHOW_SOURCE, false),
-                showParts = prefs.getBoolean(DownloadAppearanceKeys.SHOW_PARTS, true),
-                showLiveStats = prefs.getBoolean(DownloadAppearanceKeys.SHOW_LIVE_STATS, true),
-                showItemGraph = prefs.getBoolean(DownloadAppearanceKeys.SHOW_ITEM_GRAPH, true),
-                showTotalGraph = prefs.getBoolean(DownloadAppearanceKeys.SHOW_TOTAL_GRAPH, true),
-                tapAction = enumOf(prefs.getString(DownloadAppearanceKeys.TAP_ACTION, null), DownloadTapAction.OPEN),
-                sheetActions = prefs.getString(DownloadAppearanceKeys.SHEET_ACTIONS, null)
-                    ?.split(',')
-                    ?.mapNotNull { id -> SheetActionId.entries.firstOrNull { it.name == id } }
-                    ?: SheetActionId.entries,
                 sortKey = key,
-                sortOrder = enumOf(prefs.getString(DownloadAppearanceKeys.SORT_ORDER, null), defaultSortOrder(key)),
-                notifActions = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_ACTIONS, true),
-                notifSpeed = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_SPEED, true),
-                notifProgress = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_PROGRESS, true),
-                notifQuietComplete = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_QUIET_COMPLETE, false),
-                notifLiveUpdate = prefs.getBoolean(DownloadAppearanceKeys.NOTIF_LIVE_UPDATE, true)
+                sortOrder = enumOf(prefs.getString(DownloadAppearanceKeys.SORT_ORDER, null), defaultSortOrder(key))
             )
         }
 

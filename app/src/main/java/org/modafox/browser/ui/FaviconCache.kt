@@ -6,8 +6,6 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import android.os.Handler
 import android.os.Looper
-import androidx.preference.PreferenceManager
-import org.modafox.browser.settings.datasaver.DataSaverMode
 import java.io.File
 import java.net.URL
 import java.security.MessageDigest
@@ -26,11 +24,6 @@ object FaviconCache {
         }.getOrDefault("")
     }
 
-    private fun isNetworkBlocked(context: Context): Boolean {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return DataSaverMode.isActive(prefs) && prefs.getBoolean("data_saver_disable_favicons", true)
-    }
-
     fun load(context: Context, faviconUrl: String, cacheOnly: Boolean = false, onResult: (Bitmap?) -> Unit) {
         if (faviconUrl.isEmpty()) {
             onResult(null)
@@ -39,7 +32,6 @@ object FaviconCache {
         val key = keyFor(faviconUrl)
         memoryCache[key]?.let { onResult(it); return }
         val appContext = context.applicationContext
-        val cacheOnly = cacheOnly || isNetworkBlocked(appContext)
         executor.execute {
             val file = diskFile(appContext, key)
             val cached = if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
@@ -70,10 +62,6 @@ object FaviconCache {
         }
         val key = keyFor(faviconUrl)
         memoryCache[key]?.let { onResult(it); return }
-        if (isNetworkBlocked(context.applicationContext)) {
-            onResult(null)
-            return
-        }
         executor.execute {
             val bmp = tryFetch(faviconUrl) ?: tryFetch(fallbackUrlFor(faviconUrl))
             if (bmp != null) memoryCache[key] = bmp

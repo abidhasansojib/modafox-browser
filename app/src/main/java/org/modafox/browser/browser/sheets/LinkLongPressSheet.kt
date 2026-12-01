@@ -5,7 +5,6 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Workspaces
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.Download
@@ -52,17 +51,17 @@ import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.ui.ClintSheetWindowInsets
+import org.modafox.browser.ui.ModaFoxSheetWindowInsets
 import org.modafox.browser.ui.FaviconCache
 import org.modafox.browser.ui.rememberSheetFlingConnection
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 data class LinkLongPressRequest(val url: String, val linkText: String, val imageUrl: String = "", val imageAlt: String = "")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainActivity, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
@@ -96,11 +95,11 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
+        contentWindowInsets = { ModaFoxSheetWindowInsets },
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        org.modafox.browser.ui.ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        org.modafox.browser.ui.ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxSheetHeight).nestedScroll(flingBoundaryConnection), state = listState) {
         item {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -136,7 +135,7 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
                     dismissAnd { activity.onLinkOpenInNormalTab(request.url) }
                 }
             } else {
-                LongPressActionRow(androidx.compose.material.icons.Icons.Filled.VisibilityOff, stringResource(R.string.link_open_incognito)) {
+                LongPressActionRow(org.modafox.browser.ui.IncognitoIcon, stringResource(R.string.link_open_incognito)) {
                     dismissAnd { activity.onLinkOpenIncognito(request.url) }
                 }
             }
@@ -180,7 +179,7 @@ internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainAct
 }
 
 @Composable
-private fun LinkFaviconChip(favicon: Bitmap?, colors: org.modafox.browser.ui.theme.ClintColors) {
+private fun LinkFaviconChip(favicon: Bitmap?, colors: org.modafox.browser.ui.theme.ModaFoxColors) {
     val chipShape = RoundedCornerShape(11.dp)
     Box(
         Modifier.size(40.dp).clip(chipShape).background(colors.surfaceVariant).border(1.dp, colors.popupStroke, chipShape),

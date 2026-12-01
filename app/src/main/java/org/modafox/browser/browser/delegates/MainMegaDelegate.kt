@@ -5,8 +5,8 @@ import android.net.Uri
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.browser.webview.ClintWebView
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.browser.webview.ModaFoxWebView
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DEFAULT_SPEED_LIMIT_UNIT
 import org.modafox.browser.downloads.DownloadCategories
 import org.modafox.browser.downloads.DownloadFileHelper
@@ -19,11 +19,11 @@ import org.modafox.browser.downloads.mega.MegaLink
 import org.modafox.browser.downloads.mega.MegaSource
 import org.modafox.browser.downloads.resolveSpeedLimitBytesPerSec
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.showClintSnackbar
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.showModaFoxSnackbar
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.browser.MegaOffer
 
-internal fun MainActivity.maybeOfferMegaDownload(webView: ClintWebView, url: String) {
+internal fun MainActivity.maybeOfferMegaDownload(webView: ModaFoxWebView, url: String) {
     val tabId = tabManager.tabs.firstOrNull { it.webView === webView }?.id ?: return
     val link = MegaLink.parse(url)
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -54,7 +54,7 @@ internal fun MainActivity.showMegaDownload(link: MegaLink, userAgent: String, al
     val unmeteredOnly = prefs.getBoolean(DownloadSettingsKeys.PREF_UNMETERED_ONLY, DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY)
 
     overlayContent = {
-        ClintComposeTheme(theme = theme) {
+        ModaFoxComposeTheme(theme = theme) {
             MegaDownloadDialog(
                 hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 link = link,
@@ -105,7 +105,7 @@ private fun MainActivity.showMegaFileDialog(link: MegaLink.File, info: MegaFileI
         initialSpeedLimitUnit = prefs.getString(DownloadSettingsKeys.PREF_SPEED_LIMIT_UNIT, DEFAULT_SPEED_LIMIT_UNIT) ?: DEFAULT_SPEED_LIMIT_UNIT,
         onSubmit = { submission, dismiss, _ ->
             dismiss()
-            ClintDownloadManager.enqueueMega(
+            ModaFoxDownloadManager.enqueueMega(
                 this,
                 listOf(MegaDownloadEntry(MegaSource(link.url, link.handle, link.key), submission.filename, info.size, info.downloadUrl)),
                 userAgent,
@@ -122,11 +122,11 @@ private fun MainActivity.showMegaFileDialog(link: MegaLink.File, info: MegaFileI
 
 private fun MainActivity.startMegaFolderDownload(submission: MegaFolderSubmission, userAgent: String) {
     if (submission.entries.isEmpty()) {
-        if (submission.skipped > 0) showClintSnackbar(message = getString(R.string.mega_all_skipped))
+        if (submission.skipped > 0) showModaFoxSnackbar(message = getString(R.string.mega_all_skipped))
         return
     }
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    ClintDownloadManager.enqueueMega(
+    ModaFoxDownloadManager.enqueueMega(
         this, submission.entries, userAgent,
         retryEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_RETRY_ENABLED, DownloadSettingsKeys.DEFAULT_RETRY_ENABLED),
         unmeteredOnly = submission.unmeteredOnly,
@@ -144,7 +144,7 @@ private fun MainActivity.startMegaFolderDownload(submission: MegaFolderSubmissio
     )
     if (DownloadFileHelper.isCustomLocationAccessible(this, submission.locationMode, submission.customLocationUri)) {
         val count = submission.entries.size
-        showClintSnackbar(
+        showModaFoxSnackbar(
             message = resources.getQuantityString(
                 if (submission.startPaused) R.plurals.mega_folder_added_paused else R.plurals.mega_folder_started, count, count
             ),

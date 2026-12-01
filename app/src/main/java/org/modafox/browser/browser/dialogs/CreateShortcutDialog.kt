@@ -45,11 +45,11 @@ import org.modafox.browser.browser.home.HomeTileIconFetcher
 import org.modafox.browser.profiles.ShortcutProfileField
 import org.modafox.browser.profiles.shortcutProfileFieldVisible
 import androidx.compose.ui.platform.LocalContext
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.rememberClintFavicon
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.rememberModaFoxFavicon
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 data class CreateShortcutRequest(
     val pageUrl: String,
@@ -63,13 +63,13 @@ internal fun CreateShortcutDialog(
     hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var name by remember(request) { mutableStateOf(request.initialName) }
     var frameless by remember(request) { mutableStateOf(true) }
     var profileId by remember(request) { mutableStateOf(activity.activeProfileId()) }
     val context = LocalContext.current
     var customIcon by remember(request) { mutableStateOf<Bitmap?>(null) }
-    val faviconBitmap = rememberClintFavicon(pageUrl = request.pageUrl)
+    val faviconBitmap = rememberModaFoxFavicon(pageUrl = request.pageUrl)
     val hdIcon by produceState(HomeTileIconFetcher.cached(request.pageUrl), request.pageUrl) {
         value = HomeTileIconFetcher.load(context, request.pageUrl)
     }
@@ -79,7 +79,7 @@ internal fun CreateShortcutDialog(
         onDispose { activity.pendingShortcutIconCallback = null }
     }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.create_shortcut_dialog_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -145,7 +145,7 @@ internal fun CreateShortcutDialog(
                     )
                 }
             }
-            ClintOutlinedTextField(
+            ModaFoxOutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier.weight(1f).padding(start = 16.dp),
@@ -170,7 +170,7 @@ internal fun CreateShortcutDialog(
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
-            ClintSwitch(checked = frameless)
+            ModaFoxSwitch(checked = frameless)
         }
         if (shortcutProfileFieldVisible(context, profileId)) {
             ShortcutProfileField(profileId, hideStatusBar, hideSystemNavigation) { profileId = it }

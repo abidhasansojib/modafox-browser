@@ -2,7 +2,7 @@ package org.modafox.browser.profiles
 
 import android.content.Context
 import org.modafox.browser.bookmarks.BookmarkManager
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.extensions.ProfileExtensions
 import org.modafox.browser.history.SearchHistoryManager
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
@@ -23,8 +23,8 @@ object ProfileWiper {
             SearchHistoryManager.removeProfile(app, profileId)
             SitePermissionManager.removeProfile(app, profileId)
             ProfileExtensions.forget(app, profileId)
-            if (keepDownloads) ClintDownloadManager.reassignProfile(app, profileId)
-            else ClintDownloadManager.removeProfileDownloads(app, profileId)
+            if (keepDownloads) ModaFoxDownloadManager.reassignProfile(app, profileId)
+            else ModaFoxDownloadManager.removeProfileDownloads(app, profileId)
         }
         if (synchronous) work() else Thread { work() }.start()
     }

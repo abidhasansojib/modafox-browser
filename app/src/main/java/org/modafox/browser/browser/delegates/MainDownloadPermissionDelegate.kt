@@ -12,10 +12,10 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadFileHelper
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.showClintSnackbar
+import org.modafox.browser.ui.showModaFoxSnackbar
 import java.io.File
 
 internal const val PREF_BATTERY_OPT_ASKED = "battery_opt_asked"
@@ -186,7 +186,7 @@ private fun MainActivity.checkConflictAndEnqueue(
     pageUrl: String,
     startPaused: Boolean
 ) {
-    val existing = ClintDownloadManager.findActiveDownloadForUrl(url)
+    val existing = ModaFoxDownloadManager.findActiveDownloadForUrl(url)
     if (existing != null) {
         uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
             title = getString(R.string.download_already_active_title),
@@ -223,7 +223,7 @@ private fun MainActivity.checkFilenameConflictAndEnqueue(
     pageUrl: String,
     startPaused: Boolean
 ) {
-    val pendingMatch = ClintDownloadManager.downloadsFlow.value.firstOrNull {
+    val pendingMatch = ModaFoxDownloadManager.downloadsFlow.value.firstOrNull {
         it.status in org.modafox.browser.downloads.DownloadStatus.NOT_FINISHED && it.url == url
     }
 
@@ -238,7 +238,7 @@ private fun MainActivity.checkFilenameConflictAndEnqueue(
 
     if (!fileExists && pendingMatch == null) {
         onDismiss()
-        ClintDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
+        ModaFoxDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
         onStarted()
         return
     }
@@ -247,22 +247,22 @@ private fun MainActivity.checkFilenameConflictAndEnqueue(
     uiState.conflictDialogRequest = org.modafox.browser.downloads.resolveDownloadConflict(this, existingFinished, org.modafox.browser.downloads.DownloadConflictDialogRequest(
         onAddDuplicate = {
             onDismiss()
-            ClintDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
+            ModaFoxDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
             onStarted()
         },
         onOverride = {
-            if (pendingMatch != null) ClintDownloadManager.remove(this, pendingMatch.id, deleteFile = true)
+            if (pendingMatch != null) ModaFoxDownloadManager.remove(this, pendingMatch.id, deleteFile = true)
             else deleteExistingDownload(filename, locationMode, customLocationUri)
             onDismiss()
-            ClintDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
+            ModaFoxDownloadManager.enqueue(this, url, filename, userAgent, referer, cookies, retryEnabled, unmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, scheduledStartAtMillis, categorizeEnabled, pageUrl, startPaused = startPaused)
             onStarted()
         },
         onRename = onRename,
         onUpdateLink = pendingMatch?.let { match ->
             {
-                ClintDownloadManager.updateDownloadUrl(match.id, url, referer, cookies)
+                ModaFoxDownloadManager.updateDownloadUrl(match.id, url, referer, cookies)
                 onDismiss()
-                showClintSnackbar(message = getString(R.string.media_capture_duplicate_link_updated))
+                showModaFoxSnackbar(message = getString(R.string.media_capture_duplicate_link_updated))
             }
         }
     ))
@@ -273,8 +273,8 @@ private fun MainActivity.deleteExistingDownload(
     locationMode: String,
     customLocationUri: String?
 ) {
-    val matchingIds = ClintDownloadManager.downloadsFlow.value.filter { it.filename == filename }.map { it.id }
-    matchingIds.forEach { ClintDownloadManager.remove(this, it, deleteFile = true) }
+    val matchingIds = ModaFoxDownloadManager.downloadsFlow.value.filter { it.filename == filename }.map { it.id }
+    matchingIds.forEach { ModaFoxDownloadManager.remove(this, it, deleteFile = true) }
 
     val isSaf = locationMode == DownloadSettingsKeys.MODE_CUSTOM
     if (isSaf) {

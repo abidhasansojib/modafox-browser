@@ -32,17 +32,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.common.SettingsSection
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun DownloadChangeSettingsDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     var retryEnabled by remember(item.id) { mutableStateOf(item.retryEnabled) }
     var unmeteredOnly by remember(item.id) { mutableStateOf(item.unmeteredOnly) }
@@ -53,19 +53,19 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, hideStatusBar: Boolean, hid
     var unitLabel by remember(item.id) { mutableStateOf(if (initUnit == SPEED_LIMIT_UNIT_MB) mbLabel else kbLabel) }
     var unitMenuOpen by remember { mutableStateOf(false) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.download_change_settings_dialog_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.action_save),
                 onPositive = {
                     val amount = speedLimitText.toIntOrNull()?.coerceAtLeast(0) ?: 0
                     val unit = if (unitLabel == mbLabel) SPEED_LIMIT_UNIT_MB else SPEED_LIMIT_UNIT_KB
                     val bytesPerSec = resolveSpeedLimitBytesPerSec(context, amount, unit)
-                    ClintDownloadManager.updateDownloadSettings(
+                    ModaFoxDownloadManager.updateDownloadSettings(
                         context, item.id,
                         retryEnabled = retryEnabled,
                         unmeteredOnly = unmeteredOnly,
@@ -93,7 +93,7 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, hideStatusBar: Boolean, hid
                             Text(stringResource(R.string.download_retry_enabled_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             Text(stringResource(R.string.download_retry_enabled_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                         }
-                        ClintSwitch(checked = retryEnabled)
+                        ModaFoxSwitch(checked = retryEnabled)
                     }
 
                     Row(
@@ -104,7 +104,7 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, hideStatusBar: Boolean, hid
                             Text(stringResource(R.string.download_unmetered_only_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             Text(stringResource(R.string.download_dialog_unmetered_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                         }
-                        ClintSwitch(checked = unmeteredOnly)
+                        ModaFoxSwitch(checked = unmeteredOnly)
                     }
 
                     Text(
@@ -116,7 +116,7 @@ fun DownloadChangeSettingsDialog(item: DownloadItem, hideStatusBar: Boolean, hid
                         fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp, bottom = 8.dp)
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        ClintOutlinedTextField(
+                        ModaFoxOutlinedTextField(
                             value = speedLimitText,
                             onValueChange = { speedLimitText = it.filter { c -> c.isDigit() } },
                             modifier = Modifier.weight(1f),

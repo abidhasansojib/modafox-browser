@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.common.SettingsSection
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -56,7 +56,7 @@ fun DownloadPropertiesDialog(
     onOpen: (DownloadItem) -> Unit
 ) {
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val scope = rememberCoroutineScope()
 
     val dash = stringResource(R.string.download_props_dash)
@@ -114,7 +114,7 @@ fun DownloadPropertiesDialog(
         }
     }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.download_props_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -215,7 +215,7 @@ fun DownloadPropertiesDialog(
 
 @Composable
 private fun PropSection(title: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Text(
         title, color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(top = 14.dp, bottom = 4.dp)
@@ -224,7 +224,7 @@ private fun PropSection(title: String) {
 
 @Composable
 private fun PropRow(label: String, value: String, onClick: (() -> Unit)?) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         Modifier.fillMaxWidth()
             .let { if (onClick != null) it.clickable(onClick = onClick) else it }
@@ -237,7 +237,7 @@ private fun PropRow(label: String, value: String, onClick: (() -> Unit)?) {
 
 @Composable
 private fun PropHashRow(label: String, value: String?, computing: Boolean, canCompute: Boolean, onCompute: () -> Unit, onCopy: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val noFile = stringResource(R.string.download_props_checksum_na_no_file)
     val computingStr = stringResource(R.string.download_props_computing)
     val displayValue = when {

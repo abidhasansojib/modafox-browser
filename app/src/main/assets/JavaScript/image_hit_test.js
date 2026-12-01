@@ -1,6 +1,6 @@
 (function() {
-    if (window.__clintImageHitInstalled) return;
-    window.__clintImageHitInstalled = true;
+    if (window.__modafoxImageHitInstalled) return;
+    window.__modafoxImageHitInstalled = true;
 
     function absolute(url) {
         if (!url) return '';
@@ -182,7 +182,7 @@
             if (a) link = a.href || '';
         } catch (err) {}
         try {
-            ClintImageHit.report(image ? image.u : '', image ? image.a : '', link);
+            ModaFoxImageHit.report(image ? image.u : '', image ? image.a : '', link);
         } catch (err) {}
     }, true);
 })();

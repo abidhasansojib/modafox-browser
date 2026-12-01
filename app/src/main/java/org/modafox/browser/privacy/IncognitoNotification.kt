@@ -16,7 +16,7 @@ import org.modafox.browser.R
 object IncognitoNotification {
 
     const val ACTION_CLOSE_INCOGNITO = "org.modafox.browser.action.CLOSE_INCOGNITO_TABS"
-    private const val CHANNEL_ID = "clint_incognito_tabs"
+    private const val CHANNEL_ID = "modafox_incognito_tabs"
     private const val NOTIFICATION_ID = 0x1C06
     private const val REQUEST_CODE = 0x1C06
 

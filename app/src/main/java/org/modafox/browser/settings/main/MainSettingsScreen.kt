@@ -1,22 +1,6 @@
 package org.modafox.browser.settings.main
-import androidx.compose.material.icons.filled.Accessibility
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.BugReport
-import androidx.compose.material.icons.filled.DataSaverOn
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SettingsBackupRestore
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Update
-import androidx.compose.material.icons.filled.SupervisorAccount
-import androidx.compose.material.icons.filled.WebAsset
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,12 +8,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Accessibility
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Tab
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Update
+import androidx.compose.material.icons.filled.WebAsset
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -41,10 +37,10 @@ import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 enum class MainSettingsEntry {
-    BROWSER, LOOK_AND_FEEL, ACCESSIBILITY, PRIVACY, SITE_SETTINGS, PARENTAL_CONTROLS, DOWNLOADS, DATA_SAVER, BACKUP_RESTORE, UPDATES, PERFORMANCE, MISC, DEBUG, ABOUT
+    GENERAL, SEARCH, TABS_NAV, APPEARANCE, ACCESSIBILITY, PRIVACY, SITE_SETTINGS, DOWNLOADS, UPDATES, ABOUT
 }
 
 private class MainSettingsItem(
@@ -60,94 +56,72 @@ fun MainSettingsScreen(
     versionName: String,
     selectedEntry: MainSettingsEntry? = null,
     onSearchClick: () -> Unit,
-    onLookAndFeelClick: () -> Unit,
+    onGeneralClick: () -> Unit,
+    onSearchSettingsClick: () -> Unit,
+    onTabsNavClick: () -> Unit,
+    onAppearanceClick: () -> Unit,
     onAccessibilityClick: () -> Unit,
-    onBrowserClick: () -> Unit,
     onPrivacyClick: () -> Unit,
     onSiteSettingsClick: () -> Unit,
-    onParentalControlsClick: () -> Unit,
-    onDataSaverClick: () -> Unit,
     onDownloadsClick: () -> Unit,
-    onBackupRestoreClick: () -> Unit,
     onUpdatesClick: () -> Unit,
-    onPerformanceClick: () -> Unit,
-    onMiscClick: () -> Unit,
-    onDebugClick: () -> Unit,
     onAboutClick: () -> Unit
 ) {
     val updatesItem = if (BuildConfig.IS_FOSS) {
         MainSettingsItem(
-            MainSettingsEntry.UPDATES, androidx.compose.material.icons.Icons.Filled.History,
+            MainSettingsEntry.UPDATES, Icons.Filled.History,
             stringResource(R.string.view_changelog_title), stringResource(R.string.view_changelog_summary), onUpdatesClick
         )
     } else {
         MainSettingsItem(
-            MainSettingsEntry.UPDATES, androidx.compose.material.icons.Icons.Filled.Update,
+            MainSettingsEntry.UPDATES, Icons.Filled.Update,
             stringResource(R.string.pref_updates_title), stringResource(R.string.pref_updates_summary), onUpdatesClick
         )
     }
 
     val groups = listOf(
-        stringResource(R.string.settings_group_general) to listOf(
+        stringResource(R.string.settings_group_browse) to listOf(
             MainSettingsItem(
-                MainSettingsEntry.BROWSER, androidx.compose.material.icons.Icons.Filled.Explore,
-                stringResource(R.string.browser_settings), stringResource(R.string.browser_settings_summary), onBrowserClick
+                MainSettingsEntry.GENERAL, Icons.Filled.Tune,
+                stringResource(R.string.settings_general_title), stringResource(R.string.settings_general_summary), onGeneralClick
             ),
             MainSettingsItem(
-                MainSettingsEntry.LOOK_AND_FEEL, androidx.compose.material.icons.Icons.Filled.Palette,
-                stringResource(R.string.look_and_feel), stringResource(R.string.look_and_feel_summary), onLookAndFeelClick
+                MainSettingsEntry.SEARCH, Icons.Filled.Search,
+                stringResource(R.string.pref_category_search), stringResource(R.string.settings_search_summary), onSearchSettingsClick
             ),
             MainSettingsItem(
-                MainSettingsEntry.ACCESSIBILITY, androidx.compose.material.icons.Icons.Filled.Accessibility,
+                MainSettingsEntry.TABS_NAV, Icons.Filled.Tab,
+                stringResource(R.string.settings_tabs_nav_title), stringResource(R.string.settings_tabs_nav_summary), onTabsNavClick
+            )
+        ),
+        stringResource(R.string.settings_group_personalize) to listOf(
+            MainSettingsItem(
+                MainSettingsEntry.APPEARANCE, Icons.Filled.Palette,
+                stringResource(R.string.pref_category_appearance), stringResource(R.string.settings_appearance_summary), onAppearanceClick
+            ),
+            MainSettingsItem(
+                MainSettingsEntry.ACCESSIBILITY, Icons.Filled.Accessibility,
                 stringResource(R.string.accessibility_title), stringResource(R.string.accessibility_summary), onAccessibilityClick
             )
         ),
-        stringResource(R.string.settings_group_privacy) to listOf(
+        stringResource(R.string.settings_group_privacy_data) to listOf(
             MainSettingsItem(
-                MainSettingsEntry.PRIVACY, androidx.compose.material.icons.Icons.Filled.Lock,
+                MainSettingsEntry.PRIVACY, Icons.Filled.Lock,
                 stringResource(R.string.privacy_settings), stringResource(R.string.privacy_settings_summary), onPrivacyClick
             ),
             MainSettingsItem(
-                MainSettingsEntry.SITE_SETTINGS, androidx.compose.material.icons.Icons.Filled.WebAsset,
+                MainSettingsEntry.SITE_SETTINGS, Icons.Filled.WebAsset,
                 stringResource(R.string.site_settings), stringResource(R.string.site_settings_summary), onSiteSettingsClick
             ),
             MainSettingsItem(
-                MainSettingsEntry.PARENTAL_CONTROLS, androidx.compose.material.icons.Icons.Filled.SupervisorAccount,
-                stringResource(R.string.parental_controls_title), stringResource(R.string.parental_controls_summary), onParentalControlsClick
-            )
-        ),
-        stringResource(R.string.settings_group_data) to listOf(
-            MainSettingsItem(
-                MainSettingsEntry.DOWNLOADS, androidx.compose.material.icons.Icons.Filled.Download,
+                MainSettingsEntry.DOWNLOADS, Icons.Filled.Download,
                 stringResource(R.string.download_settings_title), stringResource(R.string.download_settings_summary), onDownloadsClick
-            ),
-            MainSettingsItem(
-                MainSettingsEntry.DATA_SAVER, androidx.compose.material.icons.Icons.Filled.DataSaverOn,
-                stringResource(R.string.data_saver_title), stringResource(R.string.data_saver_settings_summary), onDataSaverClick
-            ),
-            MainSettingsItem(
-                MainSettingsEntry.BACKUP_RESTORE, androidx.compose.material.icons.Icons.Filled.SettingsBackupRestore,
-                stringResource(R.string.backup_restore_title), stringResource(R.string.backup_restore_summary), onBackupRestoreClick
             )
         ),
-        stringResource(R.string.settings_group_advanced) to listOf(
+        stringResource(R.string.settings_group_app) to listOf(
             updatesItem,
             MainSettingsItem(
-                MainSettingsEntry.PERFORMANCE, androidx.compose.material.icons.Icons.Filled.Bolt,
-                stringResource(R.string.perf_boost_title), stringResource(R.string.perf_boost_settings_summary), onPerformanceClick
-            ),
-            MainSettingsItem(
-                MainSettingsEntry.MISC, androidx.compose.material.icons.Icons.Filled.Tune,
-                stringResource(R.string.pref_misc_title), stringResource(R.string.pref_misc_summary), onMiscClick
-            ),
-            MainSettingsItem(
-                MainSettingsEntry.DEBUG, androidx.compose.material.icons.Icons.Filled.BugReport,
-                stringResource(R.string.debug_title), stringResource(R.string.debug_summary), onDebugClick
-            )
-        ),
-        null to listOf(
-            MainSettingsItem(
-                MainSettingsEntry.ABOUT, androidx.compose.material.icons.Icons.Filled.Info,
+                MainSettingsEntry.ABOUT, Icons.Filled.Info,
                 stringResource(R.string.about), stringResource(R.string.about_summary, versionName), onAboutClick
             )
         )
@@ -156,7 +130,7 @@ fun MainSettingsScreen(
     SettingsScreenScaffold {
         SettingsSearchPill(onClick = onSearchClick)
         groups.forEach { (label, items) ->
-            if (label != null) SettingsSectionLabel(label)
+            SettingsSectionLabel(label)
             MainSettingsGroup(items, selectedEntry)
         }
     }
@@ -164,7 +138,7 @@ fun MainSettingsScreen(
 
 @Composable
 private fun MainSettingsGroup(items: List<MainSettingsItem>, selectedEntry: MainSettingsEntry?) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     SettingsSection(colors.cardBackground) {
         items.forEachIndexed { index, item ->
             if (index > 0) RowDivider(colors.divider)
@@ -174,6 +148,7 @@ private fun MainSettingsGroup(items: List<MainSettingsItem>, selectedEntry: Main
                 summary = item.summary,
                 colors = colors,
                 selected = item.entry == selectedEntry,
+                showChevron = true,
                 onClick = item.onClick
             )
         }
@@ -182,29 +157,35 @@ private fun MainSettingsGroup(items: List<MainSettingsItem>, selectedEntry: Main
 
 @Composable
 private fun SettingsSearchPill(onClick: () -> Unit) {
-    val colors = LocalClintColors.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
+    val colors = LocalModaFoxColors.current
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = colors.cardBackground,
+        border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f)),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 20.dp)
-            .height(56.dp)
-            .clip(RoundedCornerShape(28.dp))
-            .background(colors.cardBackground)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp)
+            .padding(bottom = 18.dp)
+            .height(52.dp)
     ) {
-        Icon(
-            androidx.compose.material.icons.Icons.Filled.Search,
-            contentDescription = null,
-            tint = colors.iconTint,
-            modifier = Modifier.size(22.dp)
-        )
-        Text(
-            stringResource(R.string.settings_search),
-            color = colors.secondaryText,
-            fontSize = 16.sp,
-            modifier = Modifier.padding(start = 16.dp)
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp)
+        ) {
+            Icon(
+                Icons.Filled.Search,
+                contentDescription = null,
+                tint = colors.secondaryText,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                stringResource(R.string.settings_search),
+                color = colors.secondaryText,
+                fontSize = 15.sp,
+                modifier = Modifier.padding(start = 12.dp)
+            )
+        }
     }
 }

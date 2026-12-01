@@ -3,7 +3,7 @@ import org.modafox.browser.browser.webview.*
 import org.modafox.browser.browser.MainActivity
 
 import android.os.SystemClock
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import android.animation.ValueAnimator
 import android.view.MotionEvent
 import android.view.animation.DecelerateInterpolator
@@ -79,8 +79,12 @@ private fun scrollHidesBottom(mode: String, position: String): Boolean = when (m
 internal fun MainActivity.applyWebContentLayout() {
     val webView = tabManager.activeTab?.webView
     if (uiState.isFullscreen) {
-        swipeRefreshView.setPadding(0, 0, 0, 0)
-        webContainer.translationY = 0f
+        if (swipeRefreshView.paddingLeft != 0 || swipeRefreshView.paddingTop != 0 ||
+            swipeRefreshView.paddingRight != 0 || swipeRefreshView.paddingBottom != 0
+        ) {
+            swipeRefreshView.setPadding(0, 0, 0, 0)
+        }
+        if (webContainer.translationY != 0f) webContainer.translationY = 0f
         webView?.setDynamicToolbar(0, 0)
         return
     }
@@ -99,8 +103,15 @@ internal fun MainActivity.applyWebContentLayout() {
     val findBottom = if (find.open && !find.barAtTop) find.barHeightPx else 0
     val paddingTop = uiState.statusBarInsetPx + (if (topFlexible) 0 else contentBarHeight) + findTop
     val paddingBottom = maxOf(if (bottomFlexible) uiState.systemNavInsetPx else maxOf(uiState.bottomBarFullHeightPx, uiState.systemNavInsetPx), uiState.imeInsetPx) + findBottom
-    swipeRefreshView.setPadding(0, paddingTop, 0, paddingBottom)
-    webContainer.translationY = if (topFlexible) (1f - topFraction) * contentBarHeight else 0f
+    if (swipeRefreshView.paddingLeft != 0 || swipeRefreshView.paddingTop != paddingTop ||
+        swipeRefreshView.paddingRight != 0 || swipeRefreshView.paddingBottom != paddingBottom
+    ) {
+        swipeRefreshView.setPadding(0, paddingTop, 0, paddingBottom)
+    }
+    val targetTranslationY = if (topFlexible) (1f - topFraction) * contentBarHeight else 0f
+    if (webContainer.translationY != targetTranslationY) {
+        webContainer.translationY = targetTranslationY
+    }
     val topRange = if (dynamicTop) contentBarHeight else 0
     val bottomRange = if (dynamicBottom) uiState.bottomBarFullHeightPx - bottomBase else 0
     val clipping = -(Math.round(topFraction * topRange) + Math.round(bottomFraction * bottomRange))
@@ -236,7 +247,7 @@ private fun ValueAnimator.doOnEnd(action: () -> Unit) {
     })
 }
 
-internal fun MainActivity.attachScrollListener(webView: ClintWebView) {
+internal fun MainActivity.attachScrollListener(webView: ModaFoxWebView) {
     val density = resources.displayMetrics.density
     val hideThresholdPx = (HIDE_THRESHOLD_DP * density).toInt()
     val showThresholdPx = (SHOW_THRESHOLD_DP * density).toInt()
@@ -333,15 +344,15 @@ internal fun MainActivity.attachScrollListener(webView: ClintWebView) {
     webView.dragScrollListener = { delta -> handleDrag(delta) }
 }
 
-internal fun MainActivity.injectScrollTracker(webView: ClintWebView) {
+internal fun MainActivity.injectScrollTracker(webView: ModaFoxWebView) {
     webView.evaluateJavascript(loadJsAsset("scroll_tracker.js"), null)
 }
 
-internal fun MainActivity.injectBottomNavDetector(webView: ClintWebView) {
+internal fun MainActivity.injectBottomNavDetector(webView: ModaFoxWebView) {
     webView.evaluateJavascript(loadJsAsset("bottom_nav_detector.js"), null)
 }
 
-internal fun MainActivity.injectCanvasTouchDetector(webView: ClintWebView) {
+internal fun MainActivity.injectCanvasTouchDetector(webView: ModaFoxWebView) {
     webView.evaluateJavascript(loadJsAsset("canvas_touch_detector.js"), null)
 }
 

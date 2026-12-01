@@ -25,8 +25,8 @@ import org.modafox.browser.browser.video.setVideoBrightness
 import org.modafox.browser.browser.video.toggleVideoRotation
 import org.modafox.browser.browser.video.videoBrightness
 import org.modafox.browser.browser.video.videoPipParams
-import org.modafox.browser.browser.webview.ClintGecko
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxGecko
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.loadJsAsset
 import org.json.JSONArray
 import org.json.JSONObject
@@ -39,15 +39,15 @@ internal fun MainActivity.addVideoTakeoverScript() {
         loadJsAsset("video_takeover.js")
             .replace("var TAKE_SITE = true;", "var TAKE_SITE = ${VideoPlayerSettings.isSiteFullscreen(this)};")
     } else null
-    ClintGecko.setScript("videoTakeover", code)
+    ModaFoxGecko.setScript("videoTakeover", code)
     if (!enabled) uiState.video.candidate = null
     uiState.video.floatingButton = VideoPlayerSettings.isFloatingButton(this)
 }
 
-private fun MainActivity.isActiveWebView(webView: ClintWebView): Boolean =
+private fun MainActivity.isActiveWebView(webView: ModaFoxWebView): Boolean =
     tabManager.activeTab?.webView === webView
 
-internal fun MainActivity.onVideoCandidates(webView: ClintWebView, json: String?) {
+internal fun MainActivity.onVideoCandidates(webView: ModaFoxWebView, json: String?) {
     if (!isActiveWebView(webView)) return
     val list = runCatching { JSONArray(json ?: "[]") }.getOrNull() ?: JSONArray()
     val location = IntArray(2).also { webView.getLocationInWindow(it) }
@@ -79,7 +79,7 @@ internal fun MainActivity.onVideoCandidates(webView: ClintWebView, json: String?
     uiState.video.candidate = best
 }
 
-internal fun MainActivity.onVideoState(webView: ClintWebView, json: String?) {
+internal fun MainActivity.onVideoState(webView: ModaFoxWebView, json: String?) {
     if (!isActiveWebView(webView) || !uiState.isFullscreen) return
     val o = runCatching { JSONObject(json ?: return) }.getOrNull() ?: return
     val video = uiState.video
@@ -121,7 +121,7 @@ internal fun MainActivity.onVideoPlaybackChanged() {
     if (video.inPip) runCatching { setPictureInPictureParams(videoPipParams(uiState.video)) }
 }
 
-internal fun MainActivity.onVideoDetached(webView: ClintWebView) {
+internal fun MainActivity.onVideoDetached(webView: ModaFoxWebView) {
     if (!isActiveWebView(webView)) return
     uiState.video.active = false
     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -131,7 +131,7 @@ internal fun MainActivity.onPageFullscreenHidden() {
     val video = uiState.video
     val pipActive = video.inPip || android.os.SystemClock.elapsedRealtime() - video.pipRequestedAt < 3000
     if (fullscreenView != null && pipActive) {
-        tabManager.activeTab?.webView?.broadcastScript("window.__clintVt&&window.__clintVt.pin()")
+        tabManager.activeTab?.webView?.broadcastScript("window.__modafoxVt&&window.__modafoxVt.pin()")
         if (video.resumeAfterPip) {
             video.resumeAfterPip = false
             window.decorView.postDelayed({ if (fullscreenView != null) setVideoPaused(false) }, 400)
@@ -141,20 +141,20 @@ internal fun MainActivity.onPageFullscreenHidden() {
     exitFullscreen()
 }
 
-internal fun MainActivity.refreshVideoCandidates(webView: ClintWebView) {
+internal fun MainActivity.refreshVideoCandidates(webView: ModaFoxWebView) {
     uiState.video.candidate = null
-    webView.broadcastScript("window.__clintVt&&window.__clintVt.refresh()")
+    webView.broadcastScript("window.__modafoxVt&&window.__modafoxVt.refresh()")
 }
 
 internal fun MainActivity.onVideoTakeoverEnded() {
-    tabManager.activeTab?.webView?.broadcastScript("window.__clintVt&&window.__clintVt.release()")
+    tabManager.activeTab?.webView?.broadcastScript("window.__modafoxVt&&window.__modafoxVt.release()")
     uiState.video.reset()
     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     window.attributes = window.attributes.apply { screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
 }
 
 internal fun MainActivity.videoCommand(name: String, arg: String = "0") {
-    tabManager.activeTab?.webView?.broadcastScript("window.__clintVt&&window.__clintVt.cmd('$name',$arg)")
+    tabManager.activeTab?.webView?.broadcastScript("window.__modafoxVt&&window.__modafoxVt.cmd('$name',$arg)")
 }
 
 internal fun MainActivity.setVideoPaused(paused: Boolean) {
@@ -163,7 +163,7 @@ internal fun MainActivity.setVideoPaused(paused: Boolean) {
     videoCommand(if (paused) "pause" else "play")
 }
 
-internal fun MainActivity.pauseVideoTakeover(view: ClintWebView): Boolean {
+internal fun MainActivity.pauseVideoTakeover(view: ModaFoxWebView): Boolean {
     if (!uiState.video.active || tabManager.activeTab?.webView !== view) return false
     setVideoPaused(true)
     return true
@@ -197,8 +197,8 @@ internal fun MainActivity.enterVideoTakeover(pip: Boolean) {
     val candidate = uiState.video.candidate ?: return
     val webView = tabManager.activeTab?.webView ?: return
     uiState.video.pipPending = pip
-    ClintGecko.allowScriptedFullscreen {
-        webView.broadcastScript("window.__clintVt&&window.__clintVt.enter('${candidate.id}')")
+    ModaFoxGecko.allowScriptedFullscreen {
+        webView.broadcastScript("window.__modafoxVt&&window.__modafoxVt.enter('${candidate.id}')")
     }
     window.decorView.postDelayed({ if (!uiState.video.active) uiState.video.pipPending = false }, 3000)
 }

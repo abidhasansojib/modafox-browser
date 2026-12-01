@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Check
@@ -34,6 +33,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -66,16 +66,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 data class TranslateBarRequest(
-    val webView: ClintWebView,
+    val webView: ModaFoxWebView,
     val tabId: String,
     val allowSiteSetting: Boolean,
     val offered: Boolean
@@ -99,8 +99,9 @@ internal fun TranslateBar(
     request: TranslateBarRequest?,
     visible: Boolean,
     activeTabId: String?,
-    onTranslate: (ClintWebView, String, String) -> Unit,
-    onRestore: (ClintWebView) -> Unit,
+    anchorBottom: Boolean = false,
+    onTranslate: (ModaFoxWebView, String, String) -> Unit,
+    onRestore: (ModaFoxWebView) -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -115,8 +116,8 @@ internal fun TranslateBar(
 
     AnimatedVisibility(
         visible = visible && request != null,
-        enter = slideInVertically(tween(220)) { -it } + fadeIn(tween(220)),
-        exit = slideOutVertically(tween(180)) { -it } + fadeOut(tween(180)),
+        enter = slideInVertically(tween(220)) { if (anchorBottom) it else -it } + fadeIn(tween(220)),
+        exit = slideOutVertically(tween(180)) { if (anchorBottom) it else -it } + fadeOut(tween(180)),
         modifier = modifier
     ) {
         val current = request ?: lastRequest
@@ -124,6 +125,7 @@ internal fun TranslateBar(
             TranslateBarContent(
                 request = current,
                 active = request != null,
+                anchorBottom = anchorBottom,
                 onTranslate = onTranslate,
                 onRestore = onRestore,
                 onOpenSettings = onOpenSettings,
@@ -137,26 +139,30 @@ internal fun TranslateBar(
 private fun TranslateBarContent(
     request: TranslateBarRequest,
     active: Boolean,
-    onTranslate: (ClintWebView, String, String) -> Unit,
-    onRestore: (ClintWebView) -> Unit,
+    anchorBottom: Boolean,
+    onTranslate: (ModaFoxWebView, String, String) -> Unit,
+    onRestore: (ModaFoxWebView) -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { ClintTranslations.appLocale(context) }
+    val locale = remember(configuration) { ModaFoxTranslations.appLocale(context) }
     val pageState by request.webView.translator.state.collectAsState()
     val scope = rememberCoroutineScope()
 
     var loading by remember(request) { mutableStateOf(true) }
     var engineSupported by remember(request) { mutableStateOf(true) }
     var support by remember(request) { mutableStateOf<TranslationLanguageSupport?>(null) }
+    var preferredLangs by remember(request) { mutableStateOf<List<String>>(emptyList()) }
     var fromCode by remember(request) { mutableStateOf<String?>(null) }
     var toCode by remember(request) { mutableStateOf<String?>(null) }
+    var useAutoSource by remember(request) { mutableStateOf(true) }
     var userPicked by remember(request) { mutableStateOf(false) }
     var downloadSize by remember(request) { mutableStateOf<Long?>(null) }
+    var pendingMeteredConfirm by remember(request) { mutableStateOf(false) }
     var languageSetting by remember(request) { mutableStateOf<TranslationLanguageSetting?>(null) }
     var neverSite by remember(request) { mutableStateOf<Boolean?>(null) }
     var hadPageState by remember(request) { mutableStateOf(false) }
@@ -168,38 +174,48 @@ private fun TranslateBarContent(
     val dismissThresholdPx = with(density) { 48.dp.toPx() }
 
     LaunchedEffect(request) {
-        engineSupported = ClintTranslations.isEngineSupported()
+        engineSupported = ModaFoxTranslations.isEngineSupported()
         if (engineSupported) {
-            support = ClintTranslations.supportedLanguages(locale)
+            support = ModaFoxTranslations.supportedLanguages(locale)
+            preferredLangs = ModaFoxTranslations.preferredLanguages()
             if (request.allowSiteSetting) neverSite = request.webView.translator.isNeverTranslateSite()
         }
         loading = false
     }
 
-    LaunchedEffect(support, pageState.docLanguage, pageState.requestedFrom, pageState.requestedTo) {
+    LaunchedEffect(support, preferredLangs, pageState.docLanguage, pageState.requestedFrom, pageState.requestedTo, useAutoSource) {
         val loaded = support ?: return@LaunchedEffect
+        val detectedFrom = ModaFoxTranslations.findCompatible(pageState.requestedFrom ?: pageState.docLanguage, loaded.fromLanguages)?.code
+        if (useAutoSource || !userPicked) {
+            fromCode = detectedFrom
+        }
         if (userPicked) return@LaunchedEffect
-        val from = ClintTranslations.findCompatible(pageState.requestedFrom ?: pageState.docLanguage, loaded.fromLanguages)?.code
-        fromCode = from
-        toCode = listOf(pageState.requestedTo, ClintTranslations.defaultTarget(context, pageState), locale.toLanguageTag())
+        val candidates = buildList {
+            add(pageState.requestedTo)
+            add(ModaFoxTranslations.defaultTarget(context, pageState))
+            addAll(preferredLangs)
+            add(locale.toLanguageTag())
+        }
+        toCode = candidates
             .firstNotNullOfOrNull { candidate ->
-                ClintTranslations.findCompatible(candidate, loaded.toLanguages)?.takeIf { !ClintTranslations.sameLanguage(it.code, from) }
+                ModaFoxTranslations.findCompatible(candidate, loaded.toLanguages)?.takeIf { !ModaFoxTranslations.sameLanguage(it.code, detectedFrom) }
             }?.code
     }
 
     LaunchedEffect(fromCode, toCode) {
         downloadSize = null
+        pendingMeteredConfirm = false
         val from = fromCode
         val to = toCode
-        if (from != null && to != null && !ClintTranslations.sameLanguage(from, to)) {
-            downloadSize = ClintTranslations.downloadSize(from, to)
+        if (from != null && to != null && !ModaFoxTranslations.sameLanguage(from, to)) {
+            downloadSize = ModaFoxTranslations.downloadSize(from, to)
         }
     }
 
     LaunchedEffect(fromCode) {
         languageSetting = null
         val from = fromCode ?: return@LaunchedEffect
-        languageSetting = ClintTranslations.languageSetting(from)
+        languageSetting = ModaFoxTranslations.languageSetting(from)
     }
 
     LaunchedEffect(pageState) {
@@ -210,7 +226,7 @@ private fun TranslateBarContent(
         }
     }
 
-    val interacting = fromMenuOpen || toMenuOpen || overflowOpen || dragging
+    val interacting = fromMenuOpen || toMenuOpen || overflowOpen || dragging || pendingMeteredConfirm
     LaunchedEffect(request, active, interacting, pageState.isTranslated, pageState.isTranslating, pageState.isRequested) {
         if (!active || interacting || pageState.isTranslating) return@LaunchedEffect
         val timeout = when {
@@ -226,10 +242,10 @@ private fun TranslateBarContent(
     val from = fromCode
     val to = toCode
     val canTranslate = !loading && engineSupported && loadedSupport != null && from != null && to != null &&
-        !ClintTranslations.sameLanguage(from, to) && !pageState.isTranslating
-    val fromName = from?.let { code -> loadedSupport?.fromLanguages?.firstOrNull { it.code == code }?.name ?: ClintTranslations.displayName(code, locale) }
-    val toName = to?.let { code -> loadedSupport?.toLanguages?.firstOrNull { it.code == code }?.name ?: ClintTranslations.displayName(code, locale) }
-    val sentenceName = from?.let { ClintTranslations.displayName(it, locale, capitalize = false) }.orEmpty()
+        !ModaFoxTranslations.sameLanguage(from, to) && !pageState.isTranslating
+    val fromName = from?.let { code -> loadedSupport?.fromLanguages?.firstOrNull { it.code == code }?.name ?: ModaFoxTranslations.displayName(code, locale) }
+    val toName = to?.let { code -> loadedSupport?.toLanguages?.firstOrNull { it.code == code }?.name ?: ModaFoxTranslations.displayName(code, locale) }
+    val sentenceName = from?.let { ModaFoxTranslations.displayName(it, locale, capitalize = false) }.orEmpty()
     val hasError = pageState.error != null
 
     val title = when {
@@ -258,15 +274,19 @@ private fun TranslateBarContent(
             .widthIn(max = TranslateBarMaxWidth)
             .graphicsLayer {
                 translationY = dragOffset
-                alpha = 1f - (-dragOffset / (dismissThresholdPx * 2f)).coerceIn(0f, 0.6f)
+                val dismissProgress = if (anchorBottom) dragOffset / (dismissThresholdPx * 2f) else -dragOffset / (dismissThresholdPx * 2f)
+                alpha = 1f - dismissProgress.coerceIn(0f, 0.6f)
             }
             .draggable(
                 orientation = Orientation.Vertical,
-                state = rememberDraggableState { delta -> dragOffset = (dragOffset + delta).coerceAtMost(0f) },
+                state = rememberDraggableState { delta ->
+                    dragOffset = if (anchorBottom) (dragOffset + delta).coerceAtLeast(0f) else (dragOffset + delta).coerceAtMost(0f)
+                },
                 onDragStarted = { dragging = true },
                 onDragStopped = {
                     dragging = false
-                    if (dragOffset <= -dismissThresholdPx) {
+                    val dismissed = if (anchorBottom) dragOffset >= dismissThresholdPx else dragOffset <= -dismissThresholdPx
+                    if (dismissed) {
                         onDismiss()
                     } else {
                         androidx.compose.animation.core.animate(dragOffset, 0f, animationSpec = tween(180)) { value, _ -> dragOffset = value }
@@ -327,7 +347,7 @@ private fun TranslateBarContent(
                             ) {
                                 overflowOpen = false
                                 val next = if (currentSetting == TranslationLanguageSetting.ALWAYS) TranslationLanguageSetting.OFFER else TranslationLanguageSetting.ALWAYS
-                                scope.launch { if (ClintTranslations.setLanguageSetting(from, next)) languageSetting = next }
+                                scope.launch { if (ModaFoxTranslations.setLanguageSetting(from, next)) languageSetting = next }
                             }
                             ListMenuItem(
                                 Icons.Filled.Block,
@@ -337,7 +357,7 @@ private fun TranslateBarContent(
                                 overflowOpen = false
                                 val next = if (currentSetting == TranslationLanguageSetting.NEVER) TranslationLanguageSetting.OFFER else TranslationLanguageSetting.NEVER
                                 scope.launch {
-                                    if (ClintTranslations.setLanguageSetting(from, next)) {
+                                    if (ModaFoxTranslations.setLanguageSetting(from, next)) {
                                         languageSetting = next
                                         if (next == TranslationLanguageSetting.NEVER && !pageState.isRequested) onDismiss()
                                     }
@@ -382,26 +402,60 @@ private fun TranslateBarContent(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.weight(1f)
                     ) {
+                        val fromDisplayValue = if (useAutoSource) {
+                            if (fromName != null) stringResource(R.string.translation_auto_detected_fmt, fromName)
+                            else stringResource(R.string.translation_auto_detect)
+                        } else {
+                            fromName ?: stringResource(R.string.translation_choose_language)
+                        }
                         TranslateLanguageChip(
                             label = stringResource(R.string.translation_from),
-                            value = fromName ?: stringResource(R.string.translation_choose_language),
+                            value = fromDisplayValue,
                             languages = loadedSupport?.fromLanguages.orEmpty(),
-                            selected = from,
+                            selected = if (useAutoSource) null else from,
                             enabled = loadedSupport != null && !pageState.isTranslating,
                             expanded = fromMenuOpen,
                             onExpandedChange = { fromMenuOpen = it },
                             onSelect = { code ->
                                 userPicked = true
+                                useAutoSource = false
                                 fromCode = code
+                            },
+                            autoOptionSelected = useAutoSource,
+                            onSelectAuto = {
+                                useAutoSource = true
+                                fromCode = loadedSupport?.let {
+                                    ModaFoxTranslations.findCompatible(pageState.requestedFrom ?: pageState.docLanguage, it.fromLanguages)?.code
+                                }
                             },
                             modifier = Modifier.weight(1f, fill = false)
                         )
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = colors.secondaryText,
-                            modifier = Modifier.padding(horizontal = 6.dp).size(16.dp)
-                        )
+                        val canSwap = loadedSupport != null && !pageState.isTranslating && from != null && to != null &&
+                            ModaFoxTranslations.findCompatible(to, loadedSupport.fromLanguages) != null &&
+                            ModaFoxTranslations.findCompatible(from, loadedSupport.toLanguages) != null
+                        IconButton(
+                            onClick = {
+                                if (loadedSupport != null && from != null && to != null) {
+                                    val nextFrom = ModaFoxTranslations.findCompatible(to, loadedSupport.fromLanguages)?.code
+                                    val nextTo = ModaFoxTranslations.findCompatible(from, loadedSupport.toLanguages)?.code
+                                    if (nextFrom != null && nextTo != null) {
+                                        userPicked = true
+                                        useAutoSource = false
+                                        fromCode = nextFrom
+                                        toCode = nextTo
+                                    }
+                                }
+                            },
+                            enabled = canSwap,
+                            modifier = Modifier.size(32.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.SwapHoriz,
+                                contentDescription = stringResource(R.string.translation_swap_languages),
+                                tint = if (canSwap) colors.iconTint else colors.secondaryText.copy(alpha = 0.45f),
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                         TranslateLanguageChip(
                             label = stringResource(R.string.translation_to),
                             value = toName ?: stringResource(R.string.translation_choose_language),
@@ -425,13 +479,20 @@ private fun TranslateBarContent(
                                 modifier = Modifier.padding(horizontal = 20.dp).size(20.dp)
                             )
                             pageState.isTranslated && from != null && to != null &&
-                                pageState.requestedTo?.let { ClintTranslations.sameLanguage(it, to) } == true &&
-                                pageState.requestedFrom?.let { ClintTranslations.sameLanguage(it, from) } == true -> TextButton(onClick = { onRestore(request.webView) }) {
+                                pageState.requestedTo?.let { ModaFoxTranslations.sameLanguage(it, to) } == true &&
+                                pageState.requestedFrom?.let { ModaFoxTranslations.sameLanguage(it, from) } == true -> TextButton(onClick = { onRestore(request.webView) }) {
                                 Text(stringResource(R.string.translation_show_original), color = colors.primary, fontWeight = FontWeight.Medium)
                             }
                             else -> TextButton(
                                 onClick = {
-                                    if (from != null && to != null) onTranslate(request.webView, from, to)
+                                    if (from != null && to != null) {
+                                        val bytes = downloadSize
+                                        if (bytes != null && bytes > 0L && ModaFoxTranslations.isMeteredNetwork(context)) {
+                                            pendingMeteredConfirm = true
+                                        } else {
+                                            onTranslate(request.webView, from, to)
+                                        }
+                                    }
                                 },
                                 enabled = canTranslate
                             ) {
@@ -441,6 +502,34 @@ private fun TranslateBarContent(
                                     fontWeight = FontWeight.Medium
                                 )
                             }
+                        }
+                    }
+                }
+                if (pendingMeteredConfirm && from != null && to != null && size != null && size > 0L) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp, end = 8.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surfaceVariant)
+                            .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.translation_metered_confirm, formatFileSize(size)),
+                            color = colors.onSurface,
+                            fontSize = 12.5.sp,
+                            lineHeight = 16.sp,
+                            modifier = Modifier.weight(1f).padding(end = 4.dp)
+                        )
+                        TextButton(onClick = { pendingMeteredConfirm = false }) {
+                            Text(stringResource(R.string.action_cancel), color = colors.secondaryText, fontSize = 13.sp)
+                        }
+                        TextButton(onClick = {
+                            pendingMeteredConfirm = false
+                            onTranslate(request.webView, from, to)
+                        }) {
+                            Text(stringResource(R.string.translation_metered_download), color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -459,9 +548,11 @@ private fun TranslateLanguageChip(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onSelect: (String) -> Unit,
+    autoOptionSelected: Boolean = false,
+    onSelectAuto: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Box(modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -491,6 +582,26 @@ private fun TranslateLanguageChip(
             containerColor = colors.popupBackground,
             border = BorderStroke(1.dp, colors.popupStroke)
         ) {
+            if (onSelectAuto != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(R.string.translation_auto_detect),
+                            color = colors.popupText,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    },
+                    trailingIcon = if (autoOptionSelected) {
+                        { Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp)) }
+                    } else null,
+                    onClick = {
+                        onExpandedChange(false)
+                        onSelectAuto()
+                    }
+                )
+                HorizontalDivider(color = colors.popupStroke, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
+            }
             languages.forEach { language ->
                 val isSelected = language.code == selected
                 DropdownMenuItem(

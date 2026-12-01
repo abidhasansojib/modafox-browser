@@ -50,7 +50,7 @@ class DownloadForegroundService : LifecycleService() {
         }.isSuccess
 
         internal fun hasUnresumableTransfer(): Boolean =
-            ClintDownloadManager.downloadsFlow.value.any { it.status in DOWNLOAD_PHASE && !it.resumable }
+            ModaFoxDownloadManager.downloadsFlow.value.any { it.status in DOWNLOAD_PHASE && !it.resumable }
 
         private fun typeFor(items: List<DownloadItem>): Int {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return 0
@@ -84,23 +84,23 @@ class DownloadForegroundService : LifecycleService() {
     }.isSuccess
 
     override fun onTimeout(startId: Int, fgsType: Int) {
-        val items = ClintDownloadManager.downloadsFlow.value
+        val items = ModaFoxDownloadManager.downloadsFlow.value
         items.filter { it.status in DOWNLOAD_PHASE && it.resumable }.forEach {
-            ClintDownloadManager.timeoutPausedIds.add(it.id)
-            ClintDownloadManager.pause(applicationContext, it.id)
+            ModaFoxDownloadManager.timeoutPausedIds.add(it.id)
+            ModaFoxDownloadManager.pause(applicationContext, it.id)
         }
         val keepProcessing = items.any { it.status in PROCESS_PHASE } &&
             fgsType and ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC != 0
         stopSelf()
         if (keepProcessing) start(applicationContext)
-        if (ClintDownloadManager.timeoutPausedIds.isNotEmpty()) DownloadBackgroundJobService.schedule(applicationContext)
+        if (ModaFoxDownloadManager.timeoutPausedIds.isNotEmpty()) DownloadBackgroundJobService.schedule(applicationContext)
     }
 
     override fun onCreate() {
         super.onCreate()
-        ClintDownloadManager.createNotificationChannel(this)
+        ModaFoxDownloadManager.createNotificationChannel(this)
         val pm = getSystemService(PowerManager::class.java)
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Clint:downloadConvert").apply {
+        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ModaFox:downloadConvert").apply {
             setReferenceCounted(false)
         }
     }
@@ -113,8 +113,8 @@ class DownloadForegroundService : LifecycleService() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         super.onStartCommand(intent, flags, startId)
-        val notification = DownloadNotificationHelper.buildSummaryNotification(this, ClintDownloadManager.activeCount())
-        val initialType = typeFor(ClintDownloadManager.downloadsFlow.value)
+        val notification = DownloadNotificationHelper.buildSummaryNotification(this, ModaFoxDownloadManager.activeCount())
+        val initialType = typeFor(ModaFoxDownloadManager.downloadsFlow.value)
         if (!promote(notification, initialType) && !promote(notification, typeFor(emptyList()))) {
             DownloadBackgroundJobService.schedule(applicationContext)
             stopSelf()
@@ -126,8 +126,8 @@ class DownloadForegroundService : LifecycleService() {
 
         if (stateJob?.isActive == true) return START_STICKY
         stateJob = lifecycleScope.launch {
-            ClintDownloadManager.init(applicationContext).join()
-            ClintDownloadManager.downloadsFlow
+            ModaFoxDownloadManager.init(applicationContext).join()
+            ModaFoxDownloadManager.downloadsFlow
                 .map { list ->
                     Triple(list.count { it.status in DownloadStatus.ACTIVELY_WORKING }, typeFor(list), list.any { needsWakeLock(it) })
                 }

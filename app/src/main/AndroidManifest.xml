@@ -59,7 +59,7 @@
     </queries>
 
     <application
-        android:name=".app.ClintApplication"
+        android:name=".app.ModaFoxApplication"
         android:allowBackup="true"
         android:requestLegacyExternalStorage="true"
         android:icon="@mipmap/ic_launcher"
@@ -92,6 +92,24 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="application/x-xpinstall" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.xpi" />
             </intent-filter>
         </activity>
 
@@ -163,13 +181,13 @@
             android:excludeFromRecents="true"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
             android:windowSoftInputMode="stateHidden|adjustResize"
-            android:theme="@style/Theme.Clint.Translucent" />
+            android:theme="@style/Theme.ModaFox.Translucent" />
 
         <activity-alias
-            android:name=".downloads.ClintDownloaderAlias"
+            android:name=".downloads.ModaFoxDownloaderAlias"
             android:targetActivity=".downloads.DownloadReceiverActivity"
             android:exported="true"
-            android:label="@string/clint_downloader_label"
+            android:label="@string/modafox_downloader_label"
             android:icon="@mipmap/ic_launcher"
             android:roundIcon="@mipmap/ic_launcher_round">
             <intent-filter>
@@ -218,12 +236,6 @@
             android:parentActivityName=".settings.SettingsActivity" />
 
         <activity
-            android:name=".customtheme.CustomThemesActivity"
-            android:exported="false"
-            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:parentActivityName=".settings.SettingsActivity" />
-
-        <activity
             android:name=".profiles.ProfilesActivity"
             android:exported="false"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
@@ -247,23 +259,6 @@
             android:exported="false"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
             android:parentActivityName=".settings.SettingsActivity" />
-        <activity
-            android:name=".settings.datasaver.DataSaverExceptionActivity"
-            android:exported="false"
-            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:parentActivityName=".settings.SettingsActivity" />
-
-        <activity
-            android:name=".blocker.WebsiteBlockerActivity"
-            android:exported="false"
-            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:parentActivityName=".settings.SettingsActivity" />
-
-        <activity
-            android:name=".blocker.additional.AdditionalWebsitesActivity"
-            android:exported="false"
-            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
-            android:parentActivityName=".blocker.WebsiteBlockerActivity" />
 
         <activity
             android:name=".settings.menucustomization.MenuCustomizationActivity"
@@ -320,7 +315,7 @@
             android:windowSoftInputMode="stateHidden" />
 
         <service
-            android:name=".customtab.ClintCustomTabsService"
+            android:name=".customtab.ModaFoxCustomTabsService"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.support.customtabs.action.CustomTabsService" />

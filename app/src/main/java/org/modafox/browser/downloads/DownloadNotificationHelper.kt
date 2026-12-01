@@ -47,7 +47,7 @@ internal object DownloadNotificationHelper {
         "${item.status}|${item.waitingForNetwork}|${item.waitingForUnmetered}|${item.waitingForSchedule}|${item.waitingForCustomSchedule}"
 
     private fun isStillWorking(id: Int): Boolean {
-        val status = ClintDownloadManager.downloadsFlow.value.firstOrNull { it.id == id }?.status ?: return false
+        val status = ModaFoxDownloadManager.downloadsFlow.value.firstOrNull { it.id == id }?.status ?: return false
         return status in DownloadStatus.ACTIVELY_WORKING
     }
 
@@ -75,10 +75,10 @@ internal object DownloadNotificationHelper {
         nm.notify(item.id, notification)
         if (calm) return
         val expected = stateKey(item)
-        ClintDownloadManager.applicationScope.launch {
+        ModaFoxDownloadManager.applicationScope.launch {
             delay(REPOST_DELAY_MS)
-            val latest = ClintDownloadManager.downloadsFlow.value.firstOrNull { it.id == item.id } ?: return@launch
-            if (!ClintDownloadManager.isRemoved(item.id) && stateKey(latest) == expected) {
+            val latest = ModaFoxDownloadManager.downloadsFlow.value.firstOrNull { it.id == item.id } ?: return@launch
+            if (!ModaFoxDownloadManager.isRemoved(item.id) && stateKey(latest) == expected) {
                 takeGlobalSlot(force = true)
                 nm.notify(item.id, notification)
             }
@@ -92,7 +92,7 @@ internal object DownloadNotificationHelper {
     fun createNotificationChannel(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         val progressChannel = NotificationChannel(
-            ClintDownloadManager.CHANNEL_ID,
+            ModaFoxDownloadManager.CHANNEL_ID,
             context.getString(R.string.download_notification_channel_name),
             NotificationManager.IMPORTANCE_LOW
         ).apply {
@@ -101,7 +101,7 @@ internal object DownloadNotificationHelper {
         }
         nm.createNotificationChannel(progressChannel)
         val eventChannel = NotificationChannel(
-            ClintDownloadManager.EVENT_CHANNEL_ID,
+            ModaFoxDownloadManager.EVENT_CHANNEL_ID,
             context.getString(R.string.download_event_notification_channel_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
@@ -122,7 +122,7 @@ internal object DownloadNotificationHelper {
             context.resources.getQuantityString(R.plurals.download_notification_group_summary, activeCount, activeCount)
         else
             context.getString(R.string.download_foreground_notification_text)
-        return NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        return NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setContentTitle(context.getString(R.string.download_foreground_notification_title))
             .setContentText(text)
             .setSmallIcon(R.drawable.ic_notification_24)
@@ -136,10 +136,10 @@ internal object DownloadNotificationHelper {
     }
 
     fun showQueuedNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ModaFoxDownloadManager.isRemoved(item.id)) return
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
-        val builder = NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
             .setContentText(context.getString(R.string.download_status_queued))
@@ -155,13 +155,13 @@ internal object DownloadNotificationHelper {
     }
 
     fun showProgressNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ModaFoxDownloadManager.isRemoved(item.id)) return
         takeGlobalSlot(force = true)
         postProgressNotification(context, item)
     }
 
     private fun postProgressNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ModaFoxDownloadManager.isRemoved(item.id)) return
         val appearance = appearance(context)
         lastProgressPostAt[item.id] = SystemClock.elapsedRealtime()
         val nm = context.getSystemService(NotificationManager::class.java)
@@ -269,7 +269,7 @@ internal object DownloadNotificationHelper {
             if (posted) return
         }
 
-        val builder = NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
             .setContentText(contentText)
@@ -292,7 +292,7 @@ internal object DownloadNotificationHelper {
     }
 
     fun showAllocationNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ModaFoxDownloadManager.isRemoved(item.id)) return
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
         val pct = item.allocationProgress
@@ -301,7 +301,7 @@ internal object DownloadNotificationHelper {
             "${formatFileSize(item.totalBytes)}  \u2022  $allocStr"
         else
             allocStr
-        NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
             .setContentText(contentText)
@@ -315,17 +315,17 @@ internal object DownloadNotificationHelper {
     }
 
     fun showCopyingTempNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ModaFoxDownloadManager.isRemoved(item.id)) return
         takeGlobalSlot(force = true)
         postCopyingTempNotification(context, item)
     }
 
     private fun postCopyingTempNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ModaFoxDownloadManager.isRemoved(item.id)) return
         lastProgressPostAt[item.id] = SystemClock.elapsedRealtime()
         val nm = context.getSystemService(NotificationManager::class.java)
         val progress = item.copyProgress
-        NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
             .setContentText(context.getString(R.string.download_copying_temp_notification, progress))
@@ -339,10 +339,10 @@ internal object DownloadNotificationHelper {
     }
 
     fun showDeletingTempNotification(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ModaFoxDownloadManager.isRemoved(item.id)) return
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
-        NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
             .setContentText(context.getString(R.string.download_deleting_temp_notification))
@@ -416,7 +416,7 @@ internal object DownloadNotificationHelper {
         actionLabel: String,
         actionPendingIntent: PendingIntent
     ) {
-        if (ClintDownloadManager.isRemoved(item.id)) return
+        if (ModaFoxDownloadManager.isRemoved(item.id)) return
         val nm = context.getSystemService(NotificationManager::class.java)
         val pct = item.progressPercent
         val progressText = buildPausedProgressText(context, item)
@@ -427,7 +427,7 @@ internal object DownloadNotificationHelper {
         val contentText = if (progressText != null) "$progressText  \u2022  $metaLabel" else metaLabel
 
         val appearance = appearance(context)
-        val builder = NotificationCompat.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setGroup(DOWNLOAD_GROUP_KEY)
             .setContentTitle(item.filename)
@@ -477,7 +477,7 @@ internal object DownloadNotificationHelper {
         val appearance = appearance(context)
         val builder = NotificationCompat.Builder(
             context,
-            if (appearance.notifQuietComplete) ClintDownloadManager.CHANNEL_ID else ClintDownloadManager.EVENT_CHANNEL_ID
+            if (appearance.notifQuietComplete) ModaFoxDownloadManager.CHANNEL_ID else ModaFoxDownloadManager.EVENT_CHANNEL_ID
         )
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
@@ -508,7 +508,7 @@ internal object DownloadNotificationHelper {
             context, item.id + 30000, downloadsIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        NotificationCompat.Builder(context, ClintDownloadManager.EVENT_CHANNEL_ID)
+        NotificationCompat.Builder(context, ModaFoxDownloadManager.EVENT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
             .setContentText(context.getString(R.string.download_notification_failed))
@@ -536,7 +536,7 @@ internal object DownloadNotificationHelper {
             context.getString(R.string.download_notification_retrying_in, item.retryDelaySec)
         else
             context.getString(R.string.download_notification_retrying)
-        NotificationCompat.Builder(context, ClintDownloadManager.EVENT_CHANNEL_ID)
+        NotificationCompat.Builder(context, ModaFoxDownloadManager.EVENT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(item.filename)
             .setContentText(retryText)
@@ -581,7 +581,7 @@ internal object DownloadNotificationHelper {
         showPause: Boolean,
         contentIntent: PendingIntent
     ) {
-        val builder = Notification.Builder(context, ClintDownloadManager.CHANNEL_ID)
+        val builder = Notification.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_24)
             .setContentTitle(if (indeterminate) statusText else "$progress%")
             .setContentText(item.filename)

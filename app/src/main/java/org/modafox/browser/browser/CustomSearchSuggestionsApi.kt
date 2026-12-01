@@ -4,26 +4,39 @@ import android.content.SharedPreferences
 import android.net.Uri
 
 const val SearchSuggestionsApiKey = "search_suggestions_api"
-const val DefaultSearchSuggestionsApi = "duckduckgo"
+const val SearchSuggestionsEnabledKey = "search_suggestions_enabled"
 const val CustomSearchSuggestionsApiNameKey = "custom_search_suggestions_api_name"
 const val CustomSearchSuggestionsApiUrlKey = "custom_search_suggestions_api_url"
 const val IncognitoSearchSuggestionsApiKey = "incognito_search_suggestions_api"
+const val IncognitoSearchSuggestionsEnabledKey = "incognito_search_suggestions_enabled"
 const val IncognitoCustomSearchSuggestionsApiNameKey = "incognito_custom_search_suggestions_api_name"
 const val IncognitoCustomSearchSuggestionsApiUrlKey = "incognito_custom_search_suggestions_api_url"
 const val CustomSearchSuggestionsApiQueryPlaceholder = "{query}"
 
-fun incognitoSearchSuggestionsApiSetting(prefs: SharedPreferences): String =
-    prefs.getString(IncognitoSearchSuggestionsApiKey, SameAsNormalMode) ?: SameAsNormalMode
+fun isSearchSuggestionsEnabled(prefs: SharedPreferences): Boolean {
+    if (prefs.contains(SearchSuggestionsEnabledKey)) {
+        return prefs.getBoolean(SearchSuggestionsEnabledKey, true)
+    }
+    return prefs.getString(SearchSuggestionsApiKey, null) != "off"
+}
 
-private fun usableSuggestionsApi(prefs: SharedPreferences, api: String): Boolean =
-    !isCustomEngineKey(api) || customSearchEngineFor(prefs, api)?.hasSuggestions == true
+fun isIncognitoSearchSuggestionsEnabled(prefs: SharedPreferences): Boolean {
+    if (prefs.contains(IncognitoSearchSuggestionsEnabledKey)) {
+        return prefs.getBoolean(IncognitoSearchSuggestionsEnabledKey, true)
+    }
+    val legacy = prefs.getString(IncognitoSearchSuggestionsApiKey, SameAsNormalMode) ?: SameAsNormalMode
+    return when (legacy) {
+        "off" -> false
+        SameAsNormalMode -> isSearchSuggestionsEnabled(prefs)
+        else -> true
+    }
+}
 
 fun searchSuggestionsApiFor(prefs: SharedPreferences, incognito: Boolean = false): String {
     migrateLegacyCustomEngines(prefs)
-    val incognitoApi = incognitoSearchSuggestionsApiSetting(prefs)
-    if (incognito && incognitoApi != SameAsNormalMode && usableSuggestionsApi(prefs, incognitoApi)) return incognitoApi
-    val api = prefs.getString(SearchSuggestionsApiKey, DefaultSearchSuggestionsApi) ?: DefaultSearchSuggestionsApi
-    return if (usableSuggestionsApi(prefs, api)) api else DefaultSearchSuggestionsApi
+    val enabled = if (incognito) isIncognitoSearchSuggestionsEnabled(prefs) else isSearchSuggestionsEnabled(prefs)
+    if (!enabled) return "off"
+    return searchEngineFor(prefs, incognito)
 }
 
 fun isValidCustomSearchSuggestionsApiUrl(url: String): Boolean {

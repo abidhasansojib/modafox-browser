@@ -51,15 +51,15 @@ import androidx.fragment.app.FragmentManager
 import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintScheduleDateTimeRows
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintSlider
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxScheduleDateTimeRows
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxSlider
+import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -116,7 +116,7 @@ fun DownloadRequestDialog(
     onSubmit: (DownloadRequestSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) {
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
     val keyboardController = LocalSoftwareKeyboardController.current
     val filenameFocusRequester = remember { FocusRequester() }
@@ -269,7 +269,7 @@ fun DownloadRequestDialog(
         if (mode == DownloadSettingsKeys.MODE_CUSTOM && customUri == null) pickCustomFolder()
     }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.download_dialog_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -368,12 +368,12 @@ fun DownloadRequestDialog(
                     SettingsSection(colors.dialogSectionBackground, bottomSpacing = 8.dp) {
                         Column(Modifier.padding(12.dp)) {
                             Row(Modifier.fillMaxWidth()) {
-                                ClintOutlinedTextField(
+                                ModaFoxOutlinedTextField(
                                     value = filename, onValueChange = { filename = it; nameEdited = true },
                                     modifier = Modifier.weight(1f).focusRequester(filenameFocusRequester),
                                     label = { Text(stringResource(R.string.download_dialog_filename_hint)) }, singleLine = true
                                 )
-                                ClintOutlinedTextField(
+                                ModaFoxOutlinedTextField(
                                     value = extension, onValueChange = { extension = it; nameEdited = true },
                                     modifier = Modifier.width(96.dp).padding(start = 8.dp),
                                     label = { Text(stringResource(R.string.download_dialog_extension_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) }, singleLine = true
@@ -439,7 +439,7 @@ fun DownloadRequestDialog(
                                 Text(stringResource(R.string.download_categorize_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                 Text(stringResource(R.string.download_categorize_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                             }
-                            ClintSwitch(checked = categorizeEnabled)
+                            ModaFoxSwitch(checked = categorizeEnabled)
                         }
                         destinationPreviewText?.let {
                             Text(
@@ -462,7 +462,7 @@ fun DownloadRequestDialog(
                                     Text(stringResource(R.string.download_retry_enabled_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                     Text(stringResource(R.string.download_retry_enabled_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                                 }
-                                ClintSwitch(checked = retryEnabled)
+                                ModaFoxSwitch(checked = retryEnabled)
                             }
                             Row(
                                 Modifier.fillMaxWidth().clickable { unmeteredOnly = !unmeteredOnly }.padding(vertical = 6.dp),
@@ -472,7 +472,7 @@ fun DownloadRequestDialog(
                                     Text(stringResource(R.string.download_unmetered_only_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                     Text(stringResource(R.string.download_dialog_unmetered_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                                 }
-                                ClintSwitch(checked = unmeteredOnly)
+                                ModaFoxSwitch(checked = unmeteredOnly)
                             }
 
                             if (showSplitAndMultithreading) {
@@ -484,7 +484,7 @@ fun DownloadRequestDialog(
                                     autoOrCountLabel(splitParts, R.plurals.download_split_parts_value),
                                     color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
                                 )
-                                ClintSlider(
+                                ModaFoxSlider(
                                     value = autoSliderPosition(splitParts, 32).toFloat(),
                                     onValueChange = { splitParts = autoSliderValue(it.toInt(), 32) },
                                     valueRange = 1f..33f, steps = 31
@@ -498,7 +498,7 @@ fun DownloadRequestDialog(
                                     autoOrCountLabel(multithreadingParts, R.plurals.download_multithreading_value),
                                     color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
                                 )
-                                ClintSlider(
+                                ModaFoxSlider(
                                     value = autoSliderPosition(multithreadingParts, 8).toFloat(),
                                     onValueChange = { multithreadingParts = autoSliderValue(it.toInt(), 8) },
                                     valueRange = 1f..9f, steps = 7
@@ -514,7 +514,7 @@ fun DownloadRequestDialog(
                                     autoOrCountLabel(concurrentSegments, R.plurals.download_concurrent_segments_value),
                                     color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
                                 )
-                                ClintSlider(
+                                ModaFoxSlider(
                                     value = autoSliderPosition(concurrentSegments, 24).toFloat(),
                                     onValueChange = { concurrentSegments = autoSliderValue(it.toInt(), 24) },
                                     valueRange = 1f..25f, steps = 23
@@ -530,7 +530,7 @@ fun DownloadRequestDialog(
                                 fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp, bottom = 6.dp)
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                ClintOutlinedTextField(
+                                ModaFoxOutlinedTextField(
                                     value = speedLimitText,
                                     onValueChange = { speedLimitText = it.filter { c -> c.isDigit() } },
                                     modifier = Modifier.weight(1f),
@@ -565,10 +565,10 @@ fun DownloadRequestDialog(
                                         Text(stringResource(R.string.download_schedule_this_title), color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                                         Text(stringResource(R.string.download_schedule_this_summary), color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
                                     }
-                                    ClintSwitch(checked = scheduleEnabled)
+                                    ModaFoxSwitch(checked = scheduleEnabled)
                                 }
                                 if (scheduleEnabled) {
-                                    ClintScheduleDateTimeRows(
+                                    ModaFoxScheduleDateTimeRows(
                                         scheduledMillis = scheduledMillis,
                                         onScheduledMillisChange = { scheduledMillis = it },
                                         hideStatusBar = hideStatusBar,
@@ -588,7 +588,7 @@ fun DownloadRequestDialog(
 
 @Composable
 internal fun DownloadPlayButton(compact: Boolean, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     TextButton(
         onClick = onClick,
         modifier = if (compact) Modifier.height(32.dp) else Modifier,
@@ -612,7 +612,7 @@ internal fun DownloadPlayButton(compact: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun DialogSectionLabel(text: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Text(text, color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
 }
 
@@ -624,7 +624,7 @@ private fun probeDownload(url: String, userAgent: String, initialFilename: Strin
     var contentDisposition: String? = null
     try {
         val request = okhttp3.Request.Builder().url(url).head().header("User-Agent", userAgent).build()
-        ClintDownloadManager.httpClient.newCall(request).execute().use { response ->
+        ModaFoxDownloadManager.httpClient.newCall(request).execute().use { response ->
             if (response.isSuccessful) {
                 size = response.header("Content-Length")?.toLongOrNull() ?: -1L
                 contentType = response.header("Content-Type")
@@ -644,7 +644,7 @@ private fun probeDownload(url: String, userAgent: String, initialFilename: Strin
             .header("User-Agent", userAgent)
             .header("Range", "bytes=0-${DownloadFilenameResolver.SNIFF_BYTES - 1}")
             .build()
-        ClintDownloadManager.httpClient.newCall(request).execute().use { response ->
+        ModaFoxDownloadManager.httpClient.newCall(request).execute().use { response ->
             if (response.isSuccessful) {
                 if (size <= 0L) {
                     size = response.header("Content-Range")?.substringAfterLast('/')?.toLongOrNull()

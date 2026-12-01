@@ -42,7 +42,7 @@ internal class SearchHistoryDatabase(context: Context) :
     }
 
     companion object {
-        const val DB_NAME       = "clint_search_history.db"
+        const val DB_NAME       = "modafox_search_history.db"
         const val DB_VERSION    = 3
         const val DEFAULT_PROFILE = "default"
         private const val REBUILD_TABLE = "search_history_rebuild"

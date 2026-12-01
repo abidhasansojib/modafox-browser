@@ -80,14 +80,14 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.sheets.LongPressContentMaxWidth
 import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
-import org.modafox.browser.ui.ClintDialogStatusBarEffect
-import org.modafox.browser.ui.ClintSheetWindowInsets
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
+import org.modafox.browser.ui.ModaFoxSheetWindowInsets
+import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.rememberClintFavicon
+import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.rememberSheetFlingConnection
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import java.text.DateFormat
 import java.util.Date
 
@@ -131,7 +131,7 @@ internal fun SiteInfoSheet(
     onSiteSettingsClick: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val configuration = LocalConfiguration.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val maxSheetHeight = (configuration.screenHeightDp.dp * 0.8f).coerceAtLeast(320.dp)
@@ -139,11 +139,11 @@ internal fun SiteInfoSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
+        contentWindowInsets = { ModaFoxSheetWindowInsets },
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -189,8 +189,8 @@ internal fun SiteInfoSheet(
 
 @Composable
 private fun SiteInfoHeader(request: SiteInfoRequest) {
-    val colors = LocalClintColors.current
-    val favicon = rememberClintFavicon(request.url)
+    val colors = LocalModaFoxColors.current
+    val favicon = rememberModaFoxFavicon(request.url)
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) {
         Box(
             Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(colors.dialogSectionBackground),
@@ -229,7 +229,7 @@ private fun SiteInfoHeader(request: SiteInfoRequest) {
 
 @Composable
 private fun ConnectionCard(request: SiteInfoRequest) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var expanded by remember { mutableStateOf(false) }
     val certificate = request.certificate
     val accent = if (request.isSecure) colors.primary else colors.colorError
@@ -335,7 +335,7 @@ private fun ConnectionCard(request: SiteInfoRequest) {
 
 @Composable
 private fun TrackingProtectionCard(enabled: Boolean, trackers: SiteInfoTrackers?, onChange: (Boolean) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var expanded by remember { mutableStateOf(false) }
     val chevronRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "siteInfoTrackersChevron")
     SiteInfoCard {
@@ -358,7 +358,7 @@ private fun TrackingProtectionCard(enabled: Boolean, trackers: SiteInfoTrackers?
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }
-            ClintSwitch(checked = enabled)
+            ModaFoxSwitch(checked = enabled)
         }
         if (enabled && trackers != null) {
             SiteInfoDivider()
@@ -437,7 +437,7 @@ private fun trackerCategoryTitleRes(category: SiteInfoTrackerCategory): Int = wh
 
 @Composable
 private fun CertificateField(label: String, value: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column {
         Text(label, color = colors.secondaryText, fontSize = 12.sp)
         Text(value, color = colors.onSurface, fontSize = 14.sp, modifier = Modifier.padding(top = 1.dp))
@@ -450,7 +450,7 @@ private fun PermissionsCard(
     onPermissionChange: (type: String, state: String?) -> Unit,
     onResetPermissions: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     SiteInfoCard {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -489,7 +489,7 @@ private fun PermissionsCard(
 
 @Composable
 private fun PermissionRow(permission: SiteInfoPermission, onPermissionChange: (type: String, state: String?) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var menuOpen by remember { mutableStateOf(false) }
     val allowed = permission.state == SitePermissionDatabase.STATE_ALLOW
     Box {
@@ -557,7 +557,7 @@ private fun PermissionRow(permission: SiteInfoPermission, onPermissionChange: (t
 
 @Composable
 private fun SiteInfoActionRow(icon: ImageVector, title: String, summary: String, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -582,7 +582,7 @@ private fun SiteInfoActionRow(icon: ImageVector, title: String, summary: String,
 
 @Composable
 private fun SiteInfoCard(content: @Composable ColumnScope.() -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         Modifier
             .fillMaxWidth()
@@ -605,7 +605,7 @@ private fun SiteInfoIconTile(icon: ImageVector, tint: Color) {
 @Composable
 private fun SiteInfoDivider() {
     HorizontalDivider(
-        color = LocalClintColors.current.divider.copy(alpha = 0.6f),
+        color = LocalModaFoxColors.current.divider.copy(alpha = 0.6f),
         modifier = Modifier.padding(start = 70.dp, end = 16.dp)
     )
 }

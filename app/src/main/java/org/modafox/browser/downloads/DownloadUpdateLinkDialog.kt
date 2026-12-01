@@ -22,10 +22,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.unit.dp
 import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.common.SettingsSection
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -60,14 +60,14 @@ private fun linkProbeRequest(item: DownloadItem, url: String): okhttp3.Request.B
 
 private fun probeLink(item: DownloadItem, url: String): LinkProbe? {
     val head = runCatching {
-        ClintDownloadManager.httpClient.newCall(linkProbeRequest(item, url).head().build()).execute().use { response ->
+        ModaFoxDownloadManager.httpClient.newCall(linkProbeRequest(item, url).head().build()).execute().use { response ->
             if (!response.isSuccessful) null
             else LinkProbe(response.header("Content-Length")?.toLongOrNull() ?: -1L, isWebPageType(response.header("Content-Type")))
         }
     }.getOrNull()
     if (head != null && (head.size >= 0 || head.isWebPage)) return head
     val ranged = runCatching {
-        ClintDownloadManager.httpClient.newCall(linkProbeRequest(item, url).get().header("Range", "bytes=0-0").build()).execute().use { response ->
+        ModaFoxDownloadManager.httpClient.newCall(linkProbeRequest(item, url).get().header("Range", "bytes=0-0").build()).execute().use { response ->
             if (!response.isSuccessful) null
             else {
                 val size = if (response.code == 206) {
@@ -89,7 +89,7 @@ fun DownloadUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSys
         return
     }
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     var text by remember(item.id) { mutableStateOf(item.url) }
     var checking by remember { mutableStateOf(false) }
@@ -143,18 +143,18 @@ fun DownloadUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSys
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.download_update_link_dialog_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.download_update_link_dialog_positive),
                 positiveEnabled = verifiedUrl != null,
                 onPositive = {
-                    val url = verifiedUrl ?: return@ClintDialogActionFooter
-                    ClintDownloadManager.updateDownloadUrl(item.id, url)
+                    val url = verifiedUrl ?: return@ModaFoxDialogActionFooter
+                    ModaFoxDownloadManager.updateDownloadUrl(item.id, url)
                     onDismiss()
                 }
             )
@@ -163,7 +163,7 @@ fun DownloadUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSys
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             SettingsSection(colors.dialogSectionBackground) {
                 Column(Modifier.padding(16.dp)) {
-                    ClintOutlinedTextField(
+                    ModaFoxOutlinedTextField(
                         value = text,
                         onValueChange = { text = it },
                         modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),

@@ -24,9 +24,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintCheckbox
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 data class OpenInAppMatch(val label: String, val icon: Drawable?, val packageName: String)
 
@@ -40,11 +40,11 @@ data class OpenInAppRequest(
 
 @Composable
 internal fun OpenInAppDialog(request: OpenInAppRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val single = request.matches.singleOrNull()
     var dontAsk by remember(request) { mutableStateOf(false) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(if (single != null) R.string.open_in_app_dialog_title else R.string.open_in_app_chooser_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         cancelable = false,
@@ -101,12 +101,12 @@ internal fun OpenInAppDialog(request: OpenInAppRequest, hideStatusBar: Boolean, 
 
 @Composable
 private fun DontAskAgainRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp).clickable { onCheckedChange(!checked) },
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ClintCheckbox(checked = checked, onCheckedChange = onCheckedChange)
+        ModaFoxCheckbox(checked = checked, onCheckedChange = onCheckedChange)
         Text(stringResource(R.string.open_in_app_dont_ask_again), color = colors.onSurface, fontSize = 14.sp)
     }
 }

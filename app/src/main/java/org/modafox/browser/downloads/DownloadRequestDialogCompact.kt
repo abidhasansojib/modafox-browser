@@ -41,12 +41,12 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.settings.common.RowDivider
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ClintCompactTextField
-import org.modafox.browser.ui.ClintScheduleDateTimeRows
-import org.modafox.browser.ui.ClintSlider
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxCompactTextField
+import org.modafox.browser.ui.ModaFoxScheduleDateTimeRows
+import org.modafox.browser.ui.ModaFoxSlider
+import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 internal fun CompactDownloadRequestContent(
@@ -98,7 +98,7 @@ internal fun CompactDownloadRequestContent(
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     Column(Modifier.padding(horizontal = 12.dp)) {
         if (batchCount > 0) {
@@ -124,12 +124,12 @@ internal fun CompactDownloadRequestContent(
             }
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                ClintCompactTextField(
+                ModaFoxCompactTextField(
                     value = filename, onValueChange = onFilenameChange,
                     modifier = Modifier.weight(1f).focusRequester(filenameFocusRequester),
                     placeholder = stringResource(R.string.download_dialog_filename_hint)
                 )
-                ClintCompactTextField(
+                ModaFoxCompactTextField(
                     value = extension, onValueChange = onExtensionChange,
                     modifier = Modifier.width(88.dp).padding(start = 8.dp),
                     placeholder = stringResource(R.string.download_dialog_extension_hint)
@@ -193,7 +193,7 @@ internal fun CompactDownloadRequestContent(
             if (showSchedule) {
                 CompactToggleRow(stringResource(R.string.download_schedule_this_title), scheduleEnabled, onScheduleToggle)
                 if (scheduleEnabled) {
-                    ClintScheduleDateTimeRows(
+                    ModaFoxScheduleDateTimeRows(
                         scheduledMillis = scheduledMillis,
                         onScheduledMillisChange = onScheduledMillisChange,
                         hideStatusBar = hideStatusBar,
@@ -208,13 +208,13 @@ internal fun CompactDownloadRequestContent(
 
 @Composable
 internal fun CompactDivider() {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Box(Modifier.padding(vertical = 6.dp)) { RowDivider(colors.divider) }
 }
 
 @Composable
 internal fun CompactToggleRow(title: String, checked: Boolean, onToggle: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 32.dp).clickable(onClick = onToggle),
         verticalAlignment = Alignment.CenterVertically
@@ -224,19 +224,19 @@ internal fun CompactToggleRow(title: String, checked: Boolean, onToggle: () -> U
             modifier = Modifier.weight(1f).padding(end = 8.dp)
         )
         Box(Modifier.size(width = 40.dp, height = 24.dp), contentAlignment = Alignment.Center) {
-            ClintSwitch(checked = checked, modifier = Modifier.scale(0.75f))
+            ModaFoxSwitch(checked = checked, modifier = Modifier.scale(0.75f))
         }
     }
 }
 
 @Composable
 internal fun CompactSliderRow(title: String, valueText: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = colors.onSurface, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         Text(valueText, color = colors.secondaryText, fontSize = 12.sp, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
     }
-    ClintSlider(
+    ModaFoxSlider(
         value = value.toFloat(),
         onValueChange = { onChange(it.toInt()) },
         valueRange = range.first.toFloat()..range.last.toFloat(),
@@ -247,7 +247,7 @@ internal fun CompactSliderRow(title: String, valueText: String, value: Int, rang
 
 @Composable
 internal fun CompactLocationRow(mode: String, onModeSelected: (String) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var menuOpen by remember { mutableStateOf(false) }
     val modeLabel = stringResource(
         if (mode == DownloadSettingsKeys.MODE_CUSTOM) R.string.download_location_option_custom else R.string.download_location_option_default
@@ -289,14 +289,14 @@ internal fun CompactSpeedLimitRow(
     mbLabel: String,
     onUnitChange: (String) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var menuOpen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.download_dialog_speed_limit_title), color = colors.onSurface, fontSize = 13.sp,
             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = 8.dp)
         )
-        ClintCompactTextField(
+        ModaFoxCompactTextField(
             value = text,
             onValueChange = { onTextChange(it.filter { c -> c.isDigit() }) },
             modifier = Modifier.width(80.dp),

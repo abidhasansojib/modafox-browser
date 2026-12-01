@@ -3,7 +3,7 @@ import org.modafox.browser.browser.MainActivity
 
 import android.Manifest
 import org.modafox.browser.browser.webview.GeolocationCallback
-import org.modafox.browser.browser.webview.ClintPermissionRequest as PermissionRequest
+import org.modafox.browser.browser.webview.ModaFoxPermissionRequest as PermissionRequest
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R

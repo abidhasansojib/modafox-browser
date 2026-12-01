@@ -40,8 +40,8 @@ fun resolveSearchBarShape(prefs: SharedPreferences): String =
         ?: HOMEPAGE_SHAPE_PILL
 
 fun searchBarShape(shape: String): Shape = when (shape) {
-    HOMEPAGE_SHAPE_ROUNDED -> RoundedCornerShape(16.dp)
-    HOMEPAGE_SHAPE_SQUARE -> RoundedCornerShape(6.dp)
+    HOMEPAGE_SHAPE_ROUNDED -> RoundedCornerShape(18.dp)
+    HOMEPAGE_SHAPE_SQUARE -> RoundedCornerShape(8.dp)
     else -> RoundedCornerShape(50)
 }
 

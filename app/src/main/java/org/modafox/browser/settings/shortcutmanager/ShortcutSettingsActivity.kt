@@ -15,7 +15,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.shortcuts.ShortcutIconStore
 import org.modafox.browser.shortcuts.ShortcutPinner
 import org.modafox.browser.shortcuts.ShortcutStore
@@ -24,12 +24,12 @@ import org.modafox.browser.shortcuts.WebAppShortcut
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class ShortcutSettingsActivity : ClintActivity() {
+class ShortcutSettingsActivity : ModaFoxActivity() {
 
     private var uiState: ShortcutSettingsUiState? = null
 
@@ -62,7 +62,7 @@ class ShortcutSettingsActivity : ClintActivity() {
         val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 val maxContentWidth = rememberMaxContentWidth(this@ShortcutSettingsActivity)
                 ShortcutSettingsScreen(
                     state = state,

@@ -7,7 +7,7 @@ import android.os.Handler
 import android.os.Looper
 import androidx.preference.PreferenceManager
 import org.modafox.browser.BrandConfig
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.Executors
@@ -41,7 +41,7 @@ object DocumentViewer {
         val state = DocumentViewerUiState()
 
         host.overlayContent = {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 DocumentViewerDialog(
                     title = title,
                     state = state,

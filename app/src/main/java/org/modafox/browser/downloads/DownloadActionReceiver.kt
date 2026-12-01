@@ -19,12 +19,12 @@ class DownloadActionReceiver : BroadcastReceiver() {
         val action = intent.action
         val appContext = context.applicationContext
         val pendingResult = goAsync()
-        ClintDownloadManager.init(appContext).invokeOnCompletion {
+        ModaFoxDownloadManager.init(appContext).invokeOnCompletion {
             try {
                 when (action) {
-                    ACTION_PAUSE  -> ClintDownloadManager.pauseByUser(appContext, id)
-                    ACTION_RESUME -> ClintDownloadManager.resume(appContext, id)
-                    ACTION_CANCEL -> ClintDownloadManager.cancel(appContext, id)
+                    ACTION_PAUSE  -> ModaFoxDownloadManager.pauseByUser(appContext, id)
+                    ACTION_RESUME -> ModaFoxDownloadManager.resume(appContext, id)
+                    ACTION_CANCEL -> ModaFoxDownloadManager.cancel(appContext, id)
                 }
             } finally {
                 pendingResult.finish()

@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 internal object DownloadPersistence {
 
-    private const val LEGACY_PREFS_NAME = "clint_downloads_prefs"
+    private const val LEGACY_PREFS_NAME = "modafox_downloads_prefs"
     private const val LEGACY_KEY_DOWNLOADS = "saved_downloads"
 
     @Volatile private var db: DownloadDatabase? = null
@@ -142,7 +142,7 @@ internal object DownloadPersistence {
                 val profileId = if (profileIdx >= 0) it.getString(profileIdx) ?: "default" else "default"
                 val waitReasonIdx = it.getColumnIndex(DownloadDatabase.COL_WAIT_REASON)
                 val waitReason = if (waitReasonIdx >= 0 && status == DownloadStatus.PAUSED) it.getString(waitReasonIdx) else null
-                if (waitReason == DownloadDatabase.WAIT_SYSTEM) ClintDownloadManager.timeoutPausedIds.add(id)
+                if (waitReason == DownloadDatabase.WAIT_SYSTEM) ModaFoxDownloadManager.timeoutPausedIds.add(id)
                 val item = DownloadItem(
                     id = id,
                     url = it.getString(it.getColumnIndexOrThrow(DownloadDatabase.COL_URL)),
@@ -281,7 +281,7 @@ internal object DownloadPersistence {
         item.waitingForNetwork -> DownloadDatabase.WAIT_NETWORK
         item.waitingForUnmetered -> DownloadDatabase.WAIT_UNMETERED
         item.waitingForSchedule -> DownloadDatabase.WAIT_SCHEDULE
-        item.id in ClintDownloadManager.timeoutPausedIds -> DownloadDatabase.WAIT_SYSTEM
+        item.id in ModaFoxDownloadManager.timeoutPausedIds -> DownloadDatabase.WAIT_SYSTEM
         else -> null
     }
 

@@ -11,14 +11,14 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.toolbar.ToolbarCustomizationStore
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 
-class ToolbarCustomizationActivity : ClintActivity() {
+class ToolbarCustomizationActivity : ModaFoxActivity() {
 
     private lateinit var uiState: ToolbarCustomizationUiState
     private var restartBaseline = Triple(false, false, false)
@@ -37,7 +37,7 @@ class ToolbarCustomizationActivity : ClintActivity() {
         restartBaseline = restartSettings()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 val maxContentWidth = rememberMaxContentWidth(this)
                 var confirm by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
 

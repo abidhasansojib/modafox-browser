@@ -47,20 +47,20 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.browser.webview.ClintGecko
-import org.modafox.browser.browser.webview.ClintWebChromeClient
-import org.modafox.browser.browser.webview.ClintWebView
-import org.modafox.browser.browser.webview.ClintWebViewClient
+import org.modafox.browser.browser.webview.ModaFoxGecko
+import org.modafox.browser.browser.webview.ModaFoxWebChromeClient
+import org.modafox.browser.browser.webview.ModaFoxWebView
+import org.modafox.browser.browser.webview.ModaFoxWebViewClient
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.ClintComposeTheme
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
-class CustomTabActivity : ClintActivity() {
+class CustomTabActivity : ModaFoxActivity() {
 
-    private var webView: ClintWebView? = null
+    private var webView: ModaFoxWebView? = null
     private var pageTitle by mutableStateOf("")
     private var pageUrl by mutableStateOf("")
     private var pageProgress by mutableIntStateOf(0)
@@ -73,19 +73,19 @@ class CustomTabActivity : ClintActivity() {
             return
         }
         pageUrl = startUrl
-        ClintGecko.init(this)
+        ModaFoxGecko.init(this)
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val theme = prefs.getString("app_theme", "system") ?: "system"
 
-        val view = ClintWebView(this)
+        val view = ModaFoxWebView(this)
         view.settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
-        view.settings.userAgentString = ClintGecko.defaultUserAgent()
-        view.webViewClient = ClintWebViewClient(
+        view.settings.userAgentString = ModaFoxGecko.defaultUserAgent()
+        view.webViewClient = ModaFoxWebViewClient(
             prefs = prefs,
             onTabUrlUpdatedCallback = { _, url -> pageUrl = url },
             getTabId = { "custom_tab" }
         )
-        view.webChromeClient = ClintWebChromeClient(
+        view.webChromeClient = ModaFoxWebChromeClient(
             onTitleChanged = { pageTitle = it },
             onProgressChanged = { pageProgress = it },
             onUrlChanged = { if (it.isNotEmpty()) pageUrl = it },
@@ -95,8 +95,8 @@ class CustomTabActivity : ClintActivity() {
         view.loadUrl(startUrl)
 
         setContent {
-            ClintComposeTheme(theme = theme) {
-                val colors = LocalClintColors.current
+            ModaFoxComposeTheme(theme = theme) {
+                val colors = LocalModaFoxColors.current
                 BackHandler { if (view.canGoBack()) view.goBack() else finish() }
                 Column(
                     Modifier
@@ -110,7 +110,7 @@ class CustomTabActivity : ClintActivity() {
                         onClose = { finish() },
                         onShare = { shareCurrent() },
                         onCopy = { copyCurrent() },
-                        onOpenInClint = { openInClint() }
+                        onOpenInModaFox = { openInModaFox() }
                     )
                     if (pageProgress in 1..99) {
                         LinearProgressIndicator(
@@ -146,7 +146,7 @@ class CustomTabActivity : ClintActivity() {
         }
     }
 
-    private fun openInClint() {
+    private fun openInModaFox() {
         val open = Intent(Intent.ACTION_VIEW, Uri.parse(currentUrl()))
             .setClass(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -178,9 +178,9 @@ private fun CustomTabBar(
     onClose: () -> Unit,
     onShare: () -> Unit,
     onCopy: () -> Unit,
-    onOpenInClint: () -> Unit
+    onOpenInModaFox: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var menuOpen by remember { mutableStateOf(false) }
     val host = remember(url) { runCatching { Uri.parse(url).host }.getOrNull().orEmpty() }
     Row(
@@ -226,8 +226,8 @@ private fun CustomTabBar(
                 ListMenuItem(Icons.Filled.ContentCopy, stringResource(R.string.downloads_sheet_copy_link), checked = false) {
                     menuOpen = false; onCopy()
                 }
-                ListMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.custom_tab_open_in_clint), checked = false) {
-                    menuOpen = false; onOpenInClint()
+                ListMenuItem(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.custom_tab_open_in_modafox), checked = false) {
+                    menuOpen = false; onOpenInModaFox()
                 }
             }
         }

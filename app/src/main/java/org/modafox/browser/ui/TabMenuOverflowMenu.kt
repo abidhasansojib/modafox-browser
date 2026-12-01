@@ -2,6 +2,7 @@ package org.modafox.browser.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -14,12 +15,9 @@ import androidx.compose.material.icons.filled.FilterNone
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SwapHoriz
-import androidx.compose.material.icons.filled.VerticalAlignBottom
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
@@ -28,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import org.modafox.browser.R
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun TabMenuOverflowMenu(
@@ -36,8 +34,8 @@ fun TabMenuOverflowMenu(
     onDismiss: () -> Unit,
     onNewTab: () -> Unit,
     onNewIncognitoTab: () -> Unit,
-    onCloseAllTabs: () -> Unit,
-    onSelectTabs: () -> Unit,
+    onCloseAllTabs: (() -> Unit)? = null,
+    onSelectTabs: (() -> Unit)? = null,
     showProfileTab: Boolean = false,
     onNewProfileTab: () -> Unit = {},
     onNewTabGroup: (() -> Unit)? = null,
@@ -49,14 +47,11 @@ fun TabMenuOverflowMenu(
     onSortTabs: (() -> Unit)? = null,
     onGroupBySite: (() -> Unit)? = null,
     onRecentlyClosed: (() -> Unit)? = null,
+    onSuspendBackgroundTabs: (() -> Unit)? = null,
     listView: Boolean = false,
-    onToggleListView: (() -> Unit)? = null,
-    buttonsAtBottom: Boolean = false,
-    onToggleButtonsAtBottom: (() -> Unit)? = null,
-    tabsAtBottom: Boolean = false,
-    onToggleTabsAtBottom: (() -> Unit)? = null
+    onToggleListView: (() -> Unit)? = null
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -67,7 +62,7 @@ fun TabMenuOverflowMenu(
         ListMenuItem(Icons.Filled.Add, stringResource(R.string.new_tab), checked = false) {
             onDismiss(); onNewTab()
         }
-        ListMenuItem(Icons.Filled.VisibilityOff, stringResource(R.string.new_incognito_tab), checked = false) {
+        ListMenuItem(org.modafox.browser.ui.IncognitoIcon, stringResource(R.string.new_incognito_tab), checked = false) {
             onDismiss(); onNewIncognitoTab()
         }
         if (showProfileTab) {
@@ -80,8 +75,10 @@ fun TabMenuOverflowMenu(
                 onDismiss(); onNewTabGroup()
             }
         }
-        ListMenuItem(Icons.Filled.Close, stringResource(R.string.tab_menu_close_all_tabs), checked = false) {
-            onDismiss(); onCloseAllTabs()
+        onCloseAllTabs?.let { action ->
+            ListMenuItem(Icons.Filled.Close, stringResource(R.string.tab_menu_close_all_tabs), checked = false) {
+                onDismiss(); action()
+            }
         }
         onCloseDuplicates?.let { action ->
             ListMenuItem(Icons.Filled.FilterNone, stringResource(R.string.tab_menu_close_duplicates), checked = false) {
@@ -103,10 +100,17 @@ fun TabMenuOverflowMenu(
                 onDismiss(); action()
             }
         }
-        ListMenuItem(Icons.Filled.SelectAll, stringResource(R.string.tab_menu_select_mode_desc), checked = false) {
-            onDismiss(); onSelectTabs()
+        onSuspendBackgroundTabs?.let { action ->
+            ListMenuItem(Icons.Outlined.Bedtime, stringResource(R.string.tab_menu_suspend_background), checked = false) {
+                onDismiss(); action()
+            }
         }
-        if (onCollapseAllGroups != null || onExpandAllGroups != null || onToggleGroupBar != null || onToggleListView != null || onToggleButtonsAtBottom != null || onToggleTabsAtBottom != null) {
+        onSelectTabs?.let { action ->
+            ListMenuItem(Icons.Filled.SelectAll, stringResource(R.string.tab_menu_select_mode_desc), checked = false) {
+                onDismiss(); action()
+            }
+        }
+        if (onCollapseAllGroups != null || onExpandAllGroups != null || onToggleGroupBar != null || onToggleListView != null) {
             HorizontalDivider(color = colors.divider)
         }
         onCollapseAllGroups?.let { action ->
@@ -129,16 +133,6 @@ fun TabMenuOverflowMenu(
                 onDismiss(); action()
             }
         }
-        onToggleButtonsAtBottom?.let { action ->
-            ListMenuItem(Icons.Filled.VerticalAlignBottom, stringResource(R.string.tab_menu_buttons_at_bottom), checked = buttonsAtBottom) {
-                onDismiss(); action()
-            }
-        }
-        onToggleTabsAtBottom?.let { action ->
-            ListMenuItem(Icons.Filled.KeyboardDoubleArrowDown, stringResource(R.string.tab_menu_tabs_at_bottom), checked = tabsAtBottom) {
-                onDismiss(); action()
-            }
-        }
     }
 }
 
@@ -148,9 +142,10 @@ fun TabSelectionOverflowMenu(
     onDismiss: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
-    onDeleteSelected: () -> Unit
+    onSuspendSelected: (() -> Unit)? = null,
+    onDeleteSelected: (() -> Unit)? = null
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -164,8 +159,15 @@ fun TabSelectionOverflowMenu(
         ListMenuItem(Icons.Filled.SwapHoriz, stringResource(R.string.tab_menu_invert_selection), checked = false) {
             onDismiss(); onInvertSelection()
         }
-        ListMenuItem(Icons.Filled.Delete, stringResource(R.string.tab_menu_delete_selected), checked = false) {
-            onDismiss(); onDeleteSelected()
+        onSuspendSelected?.let { action ->
+            ListMenuItem(Icons.Outlined.Bedtime, stringResource(R.string.tab_menu_suspend_selected), checked = false) {
+                onDismiss(); action()
+            }
+        }
+        onDeleteSelected?.let { action ->
+            ListMenuItem(Icons.Filled.Delete, stringResource(R.string.tab_menu_delete_selected), checked = false) {
+                onDismiss(); action()
+            }
         }
     }
 }

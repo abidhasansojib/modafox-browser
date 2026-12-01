@@ -3,9 +3,8 @@ package org.modafox.browser.privacy
 import android.content.Context
 import android.net.Uri
 import androidx.preference.PreferenceManager
-import org.modafox.browser.browser.webview.ClintGecko
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.history.SearchHistoryManager
-import org.modafox.browser.settings.datasaver.DataSaverSiteException
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
 import org.modafox.browser.tabs.TabSessionManager
 import org.modafox.browser.util.registeredDomain
@@ -71,7 +70,7 @@ object BrowsingDataCleaner {
     @Volatile private var closeTabsSince: Long? = null
 
     private val nonGeckoCacheDirs = setOf(
-        "extensions", "favicons", "clint_blobs", "apk_bundle_thumbs", "image_cache",
+        "extensions", "favicons", "modafox_blobs", "apk_bundle_thumbs", "image_cache",
         "home_icons", "uploads", "updates"
     )
 
@@ -147,7 +146,6 @@ object BrowsingDataCleaner {
                     else changedSiteSettings = SitePermissionManager.deleteSince(app, since)
                 }
             }
-            DataSaverSiteException.invalidate()
         }
         if (allTime) clearAllTime(app, selection) else clearInRange(app, since, selection, visitedSites, changedSiteSettings)
         if (BrowsingDataType.TABS in selection) closeTabsSince = since
@@ -160,7 +158,7 @@ object BrowsingDataCleaner {
         if (BrowsingDataType.SITE_SETTINGS in selection) flags = flags or SITE_SETTINGS_FLAGS
         if (flags == 0L || !ensureRuntime(app)) return
         suspendCancellableCoroutine { continuation ->
-            ClintGecko.clearData(flags) { if (continuation.isActive) continuation.resume(Unit) }
+            ModaFoxGecko.clearData(flags) { if (continuation.isActive) continuation.resume(Unit) }
         }
     }
 
@@ -187,18 +185,18 @@ object BrowsingDataCleaner {
         changedSiteSettings.forEach { targets[it] = (targets[it] ?: 0L) or SITE_SETTINGS_FLAGS }
         targets.forEach { (domain, flags) ->
             suspendCancellableCoroutine { continuation ->
-                ClintGecko.clearDataFromBaseDomain(domain, flags) { if (continuation.isActive) continuation.resume(Unit) }
+                ModaFoxGecko.clearDataFromBaseDomain(domain, flags) { if (continuation.isActive) continuation.resume(Unit) }
             }
         }
     }
 
     private fun ensureRuntime(app: Context): Boolean {
-        runCatching { ClintGecko.init(app) }
-        return ClintGecko.isRuntimeReady()
+        runCatching { ModaFoxGecko.init(app) }
+        return ModaFoxGecko.isRuntimeReady()
     }
 
     private suspend fun removeCookiesSince(since: Long): Boolean = suspendCancellableCoroutine { continuation ->
-        ClintGecko.cookieOpAsync("since", "", null, JSONObject().put("since", since)) { result ->
+        ModaFoxGecko.cookieOpAsync("since", "", null, JSONObject().put("since", since)) { result ->
             if (continuation.isActive) continuation.resume(result == true)
         }
     }

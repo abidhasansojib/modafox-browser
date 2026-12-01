@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -44,7 +43,7 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.customSearchEngineName
 import org.modafox.browser.browser.engineDisplayName
 import org.modafox.browser.browser.searchEngineFor
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -57,7 +56,7 @@ internal const val HOMEPAGE_PREVIEW_RATIO = PREVIEW_HEIGHT.toFloat() / PREVIEW_W
 
 @Composable
 internal fun HomepagePreview(layout: HomepageLayout, profileId: String?, width: Dp, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val baseDensity = LocalDensity.current
     val scale = width.value / PREVIEW_WIDTH
     val scaledDensity = remember(baseDensity, scale) { Density(baseDensity.density * scale, baseDensity.fontScale) }
@@ -77,7 +76,7 @@ internal fun HomepagePreview(layout: HomepageLayout, profileId: String?, width: 
 
 @Composable
 private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val tileProfile = if (layout.separateTiles) profileId else null
@@ -118,7 +117,7 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
     val gradientEnd = layout.gradientEndColor(colors)
     val tileStyle = HomeTileStyle(layout.tileShape, layout.tileScale / 100f, layout.showTileLabels, layout.folderStyle == HOMEPAGE_FOLDER_PLAIN)
     val actions = layout.quickActions.map { key ->
-        if (key == HOMEPAGE_ACTION_MODE) HomeAction(Icons.Filled.VisibilityOff, R.string.incognito) {}
+        if (key == HOMEPAGE_ACTION_MODE) HomeAction(org.modafox.browser.ui.IncognitoIcon, R.string.incognito) {}
         else HomeAction(homepageActionIcon(key), homepageActionLabel(key)) {}
     }
     val columns = if (layout.columns > 0) layout.columns else PREVIEW_COLUMNS

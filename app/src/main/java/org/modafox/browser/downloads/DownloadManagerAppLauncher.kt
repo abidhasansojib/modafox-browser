@@ -11,7 +11,7 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 
 object DownloadManagerAppIds {
-    const val CLINT = "clint"
+    const val MODAFOX = "modafox"
     const val ONEDM = "1dm"
     const val ONEDM_PLUS = "1dm_plus"
     const val ONEDM_LITE = "1dm_lite"

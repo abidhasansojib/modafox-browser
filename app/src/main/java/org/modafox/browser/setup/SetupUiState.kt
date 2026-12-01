@@ -6,9 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 
-enum class SetupStep { WELCOME, RESTORE, LOOK, LAYOUT, SEARCH, PRIVACY, SECURITY, ADDONS, NOTIFICATIONS, DEFAULT_BROWSER, DONE }
+enum class SetupStep { WELCOME, DEFAULT_BROWSER, APPEARANCE, SEARCH, ADDONS, NOTIFICATIONS }
 
 class SetupUiState(
     val steps: List<SetupStep>,
@@ -17,21 +16,17 @@ class SetupUiState(
     var index by mutableIntStateOf(0)
     val step: SetupStep get() = steps[index.coerceIn(0, steps.lastIndex)]
 
-    var animateEntrance by mutableStateOf(true)
     var consentChecked by mutableStateOf(false)
-    var consentNudge by mutableIntStateOf(0)
 
     var theme by mutableStateOf("system")
     var accent by mutableStateOf("material_you")
     var intensity by mutableStateOf("soft_tint")
     var language by mutableStateOf("system")
-    var showAllAccents by mutableStateOf(false)
 
     var addressBarPosition by mutableStateOf("top")
-    var menuStyle by mutableStateOf("popup")
     var scrollHideMode by mutableStateOf("off")
 
-    var engine by mutableStateOf("duckduckgo")
+    var engine by mutableStateOf("brave")
     var customEngineName by mutableStateOf("")
     var customEngineUrl by mutableStateOf("")
 
@@ -57,8 +52,6 @@ class SetupUiState(
     var hideStatusBar = false
     var hideSystemNavigation = false
 
-    var confirmDialogConfig by mutableStateOf<ConfirmDialogConfig?>(null)
-
     val scrollStates: Map<SetupStep, ScrollState> = steps.associateWith { ScrollState(initialScroll[it] ?: 0) }
 
     fun scrollState(step: SetupStep): ScrollState = scrollStates.getValue(step)
@@ -66,9 +59,7 @@ class SetupUiState(
     fun saveTo(out: Bundle) {
         out.putString(KEY_STEP, step.name)
         out.putBoolean(KEY_CONSENT, consentChecked)
-        out.putBoolean(KEY_SHOW_ALL_ACCENTS, showAllAccents)
         out.putString(KEY_ADDRESS_BAR, addressBarPosition)
-        out.putString(KEY_MENU_STYLE, menuStyle)
         out.putString(KEY_SCROLL_HIDE, scrollHideMode)
         out.putString(KEY_ENGINE, engine)
         out.putString(KEY_CUSTOM_NAME, customEngineName)
@@ -93,9 +84,7 @@ class SetupUiState(
         val savedStep = saved.getString(KEY_STEP)?.let { name -> SetupStep.entries.firstOrNull { it.name == name } }
         index = savedStep?.let { steps.indexOf(it) }?.takeIf { it >= 0 } ?: 0
         consentChecked = saved.getBoolean(KEY_CONSENT, consentChecked)
-        showAllAccents = saved.getBoolean(KEY_SHOW_ALL_ACCENTS, showAllAccents)
-        addressBarPosition = saved.getString(KEY_ADDRESS_BAR) ?: addressBarPosition
-        menuStyle = saved.getString(KEY_MENU_STYLE) ?: menuStyle
+        addressBarPosition = if (saved.getString(KEY_ADDRESS_BAR) == "bottom") "bottom" else "top"
         scrollHideMode = saved.getString(KEY_SCROLL_HIDE) ?: scrollHideMode
         engine = saved.getString(KEY_ENGINE) ?: engine
         customEngineName = saved.getString(KEY_CUSTOM_NAME) ?: customEngineName
@@ -118,9 +107,7 @@ class SetupUiState(
     companion object {
         private const val KEY_STEP = "setup_step"
         private const val KEY_CONSENT = "setup_consent"
-        private const val KEY_SHOW_ALL_ACCENTS = "setup_show_all_accents"
         private const val KEY_ADDRESS_BAR = "setup_address_bar"
-        private const val KEY_MENU_STYLE = "setup_menu_style"
         private const val KEY_SCROLL_HIDE = "setup_scroll_hide"
         private const val KEY_ENGINE = "setup_engine"
         private const val KEY_CUSTOM_NAME = "setup_custom_name"

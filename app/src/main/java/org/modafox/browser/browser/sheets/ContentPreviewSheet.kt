@@ -9,8 +9,8 @@ import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.os.Handler
 import android.os.Looper
-import org.modafox.browser.browser.webview.ClintWebView
-import org.modafox.browser.browser.webview.ClintWebChromeClient
+import org.modafox.browser.browser.webview.ModaFoxWebView
+import org.modafox.browser.browser.webview.ModaFoxWebChromeClient
 import org.modafox.browser.browser.webview.ContextMenuInfo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
@@ -52,16 +52,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
-import org.modafox.browser.settings.datasaver.DataSaverMode
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.browser.webview.ClintWebViewClient
+import org.modafox.browser.browser.webview.ModaFoxWebViewClient
 import org.modafox.browser.browser.webview.loadJsAsset
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
-import org.modafox.browser.ui.ClintDialogStatusBarEffect
+import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.FaviconCache
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -85,7 +84,7 @@ data class ContentPreviewRequest(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainActivity, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
@@ -96,7 +95,7 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
     var titleText by remember { mutableStateOf(if (request.isReaderMode) request.readerTitle.ifEmpty { host } else if (request.isPage) host else request.url.substringAfterLast("/").substringBefore("?").ifEmpty { request.url }) }
     var urlText by remember { mutableStateOf(if (request.isReaderMode) host.ifEmpty { request.url } else if (request.isPage) request.url else host) }
     var favicon by remember { mutableStateOf<Bitmap?>(null) }
-    var webViewRef by remember { mutableStateOf<ClintWebView?>(null) }
+    var webViewRef by remember { mutableStateOf<ModaFoxWebView?>(null) }
     var webViewScrollY by remember { mutableIntStateOf(0) }
 
     var nestedImageRequest by remember { mutableStateOf<ImageLongPressRequest?>(null) }
@@ -130,7 +129,7 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
         containerColor = Color.Transparent,
         dragHandle = {}
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Column(Modifier.fillMaxSize()) {
             Surface(color = colors.popupBackground) {
                 Row(Modifier.fillMaxWidth().height(56.dp).padding(start = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -194,7 +193,7 @@ private fun PreviewWebView(
     activity: MainActivity,
     quiverGuardPreviewTabId: String,
     scope: kotlinx.coroutines.CoroutineScope,
-    onWebViewCreated: (ClintWebView) -> Unit,
+    onWebViewCreated: (ModaFoxWebView) -> Unit,
     onScrollYChanged: (Int) -> Unit,
     onTitleChanged: (String) -> Unit,
     onUrlChanged: (String) -> Unit,
@@ -211,18 +210,14 @@ private fun PreviewWebView(
                 update = { wv -> if (!request.isReaderMode) applyPreviewDarkMode(wv.context, wv, systemDark) },
                 factory = { ctx ->
                     val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
-                    val dataSaverEnabled = DataSaverMode.isActive(prefs)
-                    val disableImages = dataSaverEnabled && prefs.getBoolean("data_saver_disable_images", false)
-                    val disableAutoplay = dataSaverEnabled && prefs.getBoolean("data_saver_disable_autoplay", true)
 
-                    val wv = ClintWebView(ctx)
+                    val wv = ModaFoxWebView(ctx)
                     onWebViewCreated(wv)
 
                     wv.settings.apply {
                         javaScriptEnabled = request.isPage
                         userAgentString = buildPreviewUserAgent(ctx, request.isDesktop)
-                        loadsImagesAutomatically = !disableImages
-                        mediaPlaybackRequiresUserGesture = disableAutoplay
+                        mediaPlaybackRequiresUserGesture = false
                     }
 
                     if (!request.isReaderMode) applyPreviewDarkMode(ctx, wv, systemDark)
@@ -230,7 +225,7 @@ private fun PreviewWebView(
                     wv.scrollListener = { scrollY, _ -> onScrollYChanged(scrollY) }
                     wv.touchObserver = { wv.parent?.requestDisallowInterceptTouchEvent(true) }
 
-                    wv.webViewClient = ClintWebViewClient(
+                    wv.webViewClient = ModaFoxWebViewClient(
                         prefs = prefs,
                         isActive = { true },
                         onPageFinishedCallback = { pageUrl ->
@@ -245,7 +240,7 @@ private fun PreviewWebView(
                     )
 
                     if (request.isPage) {
-                        wv.webChromeClient = ClintWebChromeClient(
+                        wv.webChromeClient = ModaFoxWebChromeClient(
                             onTitleChanged = { title -> if (title.isNotEmpty()) onTitleChanged(title) }
                         )
                         wv.contextMenuListener = { info ->
@@ -280,8 +275,8 @@ private fun PreviewWebView(
     }
 }
 
-private fun showPreviewLinkFromWebView(webView: ClintWebView, linkUrl: String, onPreviewLinkLongPress: (PreviewLinkLongPressRequest) -> Unit) {
-    val linkTextJs = "(function() { return (window.__clintLastTouchedLinkText || ''); })()"
+private fun showPreviewLinkFromWebView(webView: ModaFoxWebView, linkUrl: String, onPreviewLinkLongPress: (PreviewLinkLongPressRequest) -> Unit) {
+    val linkTextJs = "(function() { return (window.__modafoxLastTouchedLinkText || ''); })()"
     webView.evaluateJavascript(linkTextJs) { raw ->
         val linkText = raw?.removeSurrounding("\"")
             ?.replace("\\n", " ")
@@ -292,9 +287,9 @@ private fun showPreviewLinkFromWebView(webView: ClintWebView, linkUrl: String, o
 }
 
 private fun buildPreviewUserAgent(context: android.content.Context, isDesktop: Boolean): String {
-    if (!isDesktop) return org.modafox.browser.browser.webview.ClintGecko.defaultUserAgent()
-    val major = org.modafox.browser.browser.webview.ClintGecko.geckoVersion.substringBefore('.')
+    if (!isDesktop) return org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent()
+    val major = org.modafox.browser.browser.webview.ModaFoxGecko.geckoVersion.substringBefore('.')
     return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
 }
 
-private fun applyPreviewDarkMode(context: android.content.Context, webView: ClintWebView, systemDark: Boolean) {}
+private fun applyPreviewDarkMode(context: android.content.Context, webView: ModaFoxWebView, systemDark: Boolean) {}

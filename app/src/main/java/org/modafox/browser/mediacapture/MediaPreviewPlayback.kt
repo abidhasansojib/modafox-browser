@@ -11,7 +11,7 @@ import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.MergingMediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.mediacapture.download.StreamRequestHeaders
 import java.util.Locale
 
@@ -48,12 +48,12 @@ internal fun resolveMediaPreviewUserAgent(media: DetectedMedia, fallback: String
         ?: fallback
 
 internal fun createMediaPreviewDataSourceFactory(context: Context, media: DetectedMedia): OkHttpDataSource.Factory {
-    val fallbackUserAgent = runCatching { org.modafox.browser.browser.webview.ClintGecko.defaultUserAgent() }.getOrNull().orEmpty()
+    val fallbackUserAgent = runCatching { org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent() }.getOrNull().orEmpty()
     val userAgent = resolveMediaPreviewUserAgent(media, fallbackUserAgent)
     val headers = StreamRequestHeaders
         .buildMap(media.url, media.pageUrl, "", "", media.requestHeaders)
         .filterKeys { !it.equals("User-Agent", ignoreCase = true) }
-    return OkHttpDataSource.Factory(ClintDownloadManager.httpClient)
+    return OkHttpDataSource.Factory(ModaFoxDownloadManager.httpClient)
         .setUserAgent(userAgent)
         .setDefaultRequestProperties(headers)
 }

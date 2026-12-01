@@ -181,7 +181,7 @@ internal object ParallelDownloader {
         val pauseSeen = AtomicBoolean(false)
         val autoController = if (autoConnections) {
             AutoConcurrencyController(ceiling, { maxSafe.get() }) {
-                listOf(speedLimiter.currentLimit(), ClintDownloadManager.globalSpeedLimiter.currentLimit())
+                listOf(speedLimiter.currentLimit(), ModaFoxDownloadManager.globalSpeedLimiter.currentLimit())
                     .filter { it > 0L }.minOrNull() ?: 0L
             }
         } else null
@@ -197,8 +197,8 @@ internal object ParallelDownloader {
 
         fun stopRequested(): Boolean {
             if (stopped.get()) return true
-            val paused = ClintDownloadManager.pauseRequested.contains(id)
-            if (!paused && fatal.get() == null && restart.get() == null && !fallback.get() && !ClintDownloadManager.isRemoved(id)) return false
+            val paused = ModaFoxDownloadManager.pauseRequested.contains(id)
+            if (!paused && fatal.get() == null && restart.get() == null && !fallback.get() && !ModaFoxDownloadManager.isRemoved(id)) return false
             if (paused) pauseSeen.set(true)
             stopped.set(true)
             return true
@@ -242,7 +242,7 @@ internal object ParallelDownloader {
         fun snapshot(): List<PartRange> = synchronized(lock) { ranges.toList() }
         fun cancelLiveCalls() = snapshot().forEach { it.call?.cancel() }
         fun speedLimited(): Boolean =
-            speedLimiter.currentLimit() > 0L || ClintDownloadManager.globalSpeedLimiter.currentLimit() > 0L
+            speedLimiter.currentLimit() > 0L || ModaFoxDownloadManager.globalSpeedLimiter.currentLimit() > 0L
 
         fun servesPlaceholder(response: Response): Boolean =
             DownloadFilenameResolver.looksLikePlaceholder(
@@ -295,7 +295,7 @@ internal object ParallelDownloader {
                         val batch = minOf(
                             wanted,
                             speedLimiter.batchBytes(BUFFER_BYTES),
-                            ClintDownloadManager.globalSpeedLimiter.batchBytes(BUFFER_BYTES)
+                            ModaFoxDownloadManager.globalSpeedLimiter.batchBytes(BUFFER_BYTES)
                         )
                         val read = reader.fill(batch)
                         if (read == -1) break
@@ -313,9 +313,9 @@ internal object ParallelDownloader {
                         }
                         if (written > 0) {
                             range.lastDataAt = System.currentTimeMillis()
-                            ClintDownloadManager.noteActivity(id)
+                            ModaFoxDownloadManager.noteActivity(id)
                             speedLimiter.acquire(written)
-                            ClintDownloadManager.globalSpeedLimiter.acquire(written)
+                            ModaFoxDownloadManager.globalSpeedLimiter.acquire(written)
                         }
                         if (written < read) break
                     }
@@ -342,7 +342,7 @@ internal object ParallelDownloader {
             val megaRange = item.mega != null
             val request = Request.Builder()
                 .url(if (megaRange) MegaRanges.url(item.url, startPosition, endPosition) else item.url)
-                .tag(ClintDownloadManager.CallTag::class.java, ClintDownloadManager.CallTag(id))
+                .tag(ModaFoxDownloadManager.CallTag::class.java, ModaFoxDownloadManager.CallTag(id))
                 .header("User-Agent", item.userAgent)
                 .header("Accept", "*/*")
                 .header("Accept-Language", "en-US,en;q=0.9")
@@ -356,7 +356,7 @@ internal object ParallelDownloader {
                 .build()
             DownloadLog.d(id, "RANGE") { "GET bytes=$startPosition-$endPosition (attempt ${range.failures + 1})" }
             return HostConnectionLimiter.withPermit(host) {
-                val call = ClintDownloadManager.rangedHttpClient.newCall(request)
+                val call = ModaFoxDownloadManager.rangedHttpClient.newCall(request)
                 withContext(DownloadDispatchers.network) { runInterruptible { transfer(range, call) } }
             }
         }
@@ -472,7 +472,7 @@ internal object ParallelDownloader {
             try {
                 while (true) {
                     delay(MONITOR_TICK_MS)
-                    if (ClintDownloadManager.isRemoved(id)) {
+                    if (ModaFoxDownloadManager.isRemoved(id)) {
                         jobs.forEach { it.cancel() }
                         throw CancellationException("removed")
                     }
@@ -499,12 +499,12 @@ internal object ParallelDownloader {
                             lastSpeedTime = now
                         }
                         DownloadNotificationHelper.showProgressNotificationThrottled(context, item)
-                        ClintDownloadManager.publish(item)
+                        ModaFoxDownloadManager.publish(item)
                     }
                     if (now - lastCheckpoint >= CHECKPOINT_INTERVAL_MS) {
                         lastCheckpoint = now
                         runCatching { target.openChannel(context).use { it.force(false) } }
-                        ClintDownloadManager.checkpointProgress(id, total, 0L, "", encoded, item.generation)
+                        ModaFoxDownloadManager.checkpointProgress(id, total, 0L, "", encoded, item.generation)
                     }
                     if (!speedLimited() && rateLimitUntil.get() <= now) {
                         current.forEach { range ->
@@ -560,8 +560,8 @@ internal object ParallelDownloader {
             partProgress = finalRanges.map { (it.done.get().toFloat() / it.length).coerceIn(0f, 1f) },
             activeConnections = 0
         )
-        if (ClintDownloadManager.isRemoved(id)) throw CancellationException("removed")
-        if (ClintDownloadManager.pauseRequested.remove(id) || pauseSeen.get()) return ParallelOutcome.Paused(item)
+        if (ModaFoxDownloadManager.isRemoved(id)) throw CancellationException("removed")
+        if (ModaFoxDownloadManager.pauseRequested.remove(id) || pauseSeen.get()) return ParallelOutcome.Paused(item)
         restart.get()?.let { return ParallelOutcome.Restart(item, it) }
         if (fallback.get()) {
             var prefix = 0L

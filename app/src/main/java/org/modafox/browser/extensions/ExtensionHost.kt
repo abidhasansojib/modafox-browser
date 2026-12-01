@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
@@ -52,39 +53,40 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.dialogs.JsDialog
-import org.modafox.browser.parental.ParentalGateHost
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.mozilla.geckoview.GeckoView
 
 @Composable
 fun ExtensionHost() {
     val token = remember { Any() }
     DisposableEffect(token) {
-        ClintExtensions.registerHost(token)
-        onDispose { ClintExtensions.unregisterHost(token) }
+        ModaFoxExtensions.registerHost(token)
+        onDispose { ModaFoxExtensions.unregisterHost(token) }
     }
-    if (ClintExtensions.activeHost !== token) return
+    if (ModaFoxExtensions.activeHost !== token) return
 
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
     val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
-    ClintExtensions.prompt?.let { prompt ->
+    ModaFoxExtensions.prompt?.let { prompt ->
         ExtensionPromptDialog(prompt, hideStatusBar, hideSystemNavigation)
     }
-    ClintExtensions.unsignedRequest?.let { request ->
+    ModaFoxExtensions.unsignedRequest?.let { request ->
         UnsignedInstallDialog(request, hideStatusBar, hideSystemNavigation)
     }
-    ClintExtensions.popup?.let { popup ->
+    if (ModaFoxExtensions.processDisabledPrompt) {
+        ExtensionProcessDisabledDialog(hideStatusBar, hideSystemNavigation)
+    }
+    ModaFoxExtensions.popup?.let { popup ->
         ExtensionPopupDialog(popup)
     }
-    ParentalGateHost(ClintExtensions.parentalGate, hideStatusBar, hideSystemNavigation) { ClintExtensions.parentalGate = null }
-    ClintExtensions.popupDialog?.let { request ->
-        JsDialog(request, hideStatusBar, hideSystemNavigation) { ClintExtensions.dismissPopupDialog(request) }
+    ModaFoxExtensions.popupDialog?.let { request ->
+        JsDialog(request, hideStatusBar, hideSystemNavigation) { ModaFoxExtensions.dismissPopupDialog(request) }
     }
     ExtensionFilePicker()
 }
@@ -92,25 +94,25 @@ fun ExtensionHost() {
 @Composable
 private fun ExtensionFilePicker() {
     val single = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        ClintExtensions.finishFilePick(listOfNotNull(uri))
+        ModaFoxExtensions.finishFilePick(listOfNotNull(uri))
     }
     val multiple = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        ClintExtensions.finishFilePick(uris)
+        ModaFoxExtensions.finishFilePick(uris)
     }
-    val request = ClintExtensions.popupFileRequest
+    val request = ModaFoxExtensions.popupFileRequest
     LaunchedEffect(request) {
         if (request == null || request.launched) return@LaunchedEffect
         request.launched = true
         val launched = runCatching {
             if (request.multiple) multiple.launch(request.mimeTypes) else single.launch(request.mimeTypes)
         }.isSuccess
-        if (!launched) ClintExtensions.finishFilePick(emptyList())
+        if (!launched) ModaFoxExtensions.finishFilePick(emptyList())
     }
 }
 
 @Composable
 private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolean, hideSystemNavigation: Boolean) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var allowPrivate by remember(prompt) { mutableStateOf(false) }
     var icon by remember(prompt) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(prompt) {
@@ -126,7 +128,7 @@ private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolea
     val hasHosts = access.allSites || access.domains.isNotEmpty()
     val hasAny = permissions.isNotEmpty() || hasHosts || prompt.dataCollection.isNotEmpty()
     val risk = ExtensionPermissions.risk(prompt.permissions, prompt.origins)
-    val deny = { ClintExtensions.answer(prompt, false) }
+    val deny = { ModaFoxExtensions.answer(prompt, false) }
 
     val titleRes = when (prompt) {
         is ExtensionPrompt.Install -> R.string.ext_prompt_install_title
@@ -144,19 +146,19 @@ private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolea
         is ExtensionPrompt.Optional -> R.string.ext_prompt_allow
     }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(titleRes, prompt.name),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = deny,
         cancelable = true,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = deny,
                 positiveLabel = stringResource(positiveRes),
                 onPositive = {
-                    if (prompt is ExtensionPrompt.Install) ClintExtensions.answerInstall(prompt, true, allowPrivate)
-                    else ClintExtensions.answer(prompt, true)
+                    if (prompt is ExtensionPrompt.Install) ModaFoxExtensions.answerInstall(prompt, true, allowPrivate)
+                    else ModaFoxExtensions.answer(prompt, true)
                 },
                 cancelLabel = if (prompt is ExtensionPrompt.Optional) stringResource(R.string.ext_prompt_deny) else stringResource(R.string.action_cancel)
             )
@@ -217,7 +219,7 @@ private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolea
                         fontSize = 14.sp,
                         modifier = Modifier.weight(1f).padding(end = 12.dp)
                     )
-                    ClintSwitch(checked = allowPrivate)
+                    ModaFoxSwitch(checked = allowPrivate)
                 }
             }
         }
@@ -226,19 +228,19 @@ private fun ExtensionPromptDialog(prompt: ExtensionPrompt, hideStatusBar: Boolea
 
 @Composable
 private fun UnsignedInstallDialog(request: UnsignedInstallRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean) {
-    val colors = LocalClintColors.current
-    val deny = { ClintExtensions.answerUnsigned(request, false) }
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    val deny = { ModaFoxExtensions.answerUnsigned(request, false) }
+    ModaFoxDialog(
         title = stringResource(R.string.ext_unsigned_title),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = deny,
         cancelable = true,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = deny,
                 positiveLabel = stringResource(R.string.ext_unsigned_install_anyway),
-                onPositive = { ClintExtensions.answerUnsigned(request, true) }
+                onPositive = { ModaFoxExtensions.answerUnsigned(request, true) }
             )
         }
     ) {
@@ -287,12 +289,43 @@ private fun UnsignedInstallDialog(request: UnsignedInstallRequest, hideStatusBar
 }
 
 @Composable
+private fun ExtensionProcessDisabledDialog(hideStatusBar: Boolean, hideSystemNavigation: Boolean) {
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
+        title = stringResource(R.string.ext_process_crash_title),
+        hideStatusBar = hideStatusBar,
+        hideSystemNavigation = hideSystemNavigation,
+        onDismiss = { ModaFoxExtensions.keepExtensionProcessDisabled() },
+        cancelable = true,
+        footer = {
+            ModaFoxDialogActionFooter(
+                onCancel = { ModaFoxExtensions.keepExtensionProcessDisabled() },
+                positiveLabel = stringResource(R.string.ext_process_crash_restart),
+                onPositive = { ModaFoxExtensions.restartExtensionProcess() },
+                cancelLabel = stringResource(R.string.ext_process_crash_keep_disabled)
+            )
+        }
+    ) {
+        Text(
+            text = stringResource(R.string.ext_process_crash_message),
+            color = colors.onSurface,
+            fontSize = 14.sp,
+            lineHeight = 20.sp,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+        )
+    }
+}
+
+@Composable
 private fun ExtensionPopupDialog(popup: ExtensionPopup) {
-    val colors = LocalClintColors.current
-    val close = { ClintExtensions.closePopup() }
+    val colors = LocalModaFoxColors.current
+    val close = { ModaFoxExtensions.closePopup() }
+    val handleBack: () -> Unit = {
+        if (popup.canGoBack) popup.session.goBack() else close()
+    }
     val noRipple = remember { MutableInteractionSource() }
     Dialog(
-        onDismissRequest = close,
+        onDismissRequest = handleBack,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
         Box(
@@ -321,9 +354,21 @@ private fun ExtensionPopupDialog(popup: ExtensionPopup) {
             ) {
                 Column(Modifier.fillMaxSize()) {
                     Row(
-                        Modifier.fillMaxWidth().height(52.dp).padding(start = 18.dp, end = 4.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .padding(start = if (popup.canGoBack) 4.dp else 18.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        if (popup.canGoBack) {
+                            IconButton(onClick = { popup.session.goBack() }) {
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowBack,
+                                    contentDescription = stringResource(R.string.ext_popup_back),
+                                    tint = colors.iconTint
+                                )
+                            }
+                        }
                         Text(
                             popup.title,
                             color = colors.onSurface,

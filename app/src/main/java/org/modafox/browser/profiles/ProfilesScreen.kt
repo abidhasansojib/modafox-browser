@@ -58,12 +58,12 @@ import org.modafox.browser.R
 import org.modafox.browser.settings.common.RowDivider
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.ui.AdaptiveWidthContainer
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedTextField
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 internal fun ProfileAvatar(name: String, color: Int, sizeDp: Int) {
@@ -95,7 +95,7 @@ fun ProfilesScreen(
     activeId: String,
     onSwitch: (String) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var showCreate by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<BrowserProfile?>(null) }
     var clearing by remember { mutableStateOf<BrowserProfile?>(null) }
@@ -294,7 +294,7 @@ private fun ProfileRow(
     onClick: (() -> Unit)? = null,
     menu: (@Composable () -> Unit)?
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -332,7 +332,7 @@ private fun ProfileRow(
 
 @Composable
 private fun ProfileMenu(onEdit: () -> Unit, onClear: () -> Unit, onDelete: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var expanded by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { expanded = true }) {
@@ -370,17 +370,17 @@ private fun ProfileEditorDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, Int, Boolean) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var name by remember { mutableStateOf(initialName) }
     var color by remember { mutableIntStateOf(initialColor) }
     var temporary by remember { mutableStateOf(initialTemporary) }
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = positiveLabel,
                 onPositive = { onConfirm(name.trim(), color, temporary) },
@@ -389,7 +389,7 @@ private fun ProfileEditorDialog(
         }
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            ClintOutlinedTextField(
+            ModaFoxOutlinedTextField(
                 value = name,
                 onValueChange = { if (it.length <= 30) name = it },
                 modifier = Modifier.fillMaxWidth(),
@@ -402,7 +402,7 @@ private fun ProfileEditorDialog(
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 16.dp, bottom = 10.dp)
             )
-            org.modafox.browser.ui.ClintColorSwatchGrid(
+            org.modafox.browser.ui.ModaFoxColorSwatchGrid(
                 presets = ProfileRepository.palette,
                 selected = color,
                 hideStatusBar = hideStatusBar,
@@ -416,7 +416,7 @@ private fun ProfileEditorDialog(
                     .padding(top = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                org.modafox.browser.ui.ClintCheckbox(checked = temporary, onCheckedChange = { temporary = it })
+                org.modafox.browser.ui.ModaFoxCheckbox(checked = temporary, onCheckedChange = { temporary = it })
                 Column(Modifier.weight(1f).padding(start = 8.dp)) {
                     Text(
                         stringResource(R.string.profiles_temporary_title),
@@ -445,15 +445,15 @@ private fun ProfileMessageDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
             if (positiveLabel != null) {
-                ClintDialogActionFooter(onCancel = onDismiss, positiveLabel = positiveLabel, onPositive = onConfirm)
+                ModaFoxDialogActionFooter(onCancel = onDismiss, positiveLabel = positiveLabel, onPositive = onConfirm)
             } else {
                 Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = onConfirm) {

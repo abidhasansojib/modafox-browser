@@ -39,7 +39,7 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.json.JSONArray
 
 object DownloadSavedLocations {
@@ -114,7 +114,7 @@ internal fun SavedLocationFolderRow(
     onAddNew: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val density = LocalDensity.current
     var menuOpen by remember { mutableStateOf(false) }

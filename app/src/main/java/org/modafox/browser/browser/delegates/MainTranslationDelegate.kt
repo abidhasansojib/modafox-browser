@@ -4,34 +4,89 @@ import android.content.Intent
 import androidx.lifecycle.lifecycleScope
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.settings.SettingsActivity
-import org.modafox.browser.translation.ClintTranslations
+import org.modafox.browser.translation.ModaFoxTranslations
 import org.modafox.browser.translation.PREF_TRANSLATION_OFFER
 import org.modafox.browser.translation.PREF_TRANSLATION_SHOW_BUTTON
+import org.modafox.browser.translation.PageTranslationState
 import org.modafox.browser.translation.TranslateBarRequest
-import org.modafox.browser.ui.showClintSnackbar
+import org.modafox.browser.translation.TranslationLanguageSetting
+import org.modafox.browser.ui.showModaFoxSnackbar
 import kotlinx.coroutines.launch
 
 private const val SETTINGS_DESTINATION_TRANSLATIONS = "translations"
 
 internal fun MainActivity.setupTranslations() {
     uiState.showTranslateButton = prefs.getBoolean(PREF_TRANSLATION_SHOW_BUTTON, true)
-    ClintTranslations.offerHandler = { view -> runOnUiThread { onTranslationOffered(view) } }
+    ModaFoxTranslations.offerHandler = { view -> runOnUiThread { onTranslationOffered(view) } }
+    ModaFoxTranslations.stateChangeHandler = { view, state -> runOnUiThread { onTranslationStateUpdated(view, state) } }
 }
 
 internal fun MainActivity.teardownTranslations() {
-    ClintTranslations.offerHandler = null
+    ModaFoxTranslations.offerHandler = null
+    ModaFoxTranslations.stateChangeHandler = null
+}
+
+private fun MainActivity.onTranslationStateUpdated(view: ModaFoxWebView, state: PageTranslationState) {
+    if (isFinishing || isDestroyed) return
+    if (!ModaFoxTranslations.isAutoTranslateEnabled(this)) return
+    val docLang = state.docLanguage?.takeIf { it.isNotBlank() } ?: return
+    if (!state.isDocLanguageSupported || state.isRequested || state.error != null) return
+    if (view.translator.wasAutoTranslated(docLang)) return
+    val tab = tabManager.activeTab ?: return
+    if (tab.webView !== view) return
+    val url = view.url ?: return
+    if (!url.startsWith("http://") && !url.startsWith("https://")) return
+
+    lifecycleScope.launch {
+        val savedTarget = ModaFoxTranslations.savedTarget(this@onTranslationStateUpdated)
+        val preferred = ModaFoxTranslations.preferredLanguages()
+        val locale = ModaFoxTranslations.appLocale(this@onTranslationStateUpdated)
+        if (savedTarget == null && preferred.any { ModaFoxTranslations.sameLanguage(it, docLang) }) return@launch
+
+        val support = ModaFoxTranslations.supportedLanguages(locale) ?: return@launch
+        val fromCode = ModaFoxTranslations.findCompatible(docLang, support.fromLanguages)?.code ?: return@launch
+        val targetCandidates = buildList {
+            add(savedTarget)
+            add(state.userLanguage)
+            addAll(preferred)
+            add(locale.toLanguageTag())
+        }
+        val toCode = targetCandidates.firstNotNullOfOrNull { candidate ->
+            ModaFoxTranslations.findCompatible(candidate, support.toLanguages)
+                ?.takeIf { !ModaFoxTranslations.sameLanguage(it.code, fromCode) }
+        }?.code ?: return@launch
+
+        if (!tab.isIncognito && view.translator.isNeverTranslateSite()) return@launch
+        if (ModaFoxTranslations.languageSetting(fromCode) == TranslationLanguageSetting.NEVER) return@launch
+
+        if (isFinishing || isDestroyed) return@launch
+        val latest = view.translator.state.value
+        if (latest.isRequested || latest.error != null || view.translator.wasAutoTranslated(docLang)) return@launch
+
+        val downloadBytes = ModaFoxTranslations.downloadSize(fromCode, toCode) ?: 0L
+        if (downloadBytes > 0L && ModaFoxTranslations.isMeteredNetwork(this@onTranslationStateUpdated)) {
+            view.translator.markAutoTranslated(docLang)
+            if (prefs.getBoolean(PREF_TRANSLATION_OFFER, true) && uiState.translateBarRequest == null && tabManager.activeTab?.webView === view) {
+                uiState.translateBarRequest = TranslateBarRequest(view, tab.id, allowSiteSetting = !tab.isIncognito, offered = true)
+            }
+            return@launch
+        }
+
+        view.translator.markAutoTranslated(docLang)
+        view.translator.translate(fromCode, toCode)
+    }
 }
 
 internal fun MainActivity.onTranslationPrefChanged(key: String?) {
     when (key) {
         PREF_TRANSLATION_SHOW_BUTTON -> uiState.showTranslateButton = prefs.getBoolean(PREF_TRANSLATION_SHOW_BUTTON, true)
-        PREF_TRANSLATION_OFFER -> ClintTranslations.applyPrefs(this)
+        PREF_TRANSLATION_OFFER -> ModaFoxTranslations.applyPrefs(this)
     }
 }
 
-private fun MainActivity.onTranslationOffered(view: ClintWebView) {
+private fun MainActivity.onTranslationOffered(view: ModaFoxWebView) {
     if (isFinishing || isDestroyed) return
     val tab = tabManager.activeTab ?: return
     if (tab.webView !== view) return
@@ -39,7 +94,17 @@ private fun MainActivity.onTranslationOffered(view: ClintWebView) {
     if (uiState.translateBarRequest != null) return
     val state = view.translator.state.value
     if (!state.canTranslate || state.isRequested) return
-    uiState.translateBarRequest = TranslateBarRequest(view, tab.id, allowSiteSetting = !tab.isIncognito, offered = true)
+    val docLang = state.docLanguage
+    lifecycleScope.launch {
+        val preferred = ModaFoxTranslations.preferredLanguages()
+        if (docLang != null && preferred.any { ModaFoxTranslations.sameLanguage(it, docLang) }) return@launch
+        if (isFinishing || isDestroyed) return@launch
+        val activeTab = tabManager.activeTab ?: return@launch
+        if (activeTab.webView !== view || uiState.translateBarRequest != null) return@launch
+        val latest = view.translator.state.value
+        if (!latest.canTranslate || latest.isRequested) return@launch
+        uiState.translateBarRequest = TranslateBarRequest(view, activeTab.id, allowSiteSetting = !activeTab.isIncognito, offered = true)
+    }
 }
 
 internal fun MainActivity.openTranslatePage() {
@@ -53,21 +118,21 @@ internal fun MainActivity.openTranslatePage() {
     uiState.translateBarRequest = TranslateBarRequest(tab.webView, tab.id, allowSiteSetting = !tab.isIncognito, offered = false)
 }
 
-internal fun MainActivity.translatePage(view: ClintWebView, from: String, to: String) {
-    ClintTranslations.saveTarget(this, to)
+internal fun MainActivity.translatePage(view: ModaFoxWebView, from: String, to: String) {
+    ModaFoxTranslations.saveTarget(this, to)
     lifecycleScope.launch {
         val translated = view.translator.translate(from, to)
         val barShowsError = uiState.translateBarRequest?.webView === view && view.translator.state.value.error != null
         if (!translated && !isFinishing && !barShowsError) {
-            showClintSnackbar(getString(R.string.translation_failed))
+            showModaFoxSnackbar(getString(R.string.translation_failed))
         }
     }
 }
 
-internal fun MainActivity.restoreTranslatedPage(view: ClintWebView) {
+internal fun MainActivity.restoreTranslatedPage(view: ModaFoxWebView) {
     lifecycleScope.launch {
         if (!view.translator.restoreOriginal() && !isFinishing) {
-            showClintSnackbar(getString(R.string.translation_restore_failed))
+            showModaFoxSnackbar(getString(R.string.translation_restore_failed))
         }
     }
 }

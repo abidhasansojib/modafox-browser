@@ -3,13 +3,12 @@ package org.modafox.browser.browser.home
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Bookmark
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.AccountCircle
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -17,7 +16,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.modafox.browser.R
 import org.modafox.browser.profiles.WebProfiles
-import org.modafox.browser.ui.theme.ClintColors
+import org.modafox.browser.ui.theme.ModaFoxColors
 
 const val PREF_HOMEPAGE_HERO_STYLE = "homepage_hero_style"
 const val PREF_HOMEPAGE_TITLE_TEXT = "homepage_title_text"
@@ -94,7 +93,7 @@ val HOMEPAGE_DEFAULT_ACTIONS = listOf(
     HOMEPAGE_ACTION_BOOKMARKS,
     HOMEPAGE_ACTION_HISTORY,
     HOMEPAGE_ACTION_DOWNLOADS,
-    HOMEPAGE_ACTION_MODE
+    HOMEPAGE_ACTION_EXTENSIONS
 )
 
 val HOMEPAGE_ALL_BLOCKS = listOf(
@@ -164,13 +163,13 @@ data class HomepageLayout(
     val separateTiles: Boolean = false
 )
 
-internal fun HomepageLayout.solidColor(colors: ClintColors): Color =
+internal fun HomepageLayout.solidColor(colors: ModaFoxColors): Color =
     if (bgColor != 0) Color(bgColor) else colors.background
 
-internal fun HomepageLayout.gradientStartColor(colors: ClintColors): Color =
+internal fun HomepageLayout.gradientStartColor(colors: ModaFoxColors): Color =
     if (gradientStart != 0) Color(gradientStart) else colors.primary.copy(alpha = 0.35f)
 
-internal fun HomepageLayout.gradientEndColor(colors: ClintColors): Color =
+internal fun HomepageLayout.gradientEndColor(colors: ModaFoxColors): Color =
     if (gradientEnd != 0) Color(gradientEnd) else colors.background
 
 fun isDefaultHomepageProfile(profileId: String?): Boolean =
@@ -183,9 +182,6 @@ fun homepageResolvedKey(prefs: SharedPreferences, base: String, profileId: Strin
     val scoped = homepageKey(base, profileId)
     return if (scoped != base && prefs.contains(scoped)) scoped else base
 }
-
-fun homepageIsOverridden(prefs: SharedPreferences, base: String, profileId: String?): Boolean =
-    isDefaultHomepageProfile(profileId) || prefs.contains(homepageKey(base, profileId))
 
 private class HomeScope(val prefs: SharedPreferences, val profileId: String?) {
     fun string(base: String, default: String): String =
@@ -230,7 +226,7 @@ fun readHomepageLayout(context: Context, prefs: SharedPreferences, profileId: St
         showGreeting = scope.bool(PREF_HOMEPAGE_SHOW_GREETING, true),
         searchShape = org.modafox.browser.browser.toolbar.resolveSearchBarShape(prefs),
         showVoice = scope.bool(PREF_HOMEPAGE_SHOW_VOICE, true),
-        columns = scope.int(PREF_HOMEPAGE_COLUMNS, 0).coerceIn(0, 6),
+        columns = scope.int(PREF_HOMEPAGE_COLUMNS, 4).coerceIn(0, 6),
         recentCount = scope.int(PREF_HOMEPAGE_RECENT_COUNT, 5).coerceIn(1, 10),
         cardOpacity = scope.int(PREF_HOMEPAGE_CARD_OPACITY, 100).coerceIn(30, 100),
         cardCorner = scope.int(PREF_HOMEPAGE_CARD_CORNER, 20).coerceIn(4, 32),
@@ -263,13 +259,13 @@ internal fun resetHomepageProfile(context: Context, prefs: SharedPreferences, pr
 }
 
 fun homepageActionIcon(key: String): ImageVector = when (key) {
-    HOMEPAGE_ACTION_BOOKMARKS -> Icons.Filled.Bookmark
-    HOMEPAGE_ACTION_HISTORY -> Icons.Filled.History
-    HOMEPAGE_ACTION_DOWNLOADS -> Icons.Filled.Download
-    HOMEPAGE_ACTION_SETTINGS -> Icons.Filled.Settings
-    HOMEPAGE_ACTION_EXTENSIONS -> Icons.Filled.Extension
-    HOMEPAGE_ACTION_PROFILES -> Icons.Filled.AccountCircle
-    else -> Icons.Filled.VisibilityOff
+    HOMEPAGE_ACTION_BOOKMARKS -> Icons.Outlined.BookmarkBorder
+    HOMEPAGE_ACTION_HISTORY -> Icons.Outlined.History
+    HOMEPAGE_ACTION_DOWNLOADS -> Icons.Outlined.Download
+    HOMEPAGE_ACTION_SETTINGS -> Icons.Outlined.Settings
+    HOMEPAGE_ACTION_EXTENSIONS -> Icons.Outlined.Extension
+    HOMEPAGE_ACTION_PROFILES -> Icons.Outlined.AccountCircle
+    else -> org.modafox.browser.ui.IncognitoIcon
 }
 
 fun homepageActionLabel(key: String): Int = when (key) {

@@ -8,10 +8,10 @@ import android.media.AudioManager
 import android.net.Uri
 import android.os.SystemClock
 import org.modafox.browser.R
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.mozilla.geckoview.MediaSession
 
-internal class MediaEntry(val view: ClintWebView, var session: MediaSession) {
+internal class MediaEntry(val view: ModaFoxWebView, var session: MediaSession) {
     var title: String? = null
     var artist: String? = null
     var album: String? = null
@@ -52,15 +52,15 @@ object MediaPlaybackController {
     private const val ARTWORK_REQUEST_SIZE = 512
 
     private lateinit var appContext: Context
-    private val entries = LinkedHashMap<ClintWebView, MediaEntry>()
+    private val entries = LinkedHashMap<ModaFoxWebView, MediaEntry>()
     private var appVisible = false
     private var startedActivities = 0
     private var focusRequest: AudioFocusRequest? = null
 
-    @Volatile var tabIdResolver: ((ClintWebView) -> String?)? = null
+    @Volatile var tabIdResolver: ((ModaFoxWebView) -> String?)? = null
     var onPlaybackChanged: (() -> Unit)? = null
     var inPictureInPicture = false
-    var pauseHandler: ((ClintWebView) -> Boolean)? = null
+    var pauseHandler: ((ModaFoxWebView) -> Boolean)? = null
 
     private fun pauseEntry(entry: MediaEntry) {
         if (pauseHandler?.invoke(entry.view) == true) return
@@ -122,13 +122,13 @@ object MediaPlaybackController {
         entries.values.filter { it.playing }.maxByOrNull { it.lastPlayedAt }
             ?: entries.values.maxByOrNull { it.lastPlayedAt }
 
-    internal fun tabIdFor(view: ClintWebView): String? = tabIdResolver?.invoke(view)
+    internal fun tabIdFor(view: ModaFoxWebView): String? = tabIdResolver?.invoke(view)
 
-    fun isPlaying(view: ClintWebView): Boolean = entries[view]?.playing == true
+    fun isPlaying(view: ModaFoxWebView): Boolean = entries[view]?.playing == true
 
-    fun playingState(view: ClintWebView): Boolean? = entries[view]?.playing
+    fun playingState(view: ModaFoxWebView): Boolean? = entries[view]?.playing
 
-    private fun ensure(view: ClintWebView, mediaSession: MediaSession): MediaEntry {
+    private fun ensure(view: ModaFoxWebView, mediaSession: MediaSession): MediaEntry {
         val existing = entries[view]
         if (existing != null) {
             existing.session = mediaSession
@@ -137,13 +137,13 @@ object MediaPlaybackController {
         return MediaEntry(view, mediaSession).also { entries[view] = it }
     }
 
-    fun onActivated(view: ClintWebView, mediaSession: MediaSession) {
+    fun onActivated(view: ModaFoxWebView, mediaSession: MediaSession) {
         ensure(view, mediaSession)
         view.reapplyAudioMute()
         dispatch()
     }
 
-    fun onDeactivated(view: ClintWebView) {
+    fun onDeactivated(view: ModaFoxWebView) {
         val entry = entries.remove(view) ?: return
         entry.playing = false
         view.audioState.audible = false
@@ -153,7 +153,7 @@ object MediaPlaybackController {
     }
 
     fun onMetadata(
-        view: ClintWebView,
+        view: ModaFoxWebView,
         mediaSession: MediaSession,
         title: String?,
         artist: String?,
@@ -184,13 +184,13 @@ object MediaPlaybackController {
         dispatch()
     }
 
-    fun onFeatures(view: ClintWebView, mediaSession: MediaSession, features: Long) {
+    fun onFeatures(view: ModaFoxWebView, mediaSession: MediaSession, features: Long) {
         val entry = ensure(view, mediaSession)
         entry.features = features
         dispatch()
     }
 
-    fun onPositionState(view: ClintWebView, mediaSession: MediaSession, duration: Double, position: Double, rate: Double) {
+    fun onPositionState(view: ModaFoxWebView, mediaSession: MediaSession, duration: Double, position: Double, rate: Double) {
         val entry = ensure(view, mediaSession)
         entry.durationMs = if (duration.isFinite() && duration > 0) (duration * 1000).toLong() else -1L
         entry.positionMs = if (position.isFinite() && position >= 0) (position * 1000).toLong() else -1L
@@ -200,7 +200,7 @@ object MediaPlaybackController {
         dispatch()
     }
 
-    fun onPlay(view: ClintWebView, mediaSession: MediaSession) {
+    fun onPlay(view: ModaFoxWebView, mediaSession: MediaSession) {
         val entry = ensure(view, mediaSession)
         if (shouldBlockPlayback()) {
             pauseEntry(entry)
@@ -215,7 +215,7 @@ object MediaPlaybackController {
         dispatch()
     }
 
-    fun onPause(view: ClintWebView, mediaSession: MediaSession) {
+    fun onPause(view: ModaFoxWebView, mediaSession: MediaSession) {
         val entry = ensure(view, mediaSession)
         if (entry.playing) {
             entry.positionMs = entry.estimatedPositionMs()
@@ -228,7 +228,7 @@ object MediaPlaybackController {
         dispatch()
     }
 
-    fun onViewReleased(view: ClintWebView) {
+    fun onViewReleased(view: ModaFoxWebView) {
         val entry = entries.remove(view)
         view.audioState.audible = false
         if (entry == null) return
@@ -236,7 +236,7 @@ object MediaPlaybackController {
         dispatch()
     }
 
-    fun applyNativeMute(view: ClintWebView, muted: Boolean) {
+    fun applyNativeMute(view: ModaFoxWebView, muted: Boolean) {
         val entry = entries[view] ?: return
         runCatching { muteMethod?.invoke(entry.session, muted) }
     }

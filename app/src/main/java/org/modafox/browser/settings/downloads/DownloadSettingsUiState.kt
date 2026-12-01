@@ -41,10 +41,10 @@ class DownloadSettingsUiState(
     initialHistoryNormal: Boolean,
     initialHistoryIncognito: Boolean,
     initialKeepScreenOn: Boolean,
-    initialDownloadLog: Boolean,
     initialQuickDownload: Boolean,
     initialQuickDownloadImages: Boolean,
     initialDetectMegaLinks: Boolean,
+    initialPushNotifications: Boolean,
     initialHideStatusBar: Boolean,
 initialHideSystemNavigation: Boolean
 ) {
@@ -86,10 +86,10 @@ initialHideSystemNavigation: Boolean
     var historyNormal by mutableStateOf(initialHistoryNormal)
     var historyIncognito by mutableStateOf(initialHistoryIncognito)
     var keepScreenOn by mutableStateOf(initialKeepScreenOn)
-    var downloadLog by mutableStateOf(initialDownloadLog)
     var quickDownload by mutableStateOf(initialQuickDownload)
     var quickDownloadImages by mutableStateOf(initialQuickDownloadImages)
     var detectMegaLinks by mutableStateOf(initialDetectMegaLinks)
+    var pushNotifications by mutableStateOf(initialPushNotifications)
     var hideStatusBar by mutableStateOf(initialHideStatusBar)
     var hideSystemNavigation by mutableStateOf(initialHideSystemNavigation)
 

@@ -45,11 +45,11 @@ internal object DownloadCustomScheduleMonitor {
     }
 
     fun rearmAll(context: Context) {
-        ClintDownloadManager.downloadsFlow.value
+        ModaFoxDownloadManager.downloadsFlow.value
             .filter { it.status == DownloadStatus.PAUSED && it.waitingForCustomSchedule && it.scheduledStartAtMillis > 0L }
             .forEach { item ->
                 if (item.scheduledStartAtMillis <= System.currentTimeMillis()) {
-                    ClintDownloadManager.resume(context, item.id)
+                    ModaFoxDownloadManager.resume(context, item.id)
                 } else {
                     schedule(context, item.id, item.scheduledStartAtMillis)
                 }
@@ -63,9 +63,9 @@ class DownloadCustomScheduleReceiver : BroadcastReceiver() {
         val id = intent.getIntExtra(EXTRA_ID, -1)
         if (id == -1) return
         val pendingResult = goAsync()
-        val job = ClintDownloadManager.init(context)
+        val job = ModaFoxDownloadManager.init(context)
         job.invokeOnCompletion {
-            ClintDownloadManager.resume(context, id)
+            ModaFoxDownloadManager.resume(context, id)
             pendingResult.finish()
         }
     }

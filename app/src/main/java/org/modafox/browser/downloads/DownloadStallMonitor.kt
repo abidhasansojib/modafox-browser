@@ -24,7 +24,7 @@ internal object DownloadStallMonitor {
         if (started) return
         started = true
         val appContext = context.applicationContext
-        ClintDownloadManager.applicationScope.launch {
+        ModaFoxDownloadManager.applicationScope.launch {
             while (true) {
                 delay(CHECK_INTERVAL_MS)
                 checkForStalls(appContext)
@@ -36,13 +36,13 @@ internal object DownloadStallMonitor {
         val now = System.currentTimeMillis()
         val activeIds = mutableSetOf<Int>()
 
-        for (item in ClintDownloadManager.downloadsFlow.value) {
+        for (item in ModaFoxDownloadManager.downloadsFlow.value) {
             if (item.status != DownloadStatus.DOWNLOADING || !item.resumable || item.streamIsLive) continue
             activeIds += item.id
             if (item.id in recovering) continue
 
             val previous = lastProgress[item.id]
-            val receivedRecently = ClintDownloadManager.lastActivityAt[item.id]?.let { now - it < STALL_THRESHOLD_MS } == true
+            val receivedRecently = ModaFoxDownloadManager.lastActivityAt[item.id]?.let { now - it < STALL_THRESHOLD_MS } == true
             if (previous == null || previous.bytes != item.bytesDownloaded || receivedRecently) {
                 lastProgress[item.id] = Progress(item.bytesDownloaded, now)
                 continue
@@ -60,17 +60,17 @@ internal object DownloadStallMonitor {
     private fun recoverStalledDownload(context: Context, id: Int) {
         if (!recovering.add(id)) return
         DownloadLog.w(id, "STALL") { "No data received for ${STALL_THRESHOLD_MS / 1000}s; reconnecting" }
-        ClintDownloadManager.applicationScope.launch {
+        ModaFoxDownloadManager.applicationScope.launch {
             try {
-                ClintDownloadManager.pause(context, id)
+                ModaFoxDownloadManager.pause(context, id)
                 val becamePaused = withTimeoutOrNull(PAUSE_CONFIRM_TIMEOUT_MS) {
-                    ClintDownloadManager.downloadsFlow.first { list ->
+                    ModaFoxDownloadManager.downloadsFlow.first { list ->
                         list.find { it.id == id }?.status == DownloadStatus.PAUSED
                     }
                 }
                 if (becamePaused != null) {
                     delay(RESUME_GRACE_MS)
-                    ClintDownloadManager.resume(context, id)
+                    ModaFoxDownloadManager.resume(context, id)
                 }
             } finally {
                 recovering.remove(id)

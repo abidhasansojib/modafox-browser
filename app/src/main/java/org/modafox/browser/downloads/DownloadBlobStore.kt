@@ -8,7 +8,7 @@ import java.io.InputStream
 
 internal object DownloadBlobStore {
 
-    private const val DIR = "clint_blobs"
+    private const val DIR = "modafox_blobs"
     private const val DECODE_CHUNK_CHARS = 64 * 1024
     private const val COPY_BUFFER_BYTES = 256 * 1024
 

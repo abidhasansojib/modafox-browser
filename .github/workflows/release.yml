@@ -52,15 +52,33 @@ jobs:
           fi
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
 
+      - name: Validate versionCode bump against manifest
+        env:
+          CB_VERSION: ${{ steps.info.outputs.version }}
+          CB_MANIFEST: ${{ steps.info.outputs.manifest }}
+          VERSION_CODE: ${{ steps.read_version.outputs.version_code }}
+        run: |
+          python3 - <<'PYEOF'
+          import json, os, sys
+          manifest = os.environ["CB_MANIFEST"]
+          version = os.environ["CB_VERSION"]
+          new_code = int(os.environ["VERSION_CODE"])
+          if os.path.exists(manifest):
+              with open(manifest, "r", encoding="utf-8") as fh:
+                  data = json.load(fh)
+              old_version = str(data.get("version", ""))
+              old_code = int(data.get("versionCode", 0))
+              if old_version and old_version != version and new_code <= old_code:
+                  print(f"::error::versionCode ({new_code}) must be greater than current {manifest} versionCode ({old_code}) when releasing v{version} (current v{old_version}). Bump versionCode in app/build.gradle.kts.")
+                  sys.exit(1)
+          PYEOF
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
           java-version: '17'
           distribution: 'temurin'
           cache: 'gradle'
-
-      - name: Set up native build cache
-        uses: ./.github/actions/native-cache
 
       - name: Restore signing keystore
         run: |
@@ -171,22 +189,27 @@ jobs:
           data["versionCode"] = version_code
           data["changelog"] = changelog_text
 
-          archs = ["arm64-v8a", "armeabi-v7a", "x86_64", "universal"]
-          data["downloads"].pop("x86", None)
-          for arch in archs:
-              apk_name = f"ModaFox-{version}-{arch}.apk"
-              data["downloads"][arch] = f"{base_url}/{apk_name}"
-
-          with open(manifest, "w", encoding="utf-8") as fh:
-              json.dump(data, fh, indent=2, ensure_ascii=False)
-              fh.write("\n")
-
           def sha256_of(path):
               digest = hashlib.sha256()
               with open(path, "rb") as fh:
                   for chunk in iter(lambda: fh.read(1 << 20), b""):
                       digest.update(chunk)
               return digest.hexdigest()
+
+          archs = ["arm64-v8a", "armeabi-v7a", "x86_64", "universal"]
+          data["downloads"].pop("x86", None)
+          sha256_map = {}
+          for arch in archs:
+              apk_name = f"ModaFox-{version}-{arch}.apk"
+              data["downloads"][arch] = f"{base_url}/{apk_name}"
+              apk_path = os.path.join(apk_dir, apk_name)
+              if os.path.exists(apk_path):
+                  sha256_map[arch] = sha256_of(apk_path)
+          data["sha256"] = sha256_map
+
+          with open(manifest, "w", encoding="utf-8") as fh:
+              json.dump(data, fh, indent=2, ensure_ascii=False)
+              fh.write("\n")
 
           apk_paths = sorted(glob.glob(os.path.join(apk_dir, "*.apk")))
           checksum_lines = ["## APKs (SHA-256)", "", "| File | SHA-256 |", "| --- | --- |"]
@@ -201,15 +224,27 @@ jobs:
           PYEOF
 
       - name: Commit and push updated manifest
+        env:
+          GIT_USERNAME: ${{ secrets.GIT_USERNAME }}
+          GIT_EMAIL: ${{ secrets.GIT_EMAIL }}
+          PUSH_TOKEN: ${{ secrets.PERSONAL_GITHUB_TOKEN || secrets.GITHUB_TOKEN }}
+          MANIFEST: ${{ steps.info.outputs.manifest }}
+          VERSION: ${{ steps.info.outputs.version }}
         run: |
-          git config user.name "${{ secrets.GIT_USERNAME }}"
-          git config user.email "${{ secrets.GIT_EMAIL }}"
-          git add "${{ steps.info.outputs.manifest }}"
+          cp "$MANIFEST" /tmp/updated_manifest.json
+          git checkout -- "$MANIFEST"
+          git fetch origin main
+          git checkout -B main origin/main
+          cp /tmp/updated_manifest.json "$MANIFEST"
+          rm -f /tmp/updated_manifest.json
+          git config user.name "${GIT_USERNAME:-github-actions[bot]}"
+          git config user.email "${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
+          git add "$MANIFEST"
           if git diff --cached --quiet; then
             echo "No changes to commit — skipping."
           else
-            git commit -m "update manifest to v${{ steps.info.outputs.version }} [skip ci]"
-            git push https://x-access-token:${{ secrets.PERSONAL_GITHUB_TOKEN }}@github.com/${{ github.repository }} HEAD:main
+            git commit -m "update manifest to v${VERSION} [skip ci]"
+            git push "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git" main
           fi
 
       - name: Delete draft release for tag if exists

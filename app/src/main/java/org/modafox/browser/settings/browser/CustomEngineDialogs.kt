@@ -35,22 +35,21 @@ import org.modafox.browser.browser.newCustomSearchEngineId
 import org.modafox.browser.settings.common.SettingsPickerOptionBottomSpacing
 import org.modafox.browser.settings.common.SettingsPickerOptionContentPadding
 import org.modafox.browser.setup.SelectableCard
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintRadioButton
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 internal fun CustomEngineOptions(
     engines: List<CustomSearchEngine>,
     selected: String,
-    forSuggestions: Boolean,
     onSelect: (String) -> Unit,
     onEdit: (CustomSearchEngine) -> Unit,
     onDelete: (CustomSearchEngine) -> Unit,
     onAdd: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     engines.forEach { engine ->
         val sel = selected == engine.key
         SelectableCard(
@@ -58,11 +57,11 @@ internal fun CustomEngineOptions(
             cardBackground = colors.surfaceVariant, primary = colors.primary,
             contentPadding = SettingsPickerOptionContentPadding, bottomSpacing = SettingsPickerOptionBottomSpacing
         ) {
-            ClintRadioButton(selected = sel)
+            ModaFoxRadioButton(selected = sel)
             Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
                 Text(engine.name, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    engine.description.ifBlank { if (forSuggestions) engine.suggestUrl else engine.searchUrl },
+                    engine.description.ifBlank { engine.searchUrl },
                     color = colors.secondaryText, fontSize = 13.sp, maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp)
@@ -84,11 +83,11 @@ internal fun CustomEngineOptions(
         Icon(Icons.Filled.Add, contentDescription = null, tint = colors.primary, modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             Text(
-                stringResource(if (forSuggestions) R.string.custom_engine_add_suggestions else R.string.custom_engine_add),
+                stringResource(R.string.custom_engine_add),
                 color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium
             )
             Text(
-                stringResource(if (forSuggestions) R.string.suggestions_api_custom_desc else R.string.engine_custom_desc),
+                stringResource(R.string.engine_custom_desc),
                 color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp)
             )
         }
@@ -98,30 +97,24 @@ internal fun CustomEngineOptions(
 @Composable
 internal fun CustomEngineEditorDialog(
     initial: CustomSearchEngine?,
-    forSuggestions: Boolean,
     hideStatusBar: Boolean, hideSystemNavigation: Boolean,
     onSave: (CustomSearchEngine) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    val placeholder = if (forSuggestions) CustomSearchSuggestionsApiQueryPlaceholder else CustomSearchEngineQueryPlaceholder
+    val colors = LocalModaFoxColors.current
     var name by remember { mutableStateOf(initial?.name.orEmpty()) }
     var description by remember { mutableStateOf(initial?.description.orEmpty()) }
-    var url by remember { mutableStateOf((if (forSuggestions) initial?.suggestUrl else initial?.searchUrl).orEmpty()) }
+    var searchUrl by remember { mutableStateOf(initial?.searchUrl.orEmpty()) }
+    var suggestUrl by remember { mutableStateOf(initial?.suggestUrl.orEmpty()) }
     var nameError by remember { mutableStateOf<String?>(null) }
-    var urlError by remember { mutableStateOf<String?>(null) }
-    val requiredMessage = stringResource(
-        if (forSuggestions) R.string.custom_search_suggestions_api_name_required else R.string.custom_search_engine_name_required
-    )
-    val urlErrorMessage = stringResource(
-        if (forSuggestions) R.string.custom_search_suggestions_api_url_error else R.string.custom_search_engine_url_error,
-        placeholder
-    )
+    var searchUrlError by remember { mutableStateOf<String?>(null) }
+    var suggestUrlError by remember { mutableStateOf<String?>(null) }
+    val requiredMessage = stringResource(R.string.custom_search_engine_name_required)
+    val searchUrlErrorMessage = stringResource(R.string.custom_search_engine_url_error, CustomSearchEngineQueryPlaceholder)
+    val suggestUrlErrorMessage = stringResource(R.string.custom_search_suggestions_api_url_error, CustomSearchSuggestionsApiQueryPlaceholder)
 
-    ClintDialog(
-        title = stringResource(
-            if (forSuggestions) R.string.custom_search_suggestions_api_dialog_title else R.string.custom_search_engine_dialog_title
-        ),
+    ModaFoxDialog(
+        title = stringResource(R.string.custom_search_engine_dialog_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
@@ -132,17 +125,20 @@ internal fun CustomEngineEditorDialog(
                 TextButton(
                     onClick = {
                         val trimmedName = name.trim()
-                        val trimmedUrl = url.trim()
-                        val validUrl = if (forSuggestions) isValidCustomSearchSuggestionsApiUrl(trimmedUrl) else isValidCustomSearchEngineUrl(trimmedUrl)
+                        val trimmedSearchUrl = searchUrl.trim()
+                        val trimmedSuggestUrl = suggestUrl.trim()
                         nameError = if (trimmedName.isBlank()) requiredMessage else null
-                        urlError = if (!validUrl) urlErrorMessage else null
-                        if (nameError == null && urlError == null) {
+                        searchUrlError = if (!isValidCustomSearchEngineUrl(trimmedSearchUrl)) searchUrlErrorMessage else null
+                        suggestUrlError = if (trimmedSuggestUrl.isNotEmpty() && !isValidCustomSearchSuggestionsApiUrl(trimmedSuggestUrl)) {
+                            suggestUrlErrorMessage
+                        } else null
+                        if (nameError == null && searchUrlError == null && suggestUrlError == null) {
                             onSave(
                                 CustomSearchEngine(
                                     id = initial?.id ?: newCustomSearchEngineId(),
                                     name = trimmedName,
-                                    searchUrl = if (forSuggestions) initial?.searchUrl.orEmpty() else trimmedUrl,
-                                    suggestUrl = if (forSuggestions) trimmedUrl else initial?.suggestUrl.orEmpty(),
+                                    searchUrl = trimmedSearchUrl,
+                                    suggestUrl = trimmedSuggestUrl,
                                     description = description.trim()
                                 )
                             )
@@ -155,12 +151,10 @@ internal fun CustomEngineEditorDialog(
         }
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            ClintOutlinedTextField(
+            ModaFoxOutlinedTextField(
                 value = name,
                 onValueChange = { name = it; nameError = null },
-                label = {
-                    Text(stringResource(if (forSuggestions) R.string.custom_search_suggestions_api_name_hint else R.string.custom_search_engine_name_hint))
-                },
+                label = { Text(stringResource(R.string.custom_search_engine_name_hint)) },
                 singleLine = true,
                 isError = nameError != null,
                 supportingText = nameError?.let { error ->
@@ -168,7 +162,7 @@ internal fun CustomEngineEditorDialog(
                 },
                 modifier = Modifier.fillMaxWidth()
             )
-            ClintOutlinedTextField(
+            ModaFoxOutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
                 label = { Text(stringResource(R.string.custom_engine_optional_label, stringResource(R.string.custom_engine_description_hint))) },
@@ -176,21 +170,21 @@ internal fun CustomEngineEditorDialog(
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
             )
             CustomEngineUrlField(
-                value = url,
-                onValueChange = { url = it; urlError = null },
-                label = stringResource(if (forSuggestions) R.string.custom_search_suggestions_api_url_hint else R.string.custom_search_engine_url_hint),
-                error = urlError,
-                example = if (forSuggestions) {
-                    "https://duckduckgo.com/ac/?q=$CustomSearchSuggestionsApiQueryPlaceholder&type=list"
-                } else {
-                    "https://www.google.com/search?q=$CustomSearchEngineQueryPlaceholder"
-                }
+                value = searchUrl,
+                onValueChange = { searchUrl = it; searchUrlError = null },
+                label = stringResource(R.string.custom_search_engine_url_hint),
+                error = searchUrlError,
+                example = "https://search.brave.com/search?q=$CustomSearchEngineQueryPlaceholder"
+            )
+            CustomEngineUrlField(
+                value = suggestUrl,
+                onValueChange = { suggestUrl = it; suggestUrlError = null },
+                label = stringResource(R.string.custom_engine_optional_label, stringResource(R.string.custom_search_suggestions_api_url_hint)),
+                error = suggestUrlError,
+                example = "https://search.brave.com/api/suggest?q=$CustomSearchSuggestionsApiQueryPlaceholder"
             )
             Text(
-                stringResource(
-                    if (forSuggestions) R.string.custom_search_suggestions_api_url_helper else R.string.custom_search_engine_url_helper,
-                    placeholder
-                ),
+                stringResource(R.string.custom_search_engine_url_helper, CustomSearchEngineQueryPlaceholder),
                 color = colors.secondaryText,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(start = 16.dp, top = 8.dp)
@@ -207,8 +201,8 @@ private fun CustomEngineUrlField(
     error: String?,
     example: String
 ) {
-    val colors = LocalClintColors.current
-    ClintOutlinedTextField(
+    val colors = LocalModaFoxColors.current
+    ModaFoxOutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },

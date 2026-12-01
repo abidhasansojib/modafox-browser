@@ -38,9 +38,9 @@ import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
 import org.modafox.browser.settings.common.settingsSearchHighlight
-import org.modafox.browser.ui.ClintSlider
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxSlider
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -56,7 +56,7 @@ fun AccessibilityScreen(
     onForceZoomClick: () -> Unit,
     onColorFilterClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     SettingsScreenScaffold {
         SettingsSectionLabel(stringResource(R.string.accessibility_section_text))
@@ -68,7 +68,7 @@ fun AccessibilityScreen(
                 colors = colors,
                 onClick = onAutoFontSizeClick,
                 trailing = {
-                    ClintSwitch(checked = state.autoFontSize)
+                    ModaFoxSwitch(checked = state.autoFontSize)
                 }
             )
             RowDivider(colors.divider)
@@ -88,7 +88,7 @@ fun AccessibilityScreen(
                 colors = colors,
                 onClick = onForceZoomClick,
                 trailing = {
-                    ClintSwitch(checked = state.forceZoom)
+                    ModaFoxSwitch(checked = state.forceZoom)
                 }
             )
         }
@@ -112,7 +112,7 @@ private fun FontSizeBlock(
     onValueChange: (Int) -> Unit,
     onValueChangeFinished: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val title = stringResource(R.string.accessibility_font_size_title)
     val configuration = LocalConfiguration.current
     val locale = remember(configuration) { ConfigurationCompat.getLocales(configuration)[0] ?: Locale.getDefault() }
@@ -148,7 +148,7 @@ private fun FontSizeBlock(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ClintSlider(
+            ModaFoxSlider(
                 value = percent.toFloat(),
                 onValueChange = { value -> onValueChange(AccessibilityPrefs.sanitizePercent(Math.round(value))) },
                 onValueChangeFinished = onValueChangeFinished,

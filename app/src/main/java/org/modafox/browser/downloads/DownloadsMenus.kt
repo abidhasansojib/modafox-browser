@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.ListSortOrder
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun DownloadsSortMenu(
@@ -48,7 +48,7 @@ fun DownloadsSortMenu(
     onSortAscending: () -> Unit,
     onSortDescending: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -84,10 +84,9 @@ fun DownloadsOverflowMenu(
     onDismiss: () -> Unit,
     onResumeAll: () -> Unit,
     onPauseAll: () -> Unit,
-    onSettings: () -> Unit,
-    onDownloadLog: (() -> Unit)? = null
+    onSettings: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -98,9 +97,6 @@ fun DownloadsOverflowMenu(
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.PlayArrow, stringResource(R.string.downloads_resume_all), false) { onDismiss(); onResumeAll() }
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.Pause, stringResource(R.string.downloads_pause_all), false) { onDismiss(); onPauseAll() }
         HorizontalDivider(color = colors.divider)
-        if (onDownloadLog != null) {
-            ListMenuItem(androidx.compose.material.icons.Icons.Filled.BugReport, stringResource(R.string.download_log_title), false) { onDismiss(); onDownloadLog() }
-        }
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.Settings, stringResource(R.string.download_settings_title), false) { onDismiss(); onSettings() }
     }
 }
@@ -121,80 +117,3 @@ data class DownloadItemActions(
     val onCopyPath: (DownloadItem) -> Unit,
     val onProperties: (DownloadItem) -> Unit
 )
-
-@Composable
-fun DownloadItemOptionsMenu(
-    expanded: Boolean,
-    item: DownloadItem,
-    onDismiss: () -> Unit,
-    onOpen: () -> Unit,
-    onShare: () -> Unit,
-    onOpenFolder: () -> Unit,
-    onRename: () -> Unit,
-    onRedownload: () -> Unit,
-    onRedownloadOptions: () -> Unit,
-    onChangeSettings: () -> Unit,
-    onUpdateLink: () -> Unit,
-    onUpdateLinkInBrowser: () -> Unit,
-    onRemove: () -> Unit,
-    onCopyLink: () -> Unit,
-    onCopyFilename: () -> Unit,
-    onCopyPath: () -> Unit,
-    onProperties: () -> Unit
-) {
-    val colors = LocalClintColors.current
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
-    ) {
-        ListMenuItem(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.action_open), false) { onDismiss(); onOpen() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Share, stringResource(R.string.download_menu_share), false) { onDismiss(); onShare() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Folder, stringResource(R.string.download_menu_open_folder), false) { onDismiss(); onOpenFolder() }
-        if (item.status == DownloadStatus.COMPLETE) {
-            ListMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, stringResource(R.string.download_menu_rename), false) { onDismiss(); onRename() }
-        }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Refresh, stringResource(R.string.download_menu_redownload), false) { onDismiss(); onRedownload() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Download, stringResource(R.string.download_menu_redownload_options), false) { onDismiss(); onRedownloadOptions() }
-        if (item.status in DownloadStatus.NOT_FINISHED) {
-            ListMenuItem(androidx.compose.material.icons.Icons.Filled.Tune, stringResource(R.string.download_menu_change_settings), false) { onDismiss(); onChangeSettings() }
-        }
-        if (item.status != DownloadStatus.COMPLETE && item.mega == null) {
-            ListMenuItem(androidx.compose.material.icons.Icons.Filled.Link, stringResource(R.string.download_menu_update_link), false) { onDismiss(); onUpdateLink() }
-            ListMenuItem(androidx.compose.material.icons.Icons.Filled.Language, stringResource(R.string.download_menu_update_link_in_browser), false) { onDismiss(); onUpdateLinkInBrowser() }
-        }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, stringResource(R.string.download_menu_remove), false) { onDismiss(); onRemove() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.download_menu_copy_link), false) { onDismiss(); onCopyLink() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.download_menu_copy_filename), false) { onDismiss(); onCopyFilename() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.download_menu_copy_path), false) { onDismiss(); onCopyPath() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Info, stringResource(R.string.download_menu_properties), false) { onDismiss(); onProperties() }
-    }
-}
-
-@Composable
-fun DownloadsMultiItemOptionsMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onRedownload: () -> Unit,
-    onRemove: () -> Unit,
-    onCopyLink: () -> Unit,
-    onCopyFilename: () -> Unit,
-    onCopyPath: () -> Unit
-) {
-    val colors = LocalClintColors.current
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
-    ) {
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Refresh, stringResource(R.string.download_menu_redownload), false) { onDismiss(); onRedownload() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Delete, stringResource(R.string.download_menu_remove), false) { onDismiss(); onRemove() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.download_menu_copy_link), false) { onDismiss(); onCopyLink() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.download_menu_copy_filename), false) { onDismiss(); onCopyFilename() }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.ContentCopy, stringResource(R.string.download_menu_copy_path), false) { onDismiss(); onCopyPath() }
-    }
-}

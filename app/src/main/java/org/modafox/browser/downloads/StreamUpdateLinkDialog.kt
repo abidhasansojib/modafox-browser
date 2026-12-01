@@ -26,10 +26,10 @@ import org.modafox.browser.mediacapture.download.StreamDownloadJob
 import org.modafox.browser.mediacapture.download.StreamRequestHeaders
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.dialogSectionBackground
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -41,7 +41,7 @@ private fun verifyStreamLink(context: Context, item: DownloadItem, url: String, 
     val body = try {
         val builder = okhttp3.Request.Builder().url(url).get()
         StreamRequestHeaders.apply(builder, url, item.streamPageUrl, item.cookies, item.userAgent, item.streamHeaders)
-        ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { response ->
+        ModaFoxDownloadManager.httpClient.newCall(builder.build()).execute().use { response ->
             if (response.isSuccessful) response.body.string() else null
         }
     } catch (e: Throwable) {
@@ -80,7 +80,7 @@ private fun rememberLinkCheck(text: String, original: String, item: DownloadItem
 
 @Composable
 fun StreamUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val originalPrimary = item.streamVideoUrl.ifBlank { item.url }
     val originalAudio = item.streamAudioUrl.takeIf { !item.streamPrimaryIsAudio }
     val hasAudio = originalAudio != null
@@ -99,17 +99,17 @@ fun StreamUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSyste
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.download_update_link_dialog_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.download_update_link_dialog_positive),
                 positiveEnabled = canUpdate,
                 onPositive = {
-                    ClintDownloadManager.updateStreamUrls(
+                    ModaFoxDownloadManager.updateStreamUrls(
                         item.id,
                         primaryUrl = primaryText.trim().takeIf { primaryChanged },
                         audioUrl = audioText.trim().takeIf { audioChanged }
@@ -122,7 +122,7 @@ fun StreamUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSyste
         Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
             SettingsSection(colors.dialogSectionBackground) {
                 Column(Modifier.padding(16.dp)) {
-                    ClintOutlinedTextField(
+                    ModaFoxOutlinedTextField(
                         value = primaryText,
                         onValueChange = { primaryText = it },
                         modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
@@ -136,7 +136,7 @@ fun StreamUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSyste
                     )
                     if (hasAudio) {
                         Spacer(Modifier.height(12.dp))
-                        ClintOutlinedTextField(
+                        ModaFoxOutlinedTextField(
                             value = audioText,
                             onValueChange = { audioText = it },
                             modifier = Modifier.fillMaxWidth(),

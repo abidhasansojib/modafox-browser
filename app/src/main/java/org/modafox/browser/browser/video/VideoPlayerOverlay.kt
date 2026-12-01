@@ -94,8 +94,8 @@ import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.MainUiState
 import org.modafox.browser.browser.delegates.enterVideoTakeover
 import org.modafox.browser.mediacapture.formatMediaPreviewClock
-import org.modafox.browser.ui.ClintSlider
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxSlider
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import kotlin.math.abs
@@ -114,7 +114,7 @@ private fun formatRate(rate: Float): String =
 internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
     val video = state.video
     val candidate = video.candidate
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     var origin by remember { mutableStateOf(IntOffset.Zero) }
     var bounds by remember { mutableStateOf(IntSize.Zero) }
@@ -165,7 +165,7 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
 @Composable
 internal fun VideoPlayerOverlay(video: VideoUiState, controller: VideoPlayerController) {
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val accent = remember { VideoPlayerSettings.isAccentIcons(context) }
     CompositionLocalProvider(LocalPlayerIconColor provides if (accent) colors.primary else Color.White) {
         VideoPlayerOverlayContent(video, controller)
@@ -174,7 +174,7 @@ internal fun VideoPlayerOverlay(video: VideoUiState, controller: VideoPlayerCont
 
 @Composable
 private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlayerController) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val iconColor = LocalPlayerIconColor.current
     val activeColor = if (iconColor == Color.White) colors.primary else Color.White
@@ -572,14 +572,14 @@ private fun PlayerSeekBar(
     modifier: Modifier = Modifier
 ) {
     if (style == VideoSeekStyle.SLIDER) {
-        ClintSlider(value = value, onValueChange = onValueChange, onValueChangeFinished = onValueChangeFinished, modifier = modifier)
+        ModaFoxSlider(value = value, onValueChange = onValueChange, onValueChangeFinished = onValueChangeFinished, modifier = modifier)
         return
     }
     if (style != VideoSeekStyle.THIN && style != VideoSeekStyle.BAR) {
         CanvasSeekBar(style, value, onValueChange, onValueChangeFinished, modifier)
         return
     }
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val thin = style == VideoSeekStyle.THIN
     Slider(
         value = value,
@@ -621,7 +621,7 @@ private fun OverlayChip(text: String, modifier: Modifier = Modifier, icon: Image
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         if (icon != null) {
-            Icon(icon, null, tint = LocalClintColors.current.primary, modifier = Modifier.size(18.dp))
+            Icon(icon, null, tint = LocalModaFoxColors.current.primary, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
         Text(text, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
@@ -645,7 +645,7 @@ private fun <T> ChoiceRow(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier

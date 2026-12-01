@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val SHEET_SETTLE_WAIT_MS = 1000L
 
-internal val ClintSheetWindowInsets: WindowInsets
+internal val ModaFoxSheetWindowInsets: WindowInsets
     @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
 
 @OptIn(ExperimentalMaterial3Api::class)

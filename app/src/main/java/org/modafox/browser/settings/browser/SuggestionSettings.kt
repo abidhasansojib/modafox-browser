@@ -74,16 +74,16 @@ import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
 import org.modafox.browser.setup.DefaultChip
 import org.modafox.browser.setup.SelectableCard
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintRadioButton
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private class SuggestionChoice<T>(val value: T, val label: String, val description: String? = null)
 
 @Composable
 fun SuggestionSettingsSection(hideStatusBar: Boolean, hideSystemNavigation: Boolean) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val showHistory = rememberBooleanPref(prefs, PREF_SUGGESTIONS_SHOW_HISTORY, true)
@@ -188,12 +188,12 @@ private fun SuggestionSwitchRow(
         icon = icon,
         title = stringResource(titleRes),
         summary = stringResource(summaryRes),
-        colors = LocalClintColors.current,
+        colors = LocalModaFoxColors.current,
         onClick = {
             state.value = !state.value
             prefs.edit().putBoolean(key, state.value).apply()
         },
-        trailing = { ClintSwitch(checked = state.value) }
+        trailing = { ModaFoxSwitch(checked = state.value) }
     )
 }
 
@@ -233,7 +233,7 @@ private fun <T> SuggestionChoiceRow(
     onSave: (T) -> Unit,
     enabled: Boolean = true
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var current by remember { mutableStateOf(initial) }
     var dialogOpen by remember { mutableStateOf(false) }
 
@@ -248,7 +248,7 @@ private fun <T> SuggestionChoiceRow(
 
     if (dialogOpen) {
         var selected by remember { mutableStateOf(current) }
-        ClintDialog(
+        ModaFoxDialog(
             title = title,
             hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
             onDismiss = { dialogOpen = false },
@@ -274,7 +274,7 @@ private fun <T> SuggestionChoiceRow(
                     cardBackground = colors.surfaceVariant, primary = colors.primary,
                     contentPadding = SettingsPickerOptionContentPadding, bottomSpacing = SettingsPickerOptionBottomSpacing
                 ) {
-                    ClintRadioButton(selected = sel)
+                    ModaFoxRadioButton(selected = sel)
                     Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                         Text(choice.label, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                         if (choice.description != null) {

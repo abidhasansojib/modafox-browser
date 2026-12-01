@@ -2,7 +2,7 @@ package org.modafox.browser.browser.delegates
 
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.browser.home.isClintHomeUrl
+import org.modafox.browser.browser.home.isModaFoxHomeUrl
 import org.modafox.browser.profiles.ProfileRepository
 import org.modafox.browser.profiles.WebProfiles
 import org.modafox.browser.tabs.BrowserTab
@@ -12,7 +12,7 @@ import org.modafox.browser.tabs.TabGroupBarState
 import org.modafox.browser.tabs.TabGroupPrefs
 import org.modafox.browser.tabs.TabSessionManager
 import org.modafox.browser.ui.UNDO_SNACKBAR_TIMEOUT_MS
-import org.modafox.browser.ui.showClintSnackbar
+import org.modafox.browser.ui.showModaFoxSnackbar
 
 private data class ClosedTabSnapshot(
     val url: String,
@@ -91,7 +91,7 @@ internal fun MainActivity.closeTabsWithUndo(ids: List<String>, message: String) 
     val placeholderTabId = if (closingAll) tabManager.activeTab?.id else null
     onTabGroupsChanged()
     if (snapshots.isEmpty()) return
-    showClintSnackbar(message, getString(R.string.action_undo), timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS) {
+    showModaFoxSnackbar(message, getString(R.string.action_undo), timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS) {
         TabSessionManager.removeClosedBatchAsync(this, closedAt)
         reopenClosedTabs(snapshots, closedGroups, placeholderTabId, if (activeWasClosed) null else previousActiveId)
     }
@@ -105,7 +105,7 @@ private fun MainActivity.closedTabEntries(tabs: List<BrowserTab>, closedAt: Long
                 ?: tab.webView.url?.takeIf { it.isNotEmpty() && it != "about:blank" }
                 ?: tab.url.takeIf { it.isNotEmpty() && it != "about:blank" }
                 ?: return@mapNotNull null
-            if (isClintHomeUrl(url)) return@mapNotNull null
+            if (isModaFoxHomeUrl(url)) return@mapNotNull null
             val group = tabManager.group(tab.groupId)
             tabManager.tabs.indexOf(tab) to ClosedTab(
                 url = url,
@@ -172,7 +172,7 @@ private fun MainActivity.reopenClosedTabs(
     tabManager.reorderTo(order)
     tabManager.normalizeGroups()
     val placeholder = placeholderTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id } }
-    val placeholderUntouched = placeholder != null && isClintHomeUrl(placeholder.webView.url ?: placeholder.url) && !placeholder.webView.canGoBack()
+    val placeholderUntouched = placeholder != null && isModaFoxHomeUrl(placeholder.webView.url ?: placeholder.url) && !placeholder.webView.canGoBack()
     if (placeholderUntouched) {
         tabManager.closeTab(tabManager.tabs.indexOf(placeholder))
     }

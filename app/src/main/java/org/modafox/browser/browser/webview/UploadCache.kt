@@ -14,10 +14,10 @@ internal object UploadCache {
 
     fun copyAsync(context: Context, uris: Array<Uri>, onDone: (Array<Uri>) -> Unit) {
         val appContext = context.applicationContext
-        ClintGecko.io.execute {
+        ModaFoxGecko.io.execute {
             prune(appContext)
             val copied = uris.mapNotNull { toFileUri(appContext, it) }.toTypedArray()
-            ClintGecko.main.post { onDone(copied) }
+            ModaFoxGecko.main.post { onDone(copied) }
         }
     }
 

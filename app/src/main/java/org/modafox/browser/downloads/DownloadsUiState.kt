@@ -18,7 +18,6 @@ class DownloadsUiState {
     var libraryViewModeDialogOpen by mutableStateOf(false)
     var expandedIds by mutableStateOf<Set<Int>>(emptySet())
     var sheetItemId by mutableStateOf<Int?>(null)
-    var logViewerId by mutableStateOf<Int?>(null)
     var selectionSheetOpen by mutableStateOf(false)
 
     var searchQuery by mutableStateOf("")

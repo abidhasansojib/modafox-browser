@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.ui.AdaptiveWidthContainer
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -181,7 +181,7 @@ private fun LibraryMorphList(
     onShare: (DownloadItem) -> Unit,
     onRemove: (DownloadItem) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -327,7 +327,7 @@ private fun Modifier.exactSize(width: Int, height: Int): Modifier = layout { mea
 
 @Composable
 private fun LibrarySummaryRow(count: Int, bytes: Long, inset: Dp) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Box(
         Modifier.fillMaxWidth().height(LibrarySummaryHeight).padding(horizontal = inset),
         contentAlignment = Alignment.CenterStart
@@ -341,7 +341,7 @@ private fun LibrarySummaryRow(count: Int, bytes: Long, inset: Dp) {
 
 @Composable
 private fun LibrarySectionHeaderRow(bucket: LibraryBucket, count: Int, bytes: Long, inset: Dp) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier.fillMaxWidth().height(LibrarySectionHeaderHeight).padding(start = inset, end = inset, bottom = 4.dp),
         verticalAlignment = Alignment.Bottom
@@ -387,7 +387,7 @@ private fun LibraryFilterRow(
     onSelect: (DownloadFileKind?) -> Unit,
     onOpenViewModes: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val kinds = DownloadFileKind.values().filter { (kindCounts[it] ?: 0) > 0 || it == selected }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LazyRow(
@@ -418,7 +418,7 @@ private fun LibraryFilterRow(
 
 @Composable
 internal fun FilterChipPill(label: String, count: Int?, icon: ImageVector?, selected: Boolean, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val shape = RoundedCornerShape(50)
     val content = if (selected) colors.onPrimary else colors.onSurface
     Row(

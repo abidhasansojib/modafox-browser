@@ -9,7 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import android.widget.Toast
 import org.modafox.browser.R
 
@@ -22,16 +22,16 @@ private class LongPressHit {
     var link = ""
 }
 
-private val longPressHits = java.util.WeakHashMap<ClintWebView, LongPressHit>()
+private val longPressHits = java.util.WeakHashMap<ModaFoxWebView, LongPressHit>()
 private var lastLongPressResolvedAt = 0L
 
-class ImageHitBridge(activity: MainActivity, webView: ClintWebView) {
+class ImageHitBridge(activity: MainActivity, webView: ModaFoxWebView) {
     private val activityRef = java.lang.ref.WeakReference(activity)
     private val webViewRef = java.lang.ref.WeakReference(webView)
 
     @android.webkit.JavascriptInterface
     fun report(image: String?, alt: String?, link: String?) {
-        ClintGecko.main.post {
+        ModaFoxGecko.main.post {
             val activity = activityRef.get() ?: return@post
             val webView = webViewRef.get() ?: return@post
             activity.collectLongPress(webView) {
@@ -44,8 +44,8 @@ class ImageHitBridge(activity: MainActivity, webView: ClintWebView) {
     }
 }
 
-internal fun MainActivity.setupLinkLongPress(webView: ClintWebView) {
-    webView.addJavascriptInterface(ImageHitBridge(this, webView), "ClintImageHit")
+internal fun MainActivity.setupLinkLongPress(webView: ModaFoxWebView) {
+    webView.addJavascriptInterface(ImageHitBridge(this, webView), "ModaFoxImageHit")
     webView.contextMenuListener = { info ->
         collectLongPress(webView) {
             it.gecko = info
@@ -54,13 +54,13 @@ internal fun MainActivity.setupLinkLongPress(webView: ClintWebView) {
     }
 }
 
-private fun MainActivity.collectLongPress(webView: ClintWebView, update: (LongPressHit) -> Unit) {
+private fun MainActivity.collectLongPress(webView: ModaFoxWebView, update: (LongPressHit) -> Unit) {
     var hit = longPressHits[webView]
     if (hit == null) {
         if (System.currentTimeMillis() - lastLongPressResolvedAt < 600) return
         val created = LongPressHit()
         longPressHits[webView] = created
-        ClintGecko.main.postDelayed({
+        ModaFoxGecko.main.postDelayed({
             if (longPressHits[webView] === created) {
                 longPressHits.remove(webView)
                 resolveLongPress(webView, created)
@@ -75,7 +75,7 @@ private fun MainActivity.collectLongPress(webView: ClintWebView, update: (LongPr
     }
 }
 
-private fun MainActivity.resolveLongPress(webView: ClintWebView, hit: LongPressHit) {
+private fun MainActivity.resolveLongPress(webView: ModaFoxWebView, hit: LongPressHit) {
     lastLongPressResolvedAt = System.currentTimeMillis()
     if (tabManager.activeTab?.webView !== webView) return
     if (uiState.linkLongPressRequest != null || uiState.imageLongPressRequest != null) return
@@ -90,7 +90,7 @@ private fun MainActivity.resolveLongPress(webView: ClintWebView, hit: LongPressH
     }
 }
 
-private fun MainActivity.showImageLongPressFor(webView: ClintWebView, imageUrl: String, knownAlt: String) {
+private fun MainActivity.showImageLongPressFor(webView: ModaFoxWebView, imageUrl: String, knownAlt: String) {
     val currentPageUrl = webView.url ?: ""
     val isStandalone = isStandaloneImagePage(currentPageUrl)
     if (knownAlt.isNotEmpty() || imageUrl.startsWith("data:")) {
@@ -105,7 +105,7 @@ private fun MainActivity.showImageLongPressFor(webView: ClintWebView, imageUrl: 
     }
 }
 
-private fun MainActivity.showTrackedLinkLongPressSheet(webView: ClintWebView, linkUrl: String, imageUrl: String = "", imageAlt: String = "") {
+private fun MainActivity.showTrackedLinkLongPressSheet(webView: ModaFoxWebView, linkUrl: String, imageUrl: String = "", imageAlt: String = "") {
     webView.queryLinkText { raw ->
         val result = raw?.let { runCatching { org.json.JSONObject(it) }.getOrNull() }
         val current = result?.optString("c").orEmpty()
@@ -172,7 +172,7 @@ internal fun MainActivity.handleLinkCopyAddress(url: String) {
 
 internal fun MainActivity.copyCurrentPageLink(fallback: String) {
     val url = tabManager.activeTab?.webView?.url
-        ?.takeUnless { it.isBlank() || org.modafox.browser.browser.home.isClintHomeUrl(it) }
+        ?.takeUnless { it.isBlank() || org.modafox.browser.browser.home.isModaFoxHomeUrl(it) }
         ?: fallback.takeIf { it.isNotBlank() }
         ?: return
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager

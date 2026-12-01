@@ -23,7 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 data class WebPermissionDialogRequest(
     val title: String,
@@ -35,11 +35,11 @@ data class WebPermissionDialogRequest(
 
 @Composable
 internal fun WebPermissionDialog(request: WebPermissionDialogRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     var remember by remember(request) { mutableStateOf(true) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = request.title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
 
@@ -61,7 +61,7 @@ internal fun WebPermissionDialog(request: WebPermissionDialogRequest, hideStatus
 
 @Composable
 private fun ColumnScope.WebPermissionDialogContent(request: WebPermissionDialogRequest, remember: Boolean, onRememberChange: (Boolean) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Text(
         request.message,
         color = colors.onSurface,

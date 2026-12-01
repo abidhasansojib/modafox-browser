@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private val tilePalette = listOf(
     Color(0xFF5C6BC0), Color(0xFF26A69A), Color(0xFFEF6C00), Color(0xFFAB47BC),
@@ -44,7 +44,7 @@ private val tilePalette = listOf(
 fun riskColor(risk: ExtensionRisk): Color = when (risk) {
     ExtensionRisk.LOW -> Color(0xFF2FA866)
     ExtensionRisk.MEDIUM -> Color(0xFFE5A100)
-    ExtensionRisk.HIGH -> LocalClintColors.current.colorError
+    ExtensionRisk.HIGH -> LocalModaFoxColors.current.colorError
 }
 
 @Composable
@@ -67,7 +67,7 @@ fun riskDescription(risk: ExtensionRisk): String = stringResource(
 
 @Composable
 fun ExtensionIconTile(bitmap: ImageBitmap?, seed: String, name: String, size: Dp, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val shape = RoundedCornerShape(size * 0.3f)
     if (bitmap != null) {
         Box(
@@ -96,12 +96,12 @@ fun ExtensionIconTile(bitmap: ImageBitmap?, seed: String, name: String, size: Dp
 
 @Composable
 fun ExtensionIconTile(info: ExtensionInfo, size: Dp, modifier: Modifier = Modifier) {
-    ExtensionIconTile(ClintExtensions.icons[info.id], info.id, info.name, size, modifier)
+    ExtensionIconTile(ModaFoxExtensions.icons[info.id], info.id, info.name, size, modifier)
 }
 
 @Composable
 fun RiskMeter(risk: ExtensionRisk, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val level = when (risk) {
         ExtensionRisk.LOW -> 1
         ExtensionRisk.MEDIUM -> 2
@@ -169,7 +169,7 @@ fun PermissionLine(
     modifier: Modifier = Modifier,
     trailing: @Composable () -> Unit = {}
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -194,7 +194,7 @@ fun PermissionLine(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HostAccessLine(origins: List<String>, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val access = ExtensionPermissions.hostAccess(origins)
     if (!access.allSites && access.domains.isEmpty()) return
     val risk = if (access.allSites) ExtensionRisk.HIGH else ExtensionRisk.MEDIUM
@@ -247,7 +247,3 @@ fun DataCollectionLines(keys: List<String>) {
         )
     }
 }
-
-@Composable
-fun ClickableRowModifier(onClick: (() -> Unit)?): Modifier =
-    if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier

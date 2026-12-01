@@ -19,8 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.preference.PreferenceManager
 import com.caverock.androidsvg.SVG
 import org.modafox.browser.bookmarks.BookmarkManager
-import org.modafox.browser.settings.datasaver.DataSaverMode
-import org.modafox.browser.ui.rememberClintFavicon
+import org.modafox.browser.ui.rememberModaFoxFavicon
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
@@ -52,6 +51,11 @@ internal data class HomeFolderTile(
     val sites: List<HomeSiteTile>
 ) : HomeTile()
 
+internal data class HomeActionTile(
+    override val id: String,
+    val actionKey: String
+) : HomeTile()
+
 internal fun newHomeTileId(): String = UUID.randomUUID().toString().replace("-", "")
 
 internal fun homeTileHost(url: String): String =
@@ -63,8 +67,12 @@ internal fun List<HomeTile>.allSites(): List<HomeSiteTile> = flatMap {
     when (it) {
         is HomeSiteTile -> listOf(it)
         is HomeFolderTile -> it.sites
+        is HomeActionTile -> emptyList()
     }
 }
+
+internal fun List<HomeTile>.actionKeys(): Set<String> =
+    filterIsInstance<HomeActionTile>().map { it.actionKey }.toSet()
 
 internal fun List<HomeTile>.findSite(id: String): HomeSiteTile? = allSites().firstOrNull { it.id == id }
 
@@ -76,6 +84,7 @@ private fun List<HomeTile>.dropEmptyFolders(): List<HomeTile> = filter { it !is 
 internal fun List<HomeTile>.removeSite(id: String): List<HomeTile> = mapNotNull { tile ->
     when (tile) {
         is HomeSiteTile -> tile.takeIf { it.id != id }
+        is HomeActionTile -> tile.takeIf { it.id != id }
         is HomeFolderTile -> tile.copy(sites = tile.sites.filter { it.id != id })
     }
 }.dropEmptyFolders()
@@ -83,6 +92,7 @@ internal fun List<HomeTile>.removeSite(id: String): List<HomeTile> = mapNotNull 
 internal fun List<HomeTile>.replaceSite(site: HomeSiteTile): List<HomeTile> = map { tile ->
     when (tile) {
         is HomeSiteTile -> if (tile.id == site.id) site else tile
+        is HomeActionTile -> tile
         is HomeFolderTile -> tile.copy(sites = tile.sites.map { if (it.id == site.id) site else it })
     }
 }
@@ -120,6 +130,7 @@ internal fun List<HomeTile>.mergeTiles(draggedId: String, targetId: String, newF
     val merged: HomeTile = when (target) {
         is HomeSiteTile -> HomeFolderTile(newHomeTileId(), newFolderName, listOf(target, dragged))
         is HomeFolderTile -> target.copy(sites = target.sites + dragged)
+        is HomeActionTile -> return this
     }
     return mapNotNull {
         when (it.id) {
@@ -150,16 +161,33 @@ internal object HomeTileStore {
 
     private fun iconFile(context: Context, id: String): File = File(homepageImageDir(context), "$ICON_PREFIX$id.png")
 
+    private const val PREF_ACTIONS_MIGRATED = "homepage_action_tiles_migrated_v1"
+
     @Synchronized
     fun load(context: Context, profileId: String? = null): List<HomeTile> {
         val key = cacheKey(profileId)
         caches[key]?.let { return it }
         val file = dataFile(context, profileId)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         val loaded = if (!file.exists()) {
             val initial = if (key == DEFAULT_KEY) seed(context) else load(context, null)
+            prefs.edit().putBoolean(PREF_ACTIONS_MIGRATED, true).apply()
             initial.also { save(context, it, profileId) }
         } else {
-            runCatching { parse(JSONArray(file.readText())) }.getOrElse { emptyList() }
+            val parsed = runCatching { parse(JSONArray(file.readText())) }.getOrElse { emptyList() }
+            if (key == DEFAULT_KEY && !prefs.getBoolean(PREF_ACTIONS_MIGRATED, false)) {
+                prefs.edit().putBoolean(PREF_ACTIONS_MIGRATED, true).apply()
+                if (parsed.none { it is HomeActionTile }) {
+                    val configured = readHomepageLayout(context, prefs, profileId).quickActions
+                        .ifEmpty { HOMEPAGE_DEFAULT_ACTIONS }
+                    val actionTiles = configured.map { HomeActionTile(newHomeTileId(), it) }
+                    (actionTiles + parsed).also { save(context, it, profileId) }
+                } else {
+                    parsed
+                }
+            } else {
+                parsed
+            }
         }
         caches[key] = loaded
         return loaded
@@ -229,13 +257,21 @@ internal object HomeTileStore {
     }
 
     private fun seed(context: Context): List<HomeTile> {
+        val defaultActions = HOMEPAGE_DEFAULT_ACTIONS.map { HomeActionTile(newHomeTileId(), it) }
         val marks = runCatching { BookmarkManager.getAll(context) }.getOrElse { emptyList() }
-        return marks
+        val fromBookmarks = marks
             .filter { it.url.startsWith("http") }
             .sortedByDescending { maxOf(it.lastVisit, it.addedAt) }
             .distinctBy { it.url }
             .take(SEED_LIMIT)
             .map { HomeSiteTile(newHomeTileId(), it.url, it.title) }
+        if (fromBookmarks.isNotEmpty()) return defaultActions + fromBookmarks
+        return defaultActions + listOf(
+            HomeSiteTile(newHomeTileId(), "https://www.google.com", "Google"),
+            HomeSiteTile(newHomeTileId(), "https://www.youtube.com", "YouTube"),
+            HomeSiteTile(newHomeTileId(), "https://github.com", "GitHub"),
+            HomeSiteTile(newHomeTileId(), "https://www.wikipedia.org", "Wikipedia")
+        )
     }
 
     private fun siteJson(site: HomeSiteTile): JSONObject = JSONObject()
@@ -250,6 +286,12 @@ internal object HomeTileStore {
         tiles.forEach { tile ->
             when (tile) {
                 is HomeSiteTile -> array.put(siteJson(tile))
+                is HomeActionTile -> array.put(
+                    JSONObject()
+                        .put("type", "action")
+                        .put("id", tile.id)
+                        .put("action", tile.actionKey)
+                )
                 is HomeFolderTile -> {
                     val sites = JSONArray()
                     tile.sites.forEach { sites.put(siteJson(it)) }
@@ -275,14 +317,21 @@ internal object HomeTileStore {
         val result = ArrayList<HomeTile>()
         for (i in 0 until array.length()) {
             val obj = array.optJSONObject(i) ?: continue
-            if (obj.optString("type") == "folder") {
-                val sitesArray = obj.optJSONArray("sites") ?: JSONArray()
-                val sites = (0 until sitesArray.length()).mapNotNull { j -> sitesArray.optJSONObject(j)?.let(::parseSite) }
-                if (sites.isNotEmpty()) {
-                    result.add(HomeFolderTile(obj.optString("id").ifBlank { newHomeTileId() }, obj.optString("name"), sites))
+            when (obj.optString("type")) {
+                "folder" -> {
+                    val sitesArray = obj.optJSONArray("sites") ?: JSONArray()
+                    val sites = (0 until sitesArray.length()).mapNotNull { j -> sitesArray.optJSONObject(j)?.let(::parseSite) }
+                    if (sites.isNotEmpty()) {
+                        result.add(HomeFolderTile(obj.optString("id").ifBlank { newHomeTileId() }, obj.optString("name"), sites))
+                    }
                 }
-            } else {
-                parseSite(obj)?.let(result::add)
+                "action" -> {
+                    val key = obj.optString("action")
+                    if (key in HOMEPAGE_ALL_ACTIONS) {
+                        result.add(HomeActionTile(obj.optString("id").ifBlank { newHomeTileId() }, key))
+                    }
+                }
+                else -> parseSite(obj)?.let(result::add)
             }
         }
         return result
@@ -322,11 +371,6 @@ internal object HomeTileIconFetcher {
         return File(dir, "$key.png")
     }
 
-    private fun isNetworkBlocked(context: Context): Boolean {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return DataSaverMode.isActive(prefs) && prefs.getBoolean("data_saver_disable_favicons", true)
-    }
-
     fun cached(pageUrl: String): Bitmap? = originOf(pageUrl)?.let { memory.get(keyFor(it)) }
 
     suspend fun load(context: Context, pageUrl: String): Bitmap? = withContext(Dispatchers.IO) {
@@ -344,7 +388,6 @@ internal object HomeTileIconFetcher {
         }
         val missedAt = misses[key]
         if (missedAt != null && SystemClock.elapsedRealtime() - missedAt < MISS_RETRY_MS) return@withContext null
-        if (isNetworkBlocked(appContext)) return@withContext null
         val bitmap = runCatching { fetchBest(pageUrl, origin) }.getOrNull()
         if (bitmap != null) {
             memory.put(key, bitmap)
@@ -561,7 +604,7 @@ internal fun rememberHomeTileIcon(site: HomeSiteTile, iconVersion: Int): HomeTil
             HomeTileIconFetcher.load(context, site.url)
         }
     }
-    val favicon = rememberClintFavicon(site.url)
+    val favicon = rememberModaFoxFavicon(site.url)
     return remember(hd, favicon) {
         hd?.let { HomeTileIconImage(it.asImageBitmap(), site.customIcon || minOf(it.width, it.height) >= 96) }
             ?: favicon?.takeIf { hd == null }?.let { HomeTileIconImage(it.asImageBitmap(), minOf(it.width, it.height) >= 96) }

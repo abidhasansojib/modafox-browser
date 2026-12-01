@@ -15,12 +15,12 @@ import org.modafox.browser.downloads.DownloadRequestSubmission
 import org.modafox.browser.downloads.checkFat32FileSizeLimit
 import org.modafox.browser.downloads.checkStorageAvailable
 import org.modafox.browser.downloads.resolveSpeedLimitBytesPerSec
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadsActivity
 import org.modafox.browser.mediacapture.VideoPreviewActivity
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.showClintSnackbar
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.showModaFoxSnackbar
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 
 internal fun MainActivity.showDownloadDialog(
     url: String,
@@ -107,7 +107,7 @@ internal fun MainActivity.showDownloadDialogForBlob(
                 if (submission.startPaused) {
                     showDownloadAddedSnackbar(submission.filename)
                 } else {
-                    showClintSnackbar(
+                    showModaFoxSnackbar(
                         message = getString(R.string.toast_downloading, submission.filename),
                         actionLabel = getString(R.string.download_started_view_action),
                         onAction = { DownloadsActivity.open(this) }
@@ -115,13 +115,13 @@ internal fun MainActivity.showDownloadDialogForBlob(
                 }
             }
             dismiss()
-            ClintDownloadManager.enqueueBlob(this, blob, submission.filename, mimeType, submission.startPaused)
+            ModaFoxDownloadManager.enqueueBlob(this, blob, submission.filename, mimeType, submission.startPaused)
         }
     )
 }
 
 internal fun MainActivity.showDownloadAddedSnackbar(filename: String) {
-    showClintSnackbar(
+    showModaFoxSnackbar(
         message = getString(R.string.download_added_paused, filename),
         actionLabel = getString(R.string.download_started_view_action),
         onAction = { DownloadsActivity.open(this) }
@@ -130,7 +130,7 @@ internal fun MainActivity.showDownloadAddedSnackbar(filename: String) {
 
 internal fun MainActivity.showDownloadStartedSnackbar(filename: String, locationMode: String, customLocationUri: String?) {
     if (org.modafox.browser.downloads.DownloadFileHelper.isCustomLocationAccessible(this, locationMode, customLocationUri)) {
-        showClintSnackbar(
+        showModaFoxSnackbar(
             message = getString(R.string.toast_downloading, filename),
             actionLabel = getString(R.string.download_started_view_action),
             onAction = { DownloadsActivity.open(this) }
@@ -184,7 +184,7 @@ internal fun MainActivity.mountDownloadRequestDialog(
     val dismiss: () -> Unit = { overlayContent = null }
 
     fun mountFull() { overlayContent = {
-        ClintComposeTheme(theme = theme) {
+        ModaFoxComposeTheme(theme = theme) {
             androidx.compose.runtime.key(url, initialFilename) { DownloadRequestDialog(
                 hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 url = url,

@@ -44,7 +44,10 @@ internal fun resolveHomepageImage(context: Context, profileId: String?, dark: Bo
     return null
 }
 
+private val legacyHomepageMigrated = java.util.concurrent.atomic.AtomicBoolean(false)
+
 private fun migrateLegacyHomepageImage(context: Context) {
+    if (!legacyHomepageMigrated.compareAndSet(false, true)) return
     val legacy = File(context.filesDir, HOMEPAGE_IMAGE_FILE)
     val target = homepageImageFile(context)
     if (legacy.exists() && !target.exists()) {

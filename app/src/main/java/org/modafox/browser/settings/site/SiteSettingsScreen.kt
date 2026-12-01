@@ -1,12 +1,10 @@
 package org.modafox.browser.settings.site
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.DataSaverOff
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Videocam
 
 import androidx.compose.runtime.Composable
@@ -19,7 +17,7 @@ import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.desktopmode.DesktopModeActivity
 import org.modafox.browser.settings.sitepermissions.SitePermissionActivity
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun SiteSettingsScreen(
@@ -30,10 +28,9 @@ fun SiteSettingsScreen(
     onNotificationsClick: () -> Unit,
     onClipboardClick: () -> Unit,
     onOpenInAppClick: () -> Unit,
-    onDesktopModeClick: () -> Unit,
-    onDataSaverClick: () -> Unit
+    onDesktopModeClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     SettingsScreenScaffold {
         SettingsSectionLabel(stringResource(R.string.site_section_permissions))
@@ -43,6 +40,7 @@ fun SiteSettingsScreen(
                 title = stringResource(R.string.site_settings_camera),
                 summary = stringResource(permissionSummaryRes(state.cameraBehavior)),
                 colors = colors,
+                showChevron = true,
                 onClick = onCameraClick
             )
             RowDivider(colors.divider)
@@ -51,6 +49,7 @@ fun SiteSettingsScreen(
                 title = stringResource(R.string.site_settings_mic),
                 summary = stringResource(permissionSummaryRes(state.micBehavior)),
                 colors = colors,
+                showChevron = true,
                 onClick = onMicClick
             )
             RowDivider(colors.divider)
@@ -59,6 +58,7 @@ fun SiteSettingsScreen(
                 title = stringResource(R.string.site_settings_location),
                 summary = stringResource(permissionSummaryRes(state.locationBehavior)),
                 colors = colors,
+                showChevron = true,
                 onClick = onLocationClick
             )
             RowDivider(colors.divider)
@@ -67,6 +67,7 @@ fun SiteSettingsScreen(
                 title = stringResource(R.string.site_settings_notifications),
                 summary = stringResource(permissionSummaryRes(state.notificationsBehavior)),
                 colors = colors,
+                showChevron = true,
                 onClick = onNotificationsClick
             )
             RowDivider(colors.divider)
@@ -75,6 +76,7 @@ fun SiteSettingsScreen(
                 title = stringResource(R.string.site_settings_clipboard),
                 summary = stringResource(permissionSummaryRes(state.clipboardBehavior)),
                 colors = colors,
+                showChevron = true,
                 onClick = onClipboardClick
             )
         }
@@ -86,6 +88,7 @@ fun SiteSettingsScreen(
                 title = stringResource(R.string.site_settings_open_in_app),
                 summary = stringResource(openInAppSummaryRes(state.openInAppBehavior)),
                 colors = colors,
+                showChevron = true,
                 onClick = onOpenInAppClick
             )
         }
@@ -102,18 +105,8 @@ fun SiteSettingsScreen(
                         R.string.desktop_mode_save_state
                 ),
                 colors = colors,
+                showChevron = true,
                 onClick = onDesktopModeClick
-            )
-        }
-
-        SettingsSectionLabel(stringResource(R.string.site_section_data_saver))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.DataSaverOff,
-                title = stringResource(R.string.data_saver_title),
-                summary = stringResource(R.string.site_settings_data_saver_summary),
-                colors = colors,
-                onClick = onDataSaverClick
             )
         }
     }

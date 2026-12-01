@@ -19,11 +19,11 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.MainUiState
 import org.modafox.browser.browser.delegates.openMegaOffer
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 internal fun MegaDownloadFab(activity: MainActivity, state: MainUiState, visible: Boolean, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     val offer = state.activeTabId?.let { state.megaOffers[it] }
     val findBottom = if (state.find.open && !state.find.barAtTop) state.find.barHeightPx else 0

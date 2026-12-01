@@ -1,6 +1,4 @@
 package org.modafox.browser.browser.delegates
-import org.modafox.browser.settings.datasaver.DataSaverBridge
-import org.modafox.browser.settings.datasaver.DataSaverMode
 import androidx.compose.ui.graphics.toArgb
 import org.modafox.browser.ui.theme.ThemeMode
 import org.modafox.browser.browser.find.openFind
@@ -9,7 +7,7 @@ import org.modafox.browser.browser.MainActivity
 
 import android.annotation.SuppressLint
 import android.content.SharedPreferences
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadFilenameResolver
 import org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF
 import org.modafox.browser.mediacapture.MediaCaptureDetector
@@ -20,26 +18,24 @@ import org.modafox.browser.util.registeredDomain
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 @SuppressLint("SetJavaScriptEnabled")
-internal fun MainActivity.createClintWebView(isIncognito: Boolean, profileId: String = WebProfiles.DEFAULT_ID, deferOpen: Boolean = false, adoptSession: org.mozilla.geckoview.GeckoSession? = null): ClintWebView {
-    val webView = ClintWebView(this, isIncognito, if (isIncognito || profileId == WebProfiles.DEFAULT_ID) null else profileId, deferOpen && !isIncognito && adoptSession == null, adoptSession)
+internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: String = WebProfiles.DEFAULT_ID, deferOpen: Boolean = false, adoptSession: org.mozilla.geckoview.GeckoSession? = null): ModaFoxWebView {
+    val webView = ModaFoxWebView(this, isIncognito, if (isIncognito || profileId == WebProfiles.DEFAULT_ID) null else profileId, deferOpen && !isIncognito && adoptSession == null, adoptSession)
     if (!isIncognito) WebProfiles.bind(webView, profileId)
     val settings = webView.settings
     settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
-    settings.domStorageEnabled = !isIncognito
     settings.userAgentString = buildUserAgent()
-    ClintAutofill.apply(webView, isIncognito, prefs.getBoolean(ClintAutofill.PREF_AUTOFILL_ENABLED, ClintAutofill.DEFAULT_AUTOFILL_ENABLED))
+    ModaFoxAutofill.apply(webView, isIncognito, prefs.getBoolean(ModaFoxAutofill.PREF_AUTOFILL_ENABLED, ModaFoxAutofill.DEFAULT_AUTOFILL_ENABLED))
     webView.addJavascriptInterface(NestedScrollBridge(), "NestedScrollBridge")
     webView.addJavascriptInterface(CanvasTouchBridge(), "CanvasTouchBridge")
     webView.addJavascriptInterface(BottomNavBridge(), "BottomNavBridge")
-    webView.addJavascriptInterface(NotificationBridge(webView), "ClintNotificationBridge")
+    webView.addJavascriptInterface(NotificationBridge(webView), "ModaFoxNotificationBridge")
     webView.clipboardPermissionHandler = { uri, onResult -> showWebClipboardPermission(webView, uri, onResult) }
     webView.clipboardDismissHandler = { dismissWebClipboardPermission() }
     webView.findRequestHandler = { text -> if (tabManager.activeTab?.webView === webView) openFind(text) }
     webView.addJavascriptInterface(BlobDownloadBridge(), "BlobDownloadBridge")
     webView.addJavascriptInterface(DateTimePickerBridge(this, webView), "DateTimePickerBridge")
     webView.addJavascriptInterface(ColorPickerBridge(this, webView), "ColorPickerBridge")
-    webView.addJavascriptInterface(DataSaverBridge(applicationContext), "ClintDataSaverBridge")
-    webView.addJavascriptInterface(org.modafox.browser.browser.video.VideoTakeoverBridge(this, webView), "ClintVideoBridge")
+    webView.addJavascriptInterface(org.modafox.browser.browser.video.VideoTakeoverBridge(this, webView), "ModaFoxVideoBridge")
     webView.selectPromptHandler = { title, options, multiple, onConfirm, onCancel ->
         if (tabManager.activeTab?.webView !== webView) {
             onCancel()
@@ -50,8 +46,8 @@ internal fun MainActivity.createClintWebView(isIncognito: Boolean, profileId: St
             )
         }
     }
-    webView.downloadListener = ClintDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
-        if (tabManager.activeTab?.webView !== webView) return@ClintDownloadListener
+    webView.downloadListener = ModaFoxDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+        if (tabManager.activeTab?.webView !== webView) return@ModaFoxDownloadListener
         val mimetype = mimeType ?: ""
         if (url.startsWith("blob:")) {
             val filename = DownloadFilenameResolver.resolve(url, contentDisposition, mimetype)
@@ -73,7 +69,7 @@ internal fun MainActivity.createClintWebView(isIncognito: Boolean, profileId: St
                         .catch(function(e){BlobDownloadBridge.onError(e.toString());});
                 })();
             """.trimIndent(), null)
-            return@ClintDownloadListener
+            return@ModaFoxDownloadListener
         }
         val finalName = DownloadFilenameResolver.resolve(url, contentDisposition, mimetype)
         val referer = webView.url ?: ""
@@ -100,54 +96,12 @@ internal fun MainActivity.syncBaseScripts() {
         "color_picker" to "color_picker.js",
         "fullscreen_popup_guard" to "fullscreen_popup_guard.js"
     )
-    names.forEach { (id, file) -> ClintGecko.setScript(id, loadJsAsset(file)) }
+    names.forEach { (id, file) -> ModaFoxGecko.setScript(id, loadJsAsset(file)) }
 }
 
-internal fun MainActivity.buildRequestConfig(): org.json.JSONObject {
-    val active = DataSaverMode.isActive(prefs)
-    val skip = org.json.JSONArray()
-    if (active) {
-        runCatching {
-            org.modafox.browser.settings.sitepermissions.SitePermissionManager.getAllByType(
-                applicationContext, org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.TYPE_DATA_SAVER_EXCEPTION
-            ).forEach { skip.put(it.first) }
-        }
-    }
-    val dataSaver = org.json.JSONObject()
-        .put("on", active)
-        .put("images", prefs.getBoolean("data_saver_disable_images", false))
-        .put("fonts", prefs.getBoolean("data_saver_block_fonts", true))
-        .put("frames", prefs.getBoolean("data_saver_block_frames", true))
-        .put("video", prefs.getBoolean("data_saver_block_video", false))
-        .put("scripts", prefs.getBoolean("data_saver_block_scripts", false))
-        .put("css", prefs.getBoolean("data_saver_block_css", false))
-        .put("header", prefs.getBoolean("data_saver_send_header", true))
-        .put("cache", prefs.getBoolean("data_saver_cache_first", false))
-        .put("skip", skip)
-    return org.json.JSONObject()
+internal fun MainActivity.buildRequestConfig(): org.json.JSONObject =
+    org.json.JSONObject()
         .put("media", prefs.getBoolean(MEDIA_CAPTURE_ENABLED_PREF, true))
-        .put("dnt", isDoNotTrackActive())
-        .put("ds", dataSaver)
-}
-
-internal fun MainActivity.syncRequestConfig() {
-    ClintGecko.pushConfig()
-}
-
-internal fun MainActivity.installServiceWorkerMediaCapture() {}
-
-internal fun MainActivity.buildDesktopHeaders(): Map<String, String>? = null
-
-internal fun MainActivity.loadDataSaverJs(filename: String): String =
-    "(function(){try{var hs=[location.hostname];if(window!==window.top&&document.referrer){hs.push(new URL(document.referrer).hostname);}var b=window.ClintDataSaverBridge;if(b){for(var i=0;i<hs.length;i++){if(b.isExcepted(hs[i])){return;}}}}catch(e){}\n" +
-        loadJsAsset(filename) + "\n})();"
-
-internal fun MainActivity.isDataSaverBlockActive(): Boolean =
-    DataSaverMode.isActive(prefs) && prefs.getBoolean("data_saver_block_preload", true)
-
-internal fun MainActivity.addDataSaverMediaScript(tab: BrowserTab? = null) {
-    ClintGecko.setScript("ds_media", if (isDataSaverBlockActive()) loadDataSaverJs("data_saver_media.js") else null)
-}
 
 internal fun MainActivity.isDoNotTrackActive(): Boolean =
     prefs.getBoolean("do_not_track", true)
@@ -155,59 +109,48 @@ internal fun MainActivity.isDoNotTrackActive(): Boolean =
 internal fun MainActivity.buildRequestHeaders(url: String? = null): Map<String, String>? = null
 
 internal fun MainActivity.addDoNotTrackScript(tab: BrowserTab? = null) {
-    ClintGecko.setScript("dnt", if (isDoNotTrackActive()) loadJsAsset("do_not_track.js") else null)
+    ModaFoxGecko.setScript("dnt", if (isDoNotTrackActive()) loadJsAsset("do_not_track.js") else null)
 }
 
-internal fun MainActivity.removeDoNotTrackScript(tab: BrowserTab? = null) {}
-
 internal fun MainActivity.reloadActiveTabWithHeaders() {
-    ClintGecko.pushConfig()
+    ModaFoxGecko.pushConfig()
     val webView = tabManager.activeTab?.webView ?: return
-    ClintGecko.syncThen { webView.reload() }
+    ModaFoxGecko.syncThen { webView.reload() }
 }
 
 internal fun MainActivity.applyDoNotTrackSettings() {
+    org.modafox.browser.privacy.PrivacyPrefs.applyDoNotTrack(isDoNotTrackActive())
     tabManager.tabs.forEach { addDoNotTrackScript(it) }
     reloadActiveTabWithHeaders()
 }
 
 internal fun MainActivity.buildUserAgent(): String {
-    if (!isDesktopMode) return ClintGecko.defaultUserAgent()
-    val major = ClintGecko.geckoVersion.substringBefore('.')
+    if (!isDesktopMode) return ModaFoxGecko.defaultUserAgent()
+    val major = ModaFoxGecko.geckoVersion.substringBefore('.')
     return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
 }
 
-internal fun MainActivity.applyWebDarkMode(webView: ClintWebView) {
+internal fun MainActivity.applyWebDarkMode(webView: ModaFoxWebView) {
     val theme = prefs.getString("app_theme", "system") ?: "system"
-    val chrome = org.modafox.browser.customtheme.resolveThemeChrome(
+    val chrome = org.modafox.browser.ui.theme.resolveThemeChrome(
         this,
         if (ThemeMode.isLight(theme)) "light" else "dark",
         prefs.getString("accent_color", "material_you") ?: "material_you",
         prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint"
     )
     webView.setLoadingBackground(chrome.background, true)
-    ClintGecko.setDarkMode(
+    ModaFoxGecko.setDarkMode(
         when {
             ThemeMode.isLight(theme) -> 1
             theme == "dark" -> 2
             else -> 0
         }
     )
-    ClintGecko.applyColorFilter(this)
+    ModaFoxGecko.applyColorFilter(this)
 }
 
 internal fun MainActivity.applyWebDarkModeToAllTabs() {
     tabManager.tabs.forEach { applyWebDarkMode(it.webView) }
-}
-
-internal fun MainActivity.addAutoplayScript(tab: BrowserTab? = null) {
-    val active = DataSaverMode.isActive(prefs) && prefs.getBoolean("data_saver_disable_autoplay", true)
-    ClintGecko.setScript("autoplay", if (active) loadDataSaverJs("disable_autoplay.js") else null)
-}
-
-internal fun MainActivity.applyDataSaverSettings() {
-    syncGlobalScripts()
-    reloadActiveTabWithHeaders()
 }
 
 internal fun MainActivity.applyJavaScript() {
@@ -217,23 +160,23 @@ internal fun MainActivity.applyJavaScript() {
 }
 
 internal fun MainActivity.applyCookiePolicy() {
-    ClintGecko.setCookiePolicy(org.modafox.browser.privacy.PrivacyPrefs.cookiePolicy(prefs))
+    ModaFoxGecko.setCookiePolicy(org.modafox.browser.privacy.PrivacyPrefs.cookiePolicy(prefs))
     tabManager.activeTab?.webView?.reload()
 }
 
 internal fun MainActivity.applyTrackingProtectionSettings() {
-    ClintGecko.applyTrackingProtection(this)
+    ModaFoxGecko.applyTrackingProtection(this)
     tabManager.tabs.forEach { it.webView.applyTrackingProtection() }
     tabManager.activeTab?.webView?.reload()
 }
 
 internal fun MainActivity.applyAutofillSettings() {
-    val enabled = prefs.getBoolean(ClintAutofill.PREF_AUTOFILL_ENABLED, ClintAutofill.DEFAULT_AUTOFILL_ENABLED)
-    tabManager.tabs.forEach { ClintAutofill.apply(it.webView, it.isIncognito, enabled) }
-    ClintAutofill.cancel(this)
+    val enabled = prefs.getBoolean(ModaFoxAutofill.PREF_AUTOFILL_ENABLED, ModaFoxAutofill.DEFAULT_AUTOFILL_ENABLED)
+    tabManager.tabs.forEach { ModaFoxAutofill.apply(it.webView, it.isIncognito, enabled) }
+    ModaFoxAutofill.cancel(this)
 }
 
-internal fun MainActivity.applyUserAgentMetadata(webView: ClintWebView) {}
+internal fun MainActivity.applyUserAgentMetadata(webView: ModaFoxWebView) {}
 
 internal fun MainActivity.applyUserAgent() {
     val ua = buildUserAgent()
@@ -245,7 +188,7 @@ internal fun MainActivity.applyUserAgent() {
 }
 
 internal fun MainActivity.addDesktopScript(tab: BrowserTab? = null) {
-    ClintGecko.setScript("desktop", if (isDesktopMode) loadJsAsset("desktop_mode.js") else null)
+    ModaFoxGecko.setScript("desktop", if (isDesktopMode) loadJsAsset("desktop_mode.js") else null)
 }
 
 internal fun MainActivity.removeDesktopScript(tab: BrowserTab? = null) {}
@@ -266,7 +209,7 @@ internal fun MainActivity.applyDesktopModeToTabs() {
 }
 
 internal fun MainActivity.syncDesktopModeForUrl(url: String): Boolean {
-    if (!url.startsWith("http") || org.modafox.browser.browser.home.isClintHomeUrl(url)) return false
+    if (!url.startsWith("http") || org.modafox.browser.browser.home.isModaFoxHomeUrl(url)) return false
     val host = runCatching { android.net.Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotEmpty() } ?: return false
     val shouldSaveState = isDesktopModeSaveStateEnabled()
     val domain = registeredDomain(host)
@@ -279,7 +222,7 @@ internal fun MainActivity.syncDesktopModeForUrl(url: String): Boolean {
     val enable = when {
         isSaved -> true
         !isDesktopMode -> false
-        !shouldSaveState || lockedHost == null || lockedHost == org.modafox.browser.browser.home.CLINT_HOME_HOST -> true
+        !shouldSaveState || lockedHost == null || lockedHost == org.modafox.browser.browser.home.MODAFOX_HOME_HOST -> true
         else -> registeredDomain(lockedHost) == domain
     }
     desktopModeHost = if (enable) host else null
@@ -290,13 +233,13 @@ internal fun MainActivity.syncDesktopModeForUrl(url: String): Boolean {
 }
 
 internal fun MainActivity.getHomepageUrl(incognito: Boolean = tabManager.activeTab?.isIncognito == true): String {
-    val homepage = prefs.getString(org.modafox.browser.browser.home.PREF_HOMEPAGE, org.modafox.browser.browser.home.HOMEPAGE_CLINT)
+    val homepage = prefs.getString(org.modafox.browser.browser.home.PREF_HOMEPAGE, org.modafox.browser.browser.home.HOMEPAGE_MODAFOX)
     return when (homepage) {
         org.modafox.browser.browser.home.HOMEPAGE_SEARCH_ENGINE -> getSearchEngineHomeUrl(incognito)
         org.modafox.browser.browser.home.HOMEPAGE_CUSTOM -> org.modafox.browser.browser.home.normalizeCustomHomepageUrl(
             prefs.getString(org.modafox.browser.browser.home.PREF_HOMEPAGE_CUSTOM_URL, "") ?: ""
-        ) ?: org.modafox.browser.browser.home.CLINT_HOME_URL
-        else -> org.modafox.browser.browser.home.CLINT_HOME_URL
+        ) ?: org.modafox.browser.browser.home.MODAFOX_HOME_URL
+        else -> org.modafox.browser.browser.home.MODAFOX_HOME_URL
     }
 }
 
@@ -334,14 +277,12 @@ internal fun isRelatedToSession(
 
 internal fun MainActivity.addBackgroundPlaybackScript() {
     val enabled = org.modafox.browser.media.MediaPlaybackSettings.isBackgroundPlaybackEnabled(this)
-    ClintGecko.setScript("backgroundPlayback", if (enabled) loadJsAsset("background_playback.js") else null)
+    ModaFoxGecko.setScript("backgroundPlayback", if (enabled) loadJsAsset("background_playback.js") else null)
 }
 
 internal fun MainActivity.syncGlobalScripts() {
     addBackgroundPlaybackScript()
     addVideoTakeoverScript()
     addDesktopScript()
-    addAutoplayScript()
     addDoNotTrackScript()
-    addDataSaverMediaScript()
 }

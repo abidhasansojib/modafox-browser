@@ -1,14 +1,12 @@
 package org.modafox.browser.browser
-import org.modafox.browser.browser.home.ClintHomeScreen
+import org.modafox.browser.browser.home.ModaFoxHomeScreen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Close
@@ -65,24 +63,28 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.runtime.produceState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.viewinterop.AndroidView
 import org.modafox.browser.R
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 internal fun MainScreen(activity: MainActivity, state: MainUiState) {
     val density = LocalDensity.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var tabSwitcherOpen by remember { mutableStateOf(false) }
     val hideStatusBar = state.hideStatusBar
     val hideSystemNavigation = state.hideSystemNavigation
     val rawStatusBarPx = WindowInsets.statusBars.getTop(density)
     val rawNavBarPx = WindowInsets.navigationBars.getBottom(density)
-    val rawImePx = WindowInsets.ime.getBottom(density)
     @OptIn(ExperimentalLayoutApi::class)
     val imeTargetPx = WindowInsets.imeAnimationTarget.getBottom(density)
 
@@ -90,8 +92,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         if (rawStatusBarPx > 0) state.cachedStatusBarInsetPx = rawStatusBarPx
     }
     LaunchedEffect(imeTargetPx, state.searchOverlayOpen) {
-        state.imeInsetPx = if (state.searchOverlayOpen) 0 else imeTargetPx
-        activity.updateMainContentInsets()
+        val nextImeInset = if (state.searchOverlayOpen) 0 else imeTargetPx
+        if (state.imeInsetPx != nextImeInset) {
+            state.imeInsetPx = nextImeInset
+            activity.updateMainContentInsets()
+        }
     }
     LaunchedEffect(rawNavBarPx) {
         if (rawNavBarPx > 0) state.navBarInsetPx = rawNavBarPx
@@ -121,15 +126,12 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         )
 
         if (state.isHomePage && !state.isFullscreen) {
-            ClintHomeScreen(
+            ModaFoxHomeScreen(
                 activity = activity,
                 state = state,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        top = with(density) { state.contentPaddingTopPx.toDp() },
-                        bottom = with(density) { state.contentPaddingBottomPx.toDp() }
-                    )
+                topInset = with(density) { state.contentPaddingTopPx.toDp() },
+                bottomInset = with(density) { state.contentPaddingBottomPx.toDp() },
+                modifier = Modifier.fillMaxSize()
             )
         }
 
@@ -158,7 +160,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         val tabGroupBarAtTop = resolveTabBarAtTop(state.tabGroupBarPosition, state.addressBarPosition)
         val chromeVisible = !state.isFullscreen && !state.isShortcutFrameless
 
-        if (!state.isFullscreen && !state.isShortcutFrameless && (state.addressBarPosition == AddressBarPosition.TOP || state.addressBarPosition == AddressBarPosition.SPLIT)) {
+        if (!state.isFullscreen && !state.isShortcutFrameless && state.addressBarPosition == AddressBarPosition.TOP) {
             TopToolbar(
                 activity = activity,
                 state = state,
@@ -171,24 +173,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             )
         }
 
-        if (!state.isFullscreen && !state.isShortcutFrameless && state.addressBarPosition == AddressBarPosition.SPLIT) {
-            BottomNavBar(
-                activity = activity,
-                state = state,
-                navBarPaddingPx = effectiveNavBarPx,
-                onTabCountClick = openTabSwitcher,
-                showTabStrip = !tabStripAtTop,
-                showTabGroupBar = !tabGroupBarAtTop,
-                onOpenTabGroup = openTabGroup,
-                modifier = Modifier.align(Alignment.BottomStart)
-            )
-        }
-
         if (!state.isFullscreen && !state.isShortcutFrameless && state.addressBarPosition == AddressBarPosition.BOTTOM) {
             BottomToolbar(
                 activity = activity,
                 state = state,
-                bottomPaddingPx = maxOf(rawImePx, effectiveNavBarPx),
+                navBarPaddingPx = effectiveNavBarPx,
                 onTabCountClick = openTabSwitcher,
                 onOpenTabGroup = openTabGroup,
                 showTabStrip = !tabStripAtTop,
@@ -223,18 +212,21 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
 
         FindBar(activity, state, tabSwitcherOpen)
 
+        val translateAtBottom = state.addressBarPosition == AddressBarPosition.BOTTOM
         org.modafox.browser.translation.TranslateBar(
             request = state.translateBarRequest,
             visible = !state.isFullscreen && !state.searchOverlayOpen && !tabSwitcherOpen,
             activeTabId = state.activeTabId,
+            anchorBottom = translateAtBottom,
             onTranslate = { view, from, to -> activity.translatePage(view, from, to) },
             onRestore = { view -> activity.restoreTranslatedPage(view) },
             onOpenSettings = { activity.openTranslationSettings() },
             onDismiss = { state.translateBarRequest = null },
             modifier = Modifier
-                .align(Alignment.TopCenter)
+                .align(if (translateAtBottom) Alignment.BottomCenter else Alignment.TopCenter)
                 .padding(
-                    top = with(density) { state.contentPaddingTopPx.toDp() } + 8.dp,
+                    top = if (translateAtBottom) 0.dp else with(density) { state.contentPaddingTopPx.toDp() } + 8.dp,
+                    bottom = if (translateAtBottom) with(density) { state.contentPaddingBottomPx.toDp() } + 8.dp else 0.dp,
                     start = 12.dp,
                     end = 12.dp
                 )
@@ -242,26 +234,33 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
 
         AnimatedVisibility(
             visible = state.searchOverlayOpen,
-            enter = fadeIn(tween(200)) + expandVertically(
-                animationSpec = tween(300),
-                expandFrom = if (state.searchOverlayIsBottom) Alignment.Bottom else Alignment.Top
-            ),
-            exit = fadeOut(tween(150)) + shrinkVertically(
-                animationSpec = tween(250),
-                shrinkTowards = if (state.searchOverlayIsBottom) Alignment.Bottom else Alignment.Top
-            ),
+            enter = fadeIn(tween(110)),
+            exit = fadeOut(tween(90)),
             modifier = Modifier.align(if (state.searchOverlayIsBottom) Alignment.BottomStart else Alignment.TopStart)
         ) {
-            val currentEngine = searchEngineFor(activity.prefs, state.isIncognito)
-            val customEngine = customSearchEngineName(activity.prefs, state.isIncognito)
-            val engines = buildList {
-                add(SearchEngineOption("duckduckgo", engineDisplayName("duckduckgo", customEngine), "https://duckduckgo.com"))
-                add(SearchEngineOption("brave", engineDisplayName("brave", customEngine), "https://search.brave.com"))
-                add(SearchEngineOption("ecosia", engineDisplayName("ecosia", customEngine), "https://www.ecosia.org"))
-                add(SearchEngineOption("google", engineDisplayName("google", customEngine), "https://www.google.com"))
-                customSearchEngines(activity.prefs).filter { it.hasSearch }.forEach {
-                    add(SearchEngineOption(it.key, it.name, searchHomeUrlFor(activity.prefs, it.key)))
+            val currentEngine = remember(state.isIncognito, state.searchOverlayOpen) {
+                searchEngineFor(activity.prefs, state.isIncognito)
+            }
+            val customEngine = remember(state.isIncognito, state.searchOverlayOpen) {
+                customSearchEngineName(activity.prefs, state.isIncognito)
+            }
+            val braveName = engineDisplayName("brave", customEngine)
+            val duckName = engineDisplayName("duckduckgo", customEngine)
+            val ecosiaName = engineDisplayName("ecosia", customEngine)
+            val googleName = engineDisplayName("google", customEngine)
+            val engines = remember(braveName, duckName, ecosiaName, googleName, state.searchOverlayOpen) {
+                buildList {
+                    add(SearchEngineOption("brave", braveName, "https://search.brave.com"))
+                    add(SearchEngineOption("duckduckgo", duckName, "https://duckduckgo.com"))
+                    add(SearchEngineOption("ecosia", ecosiaName, "https://www.ecosia.org"))
+                    add(SearchEngineOption("google", googleName, "https://www.google.com"))
+                    customSearchEngines(activity.prefs).filter { it.hasSearch }.forEach {
+                        add(SearchEngineOption(it.key, it.name, searchHomeUrlFor(activity.prefs, it.key)))
+                    }
                 }
+            }
+            val canPaste by produceState(false) {
+                value = withContext(Dispatchers.IO) { runCatching { activity.clipboardHasText() }.getOrDefault(false) }
             }
             SearchOverlay(
                 fieldShape = org.modafox.browser.browser.toolbar.searchBarShape(state.toolbarLayout.searchShape),
@@ -292,7 +291,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 engines = engines,
                 currentEngine = currentEngine,
                 onSearchWithEngine = { query, engine -> activity.onSearchSubmitted(query, engine) },
-                canPaste = remember { activity.clipboardHasText() },
+                canPaste = canPaste,
                 onPasteAndGo = { activity.pasteAndGo(state.searchOverlayIsBottom) }
             )
         }
@@ -423,7 +422,6 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         state.openInAppRequest?.let { req ->
             org.modafox.browser.browser.webview.OpenInAppDialog(req, hideStatusBarPref, hideSystemNavigationPref) { state.openInAppRequest = null }
         }
-        org.modafox.browser.parental.ParentalGateHost(state.parentalGate, hideStatusBarPref, hideSystemNavigationPref) { state.parentalGate = null }
         if (state.bookmarkFolderDialogOpen) {
             org.modafox.browser.bookmarks.MoveToFolderDialog(
                 tree = state.bookmarkFolderTree,
@@ -433,22 +431,14 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 title = stringResource(R.string.bookmarks_save_to_title)
             )
         }
-        state.websiteBlockedRequest?.let { req ->
-            org.modafox.browser.blocker.blockedpage.WebsiteBlockedOverlay(
-                request = req,
-                statusBarPaddingPx = effectiveStatusBarPx,
-                navBarPaddingPx = effectiveNavBarPx,
-                onReturnToPrevious = { activity.dismissWebsiteBlockedOverlay() }
-            )
-        }
 
-        if (!state.isFullscreen && effectiveStatusBarPx > 0) {
+        if (!state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && effectiveStatusBarPx > 0) {
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .fillMaxWidth()
                     .height(with(density) { effectiveStatusBarPx.toDp() })
-                    .background(colors.surface)
+                    .background(colors.background)
             )
         }
     }
@@ -465,7 +455,7 @@ private fun TopToolbar(
     showTabGroupBar: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     Column(
         modifier = modifier
@@ -482,7 +472,7 @@ private fun TopToolbar(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .background(if (state.isHomePage) androidx.compose.ui.graphics.Color.Transparent else colors.background)
             .padding(top = with(density) { statusBarPaddingPx.toDp() })
     ) {
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
@@ -506,6 +496,12 @@ private fun TopToolbar(
         )
         if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
         PageLoadProgress(state)
+        if (!state.isHomePage && !state.isPageLoading) {
+            androidx.compose.material3.HorizontalDivider(
+                thickness = 0.5.dp,
+                color = colors.divider.copy(alpha = 0.35f)
+            )
+        }
     }
 }
 
@@ -526,7 +522,7 @@ private fun TopTabBarsAccessory(
     onOpenTabGroup: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     DisposableEffect(Unit) {
         onDispose {
@@ -549,7 +545,7 @@ private fun TopTabBarsAccessory(
                     activity.updateMainContentInsets()
                 }
             }
-            .background(colors.surface)
+            .background(if (state.isHomePage) androidx.compose.ui.graphics.Color.Transparent else colors.background)
             .padding(top = with(density) { statusBarPaddingPx.toDp() })
     ) {
         if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
@@ -567,7 +563,7 @@ private fun BottomTabBarsAccessory(
     onOpenTabGroup: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     DisposableEffect(Unit) {
         onDispose {
@@ -599,8 +595,8 @@ private fun TabStripSlot(activity: MainActivity, state: MainUiState, onOpenTabGr
     val strip = state.tabStrip
     AnimatedVisibility(
         visible = strip != null,
-        enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-        exit = fadeOut(tween(140)) + shrinkVertically(tween(200))
+        enter = fadeIn(tween(140)),
+        exit = fadeOut(tween(110))
     ) {
         val lastStrip = remember { mutableStateOf(strip) }
         if (strip != null) lastStrip.value = strip
@@ -630,8 +626,8 @@ private fun TabGroupBarSlot(activity: MainActivity, state: MainUiState, onOpenTa
     val bar = state.tabGroupBar
     AnimatedVisibility(
         visible = bar != null,
-        enter = fadeIn(tween(180)) + expandVertically(tween(220)),
-        exit = fadeOut(tween(140)) + shrinkVertically(tween(200))
+        enter = fadeIn(tween(140)),
+        exit = fadeOut(tween(110))
     ) {
         val lastBar = remember { mutableStateOf(bar) }
         if (bar != null) lastBar.value = bar
@@ -648,26 +644,26 @@ private fun TabGroupBarSlot(activity: MainActivity, state: MainUiState, onOpenTa
 
 @Composable
 private fun PageLoadProgress(state: MainUiState) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Box(modifier = Modifier.fillMaxWidth().height(4.dp)) {
         if (state.isPageLoading) {
-            val shownProgress by animateFloatAsState(
+            val shownProgress = animateFloatAsState(
                 targetValue = maxOf(state.pageLoadProgress, 20) / 100f,
                 animationSpec = tween(250),
                 label = "pageLoadProgress"
             )
             if (state.toolbarLayout.progressStyle == org.modafox.browser.browser.toolbar.PROGRESS_SQUIGGLE) {
                 org.modafox.browser.browser.toolbar.SquigglyProgress(
-                    progress = shownProgress,
+                    progress = { shownProgress.value },
                     color = colors.primary,
-                    trackColor = colors.surface,
+                    trackColor = colors.background,
                     modifier = Modifier.fillMaxWidth().height(4.dp)
                 )
             } else {
                 LinearProgressIndicator(
-                    progress = { shownProgress },
+                    progress = { shownProgress.value },
                     color = colors.primary,
-                    trackColor = colors.surface,
+                    trackColor = colors.background,
                     modifier = Modifier.fillMaxWidth().height(4.dp)
                 )
             }
@@ -679,90 +675,76 @@ private fun PageLoadProgress(state: MainUiState) {
 private fun BottomToolbar(
     activity: MainActivity,
     state: MainUiState,
-    bottomPaddingPx: Int,
-    onTabCountClick: () -> Unit,
-    onOpenTabGroup: (String) -> Unit,
-    showTabStrip: Boolean,
-    showTabGroupBar: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val colors = LocalClintColors.current
-    val density = LocalDensity.current
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer { translationY = state.bottomBarFraction * state.bottomBarFullHeightPx }
-            .onGloballyPositioned { coordinates ->
-                val h = coordinates.size.height
-                if (h > 0 && state.bottomBarFullHeightPx != h) {
-                    state.bottomBarFullHeightPx = h
-                    activity.updateMainContentInsets()
-                }
-            }
-            .background(colors.surface)
-            .padding(bottom = with(density) { bottomPaddingPx.toDp() })
-    ) {
-        PageLoadProgress(state)
-        if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
-        if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
-        AddressBarRow(
-            activity = activity,
-            isIncognito = state.isIncognito,
-            addressBarText = state.addressBarTextBottom,
-            isSecure = state.addressBarSecureBottom,
-            tabCountText = state.tabCountText,
-            isMediaCaptureEnabled = state.isMediaCaptureEnabled,
-            activeTabId = state.activeTabId,
-            onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
-            onTabCountClick = onTabCountClick,
-            onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
-            showHomeButton = state.showHomeButton,
-            stripUrlScheme = state.stripUrlScheme,
-            onHomeClick = { activity.navGoHome() },
-            onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
-            onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
-            openTabsSwipeDirection = -1,
-            isBottomBar = true
-        )
-        if (state.toolbarLayout.showInBottomPosition) BottomNavButtons(activity, state, 0, onTabCountClick)
-    }
-}
-
-@Composable
-private fun BottomNavBar(
-    activity: MainActivity,
-    state: MainUiState,
     navBarPaddingPx: Int,
     onTabCountClick: () -> Unit,
+    onOpenTabGroup: (String) -> Unit,
     showTabStrip: Boolean,
     showTabGroupBar: Boolean,
-    onOpenTabGroup: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
-    Column(
+    val colors = LocalModaFoxColors.current
+    val density = LocalDensity.current
+    val imePaddingInsets = if (state.searchOverlayOpen) {
+        WindowInsets(0, 0, 0, 0)
+    } else {
+        WindowInsets.ime.exclude(WindowInsets(bottom = navBarPaddingPx))
+    }
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { translationY = state.bottomBarFraction * state.bottomBarFullHeightPx }
-            .onGloballyPositioned { coordinates ->
-                val h = coordinates.size.height
-                if (h > 0 && state.bottomBarFullHeightPx != h) {
-                    state.bottomBarFullHeightPx = h
-                    activity.updateMainContentInsets()
-                }
-            }
-            .background(colors.surface)
+            .windowInsetsPadding(imePaddingInsets)
     ) {
-        if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
-        if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
-        BottomNavButtons(activity, state, navBarPaddingPx, onTabCountClick)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer { translationY = state.bottomBarFraction * state.bottomBarFullHeightPx }
+                .onGloballyPositioned { coordinates ->
+                    val h = coordinates.size.height
+                    if (h > 0 && state.bottomBarFullHeightPx != h) {
+                        state.bottomBarFullHeightPx = h
+                        activity.updateMainContentInsets()
+                    }
+                }
+                .background(if (state.isHomePage) androidx.compose.ui.graphics.Color.Transparent else colors.background)
+                .padding(bottom = with(density) { navBarPaddingPx.toDp() })
+        ) {
+            if (!state.isHomePage && !state.isPageLoading) {
+                androidx.compose.material3.HorizontalDivider(
+                    thickness = 0.5.dp,
+                    color = colors.divider.copy(alpha = 0.35f)
+                )
+            }
+            PageLoadProgress(state)
+            if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
+            if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
+            AddressBarRow(
+                activity = activity,
+                isIncognito = state.isIncognito,
+                addressBarText = state.addressBarTextBottom,
+                isSecure = state.addressBarSecureBottom,
+                tabCountText = state.tabCountText,
+                isMediaCaptureEnabled = state.isMediaCaptureEnabled,
+                activeTabId = state.activeTabId,
+                onAddressBarClick = { activity.openSearchOverlay(isBottom = true) },
+                onTabCountClick = onTabCountClick,
+                onMediaCaptureClick = { activity.mountMediaCaptureDialog() },
+                showHomeButton = state.showHomeButton,
+                stripUrlScheme = state.stripUrlScheme,
+                onHomeClick = { activity.navGoHome() },
+                onSwipeTabChange = { direction -> activity.onSwipeTabChange(direction) },
+                onSiteInfoClick = { if (!activity.openSiteInfo()) activity.openSearchOverlay(isBottom = true) },
+                openTabsSwipeDirection = -1,
+                isBottomBar = true
+            )
+            if (state.toolbarLayout.showInBottomPosition) BottomNavButtons(activity, state, 0, onTabCountClick)
+        }
     }
 }
 
 @Composable
 private fun BottomNavButtons(activity: MainActivity, state: MainUiState, navBarPaddingPx: Int, onTabCountClick: () -> Unit) {
     val density = LocalDensity.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val layout = state.toolbarLayout
     val barHeight = (if (layout.compact) 44.dp else 52.dp) + (if (layout.showLabels) 12.dp else 0.dp)
     Row(
@@ -861,7 +843,7 @@ private fun androidx.compose.foundation.layout.RowScope.NavButton(
     onClick: () -> Unit,
     glyph: @Composable () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     Box(
         modifier = Modifier
@@ -902,7 +884,8 @@ private fun androidx.compose.foundation.layout.RowScope.NavButton(
 @Composable
 internal fun engineDisplayName(engine: String, customName: String): String = when (engine) {
     "brave" -> stringResource(R.string.engine_brave)
+    "duckduckgo" -> stringResource(R.string.engine_duckduckgo)
     "ecosia" -> stringResource(R.string.engine_ecosia)
     "google" -> stringResource(R.string.engine_google)
-    else -> if (isCustomEngineKey(engine)) customName.ifBlank { stringResource(R.string.engine_custom) } else stringResource(R.string.engine_duckduckgo)
+    else -> if (isCustomEngineKey(engine)) customName.ifBlank { stringResource(R.string.engine_custom) } else stringResource(R.string.engine_brave)
 }

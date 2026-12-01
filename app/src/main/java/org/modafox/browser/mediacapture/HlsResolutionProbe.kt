@@ -3,7 +3,7 @@ package org.modafox.browser.mediacapture
 import android.media.MediaDataSource
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.mediacapture.download.HlsAesDecryptor
 import org.modafox.browser.mediacapture.download.ResolvedTrack
 import org.modafox.browser.mediacapture.download.SegmentSpec
@@ -19,7 +19,7 @@ object HlsResolutionProbe {
     private const val READ_CHUNK_BYTES = 16 * 1024
 
     private val probeHttpClient by lazy {
-        ClintDownloadManager.httpClient.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
+        ModaFoxDownloadManager.httpClient.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
     }
 
     private class BytesDataSource(private val data: ByteArray) : MediaDataSource() {

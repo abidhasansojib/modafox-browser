@@ -71,7 +71,7 @@ class MediaPlaybackService : Service() {
                 setSound(null, null)
             }
         )
-        mediaSession = MediaSession(this, "ClintGeckoMedia").apply {
+        mediaSession = MediaSession(this, "ModaFoxMedia").apply {
             setCallback(sessionCallback, handler)
         }
     }
@@ -298,7 +298,7 @@ class MediaPlaybackService : Service() {
         private const val ACTION_NEXT = "org.modafox.browser.media.NEXT"
         private const val ACTION_PREVIOUS = "org.modafox.browser.media.PREVIOUS"
         private const val ACTION_DISMISS = "org.modafox.browser.media.DISMISS"
-        private const val CHANNEL_ID = "clint_media_playback"
+        private const val CHANNEL_ID = "modafox_media_playback"
         private const val NOTIFICATION_ID = 7421
         private const val IDLE_TIMEOUT_MS = 10L * 60L * 1000L
 

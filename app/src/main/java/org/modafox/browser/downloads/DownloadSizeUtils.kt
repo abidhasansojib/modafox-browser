@@ -90,10 +90,6 @@ internal fun resolveStorageInfoText(context: Context, mode: String, customUri: U
     }
 }
 
-internal fun updateStorageInfo(context: Context, tvStorage: TextView, mode: String, customUri: Uri?) {
-    tvStorage.text = resolveStorageInfoText(context, mode, customUri)
-}
-
 internal fun checkStorageAvailable(
     context: Context,
     contentLength: Long,

@@ -4,14 +4,14 @@ import android.net.Uri
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.settings.sitepermissions.SitePermissionActivity
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
 import org.modafox.browser.ui.WebPermissionDialogRequest
 
 internal fun MainActivity.showWebClipboardPermission(
-    webView: ClintWebView,
+    webView: ModaFoxWebView,
     uri: String,
     onResult: (Boolean) -> Unit
 ) {

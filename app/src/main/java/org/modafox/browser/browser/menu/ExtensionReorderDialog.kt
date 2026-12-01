@@ -36,36 +36,36 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.extensions.ClintExtensions
+import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.extensions.ExtensionIconTile
 import org.modafox.browser.extensions.ExtensionInfo
 import org.modafox.browser.extensions.ExtensionMenuOrder
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 internal fun ExtensionReorderDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
     val items = remember {
-        mutableStateListOf<ExtensionInfo>().apply { addAll(ExtensionMenuOrder.customSorted(ClintExtensions.extensions.toList())) }
+        mutableStateListOf<ExtensionInfo>().apply { addAll(ExtensionMenuOrder.customSorted(ModaFoxExtensions.extensions.toList())) }
     }
     val rowHeight = 56.dp
     val rowPx = with(LocalDensity.current) { rowHeight.toPx() }
     var draggingId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.ext_menu_reorder_title),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.action_save),
                 onPositive = {

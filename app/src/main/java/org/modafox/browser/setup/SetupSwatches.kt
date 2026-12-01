@@ -113,31 +113,8 @@ private fun BoxScope.Pill(color: Color, atTop: Boolean, translationFraction: Flo
     )
 }
 
-@Composable
-private fun BoxScope.NavDotsRow(onSurface: Color, translationFraction: Float = 0f) {
-    Row(
-        Modifier
-            .align(Alignment.BottomCenter)
-            .fillMaxWidth()
-            .height(BarHeight)
-            .translateYByBarHeight(translationFraction),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        repeat(4) { i ->
-            Box(
-                Modifier
-                    .padding(end = if (i < 3) 3.dp else 0.dp)
-                    .size(5.dp)
-                    .alpha(0.25f)
-                    .background(onSurface, RectangleShape)
-            )
-        }
-    }
-}
-
 fun topBarColorFor(position: String, surface: Color, bg: Color) = if (position != "bottom") surface else bg
-fun bottomBarColorFor(position: String, surface: Color, bg: Color) = if (position != "top") surface else bg
+fun bottomBarColorFor(position: String, surface: Color, bg: Color) = if (position == "bottom") surface else bg
 
 @Composable
 fun AddressBarPreview(position: String, bg: Color, surface: Color, onSurface: Color) {
@@ -147,119 +124,26 @@ fun AddressBarPreview(position: String, bg: Color, surface: Color, onSurface: Co
             .clip(RoundedCornerShape(8.dp))
             .background(bg)
     ) {
-        when (position) {
-            "top" -> {
-                Box(Modifier.fillMaxWidth().height(BarHeight).align(Alignment.TopCenter).background(surface))
-                Pill(onSurface, atTop = true)
-                ContentLinesStack(onSurface, topPad = 20.dp, bottomPad = 8.dp)
-            }
-            "bottom" -> {
-                ContentLinesStack(onSurface, topPad = 8.dp, bottomPad = 20.dp)
-                Box(Modifier.fillMaxWidth().height(BarHeight).align(Alignment.BottomCenter).background(surface))
-                Pill(onSurface, atTop = false)
-            }
-            else -> {
-                Box(Modifier.fillMaxWidth().height(BarHeight).align(Alignment.TopCenter).background(surface))
-                Pill(onSurface, atTop = true)
-                ContentLinesStack(onSurface, topPad = 20.dp, bottomPad = 20.dp)
-                Box(Modifier.fillMaxWidth().height(BarHeight).align(Alignment.BottomCenter).background(surface))
-                NavDotsRow(onSurface)
-            }
-        }
-    }
-}
-
-@Composable
-fun MenuStylePreview(
-    variant: String,
-    addressBarPosition: String,
-    bg: Color,
-    surface: Color,
-    onSurface: Color,
-    panelBg: Color
-) {
-    val topColor = topBarColorFor(addressBarPosition, surface, bg)
-    val bottomColor = bottomBarColorFor(addressBarPosition, surface, bg)
-    val bottomVisible = addressBarPosition != "top"
-    val navDotsVisible = addressBarPosition == "split"
-    val pillAtTop = addressBarPosition != "bottom"
-    val cardAtTop = addressBarPosition != "bottom"
-
-    Box(
-        Modifier
-            .size(PreviewWidth, PreviewHeight)
-            .clip(RoundedCornerShape(8.dp))
-            .background(bg)
-    ) {
-        Box(Modifier.fillMaxWidth().height(BarHeight).align(Alignment.TopCenter).background(topColor))
-        Pill(onSurface, atTop = pillAtTop)
-
-        if (variant == "popup") {
-            ContentLinesStack(onSurface, topPad = 24.dp, bottomPad = 8.dp)
-            Box(
-                Modifier
-                    .align(if (cardAtTop) Alignment.TopEnd else Alignment.BottomEnd)
-                    .padding(
-                        end = 2.dp,
-                        top = if (cardAtTop) 14.dp else 0.dp,
-                        bottom = if (cardAtTop) 0.dp else 14.dp
-                    )
-                    .size(28.dp, 30.dp)
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(panelBg)
-            ) {
-                Box(Modifier.align(Alignment.TopCenter).padding(top = 5.dp).width(18.dp).height(2.dp).alpha(0.20f).background(onSurface))
-                Box(Modifier.align(Alignment.Center).width(14.dp).height(2.dp).alpha(0.20f).background(onSurface))
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp).width(18.dp).height(2.dp).alpha(0.20f).background(onSurface))
-            }
+        if (position == "bottom") {
+            ContentLinesStack(onSurface, topPad = 8.dp, bottomPad = 20.dp)
+            Box(Modifier.fillMaxWidth().height(BarHeight).align(Alignment.BottomCenter).background(surface))
+            Pill(onSurface, atTop = false)
         } else {
-            ContentLinesStack(onSurface, topPad = 24.dp, bottomPad = 34.dp)
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(30.dp)
-                    .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
-                    .background(panelBg)
-            ) {
-                Box(Modifier.align(Alignment.TopCenter).padding(top = 4.dp).width(10.dp).height(2.dp).alpha(0.30f).background(onSurface))
-                Row(
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 4.dp).padding(bottom = 5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(Modifier.weight(1f).height(8.dp).alpha(0.12f).background(onSurface))
-                    Box(Modifier.weight(1f).height(8.dp).alpha(0.12f).background(onSurface))
-                }
-            }
+            Box(Modifier.fillMaxWidth().height(BarHeight).align(Alignment.TopCenter).background(surface))
+            Pill(onSurface, atTop = true)
+            ContentLinesStack(onSurface, topPad = 20.dp, bottomPad = 8.dp)
         }
-
-        if (bottomVisible) {
-            Box(Modifier.fillMaxWidth().height(BarHeight).align(Alignment.BottomCenter).background(bottomColor))
-        }
-        if (navDotsVisible) NavDotsRow(onSurface)
     }
 }
 
-fun sanitizeScrollHideMode(mode: String, position: String): String = when (position) {
-    "top" -> if (mode == "navigation_bar" || mode == "both") "off" else mode
-    "bottom" -> if (mode == "search_bar" || mode == "both") "off" else mode
-    else -> mode
-}
-
-fun navBarSlotTitleRes(position: String) =
-    if (position == "bottom") org.modafox.browser.R.string.nested_scroll_search_bar
-    else org.modafox.browser.R.string.nested_scroll_nav_bar
-
-fun navBarSlotDescRes(position: String) =
-    if (position == "bottom") org.modafox.browser.R.string.nested_scroll_search_bar_desc
-    else org.modafox.browser.R.string.nested_scroll_nav_bar_desc
+fun sanitizeScrollHideMode(mode: String, position: String): String =
+    if (mode == "off" || mode == "search_bar") mode else "off"
 
 fun scrollCardVisible(kind: String, position: String): Boolean = when (kind) {
     "off" -> true
     "search_bar" -> position != "bottom"
-    "navigation_bar" -> position != "top"
-    "both" -> position == "split"
-    else -> true
+    "navigation_bar" -> position == "bottom"
+    else -> false
 }
 
 @Composable
@@ -274,17 +158,15 @@ fun ScrollHidePreview(
     val topColor = topBarColorFor(addressBarPosition, surface, bg)
     val bottomColor = bottomBarColorFor(addressBarPosition, surface, bg)
     val pillAtTop = addressBarPosition != "bottom"
-    val navDotsVisible = addressBarPosition == "split"
 
     val transition = rememberInfiniteTransition(label = "scrollHide")
     val f = if (animate) {
         transition.animateFloat(initialValue = 0f, targetValue = 1f, animationSpec = loopSpec(), label = "f").value
     } else 0f
 
-    val topFraction = if (kind == "search_bar" || kind == "both") -f else 0f
-    val bottomFraction = if (kind == "navigation_bar" || kind == "both") f else 0f
+    val topFraction = if (kind == "search_bar") -f else 0f
+    val bottomFraction = if (kind == "navigation_bar") f else 0f
     val pillFraction = if (pillAtTop) topFraction else bottomFraction
-    val dotsFraction = if (kind == "navigation_bar" || kind == "both") bottomFraction else 0f
 
     Box(
         Modifier
@@ -310,6 +192,5 @@ fun ScrollHidePreview(
                 .translateYByBarHeight(bottomFraction)
                 .background(bottomColor)
         )
-        if (navDotsVisible) NavDotsRow(onSurface, translationFraction = dotsFraction)
     }
 }

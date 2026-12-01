@@ -59,7 +59,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import org.modafox.browser.util.formatRelativeTimestamp
 import kotlinx.coroutines.CoroutineScope
@@ -651,7 +651,7 @@ internal fun LibraryTileView(
     fraction: () -> Float,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val startOrigin = if (rtl) TransformOrigin(1f, 0f) else TransformOrigin(0f, 0f)
     val endOrigin = if (rtl) TransformOrigin(0f, 0f) else TransformOrigin(1f, 0f)
@@ -880,7 +880,7 @@ private fun TileText(
     style: TileStyle,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val typography = MaterialTheme.typography
     val titleColor = when {
         style.isGrid -> Color.White
@@ -916,7 +916,7 @@ private fun TileMeta(
     style: TileStyle,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(modifier = modifier, horizontalAlignment = Alignment.End) {
         Text(
             text = texts.meta,
@@ -937,7 +937,7 @@ private fun TileMeta(
 
 @Composable
 private fun TileChip(text: String, style: TileStyle) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall.tileSized(style.chipSize),

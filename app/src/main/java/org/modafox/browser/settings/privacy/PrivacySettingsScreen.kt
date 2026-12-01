@@ -1,38 +1,43 @@
 package org.modafox.browser.settings.privacy
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.ContentPasteOff
 import androidx.compose.material.icons.filled.Cookie
 import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.HideImage
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LinkOff
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.PhonelinkLock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Videocam
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.ManageAccounts
-import androidx.compose.material.icons.filled.Password
-import androidx.compose.material.icons.filled.VisibilityOff
-
-import org.modafox.browser.ui.ClintSwitch
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.modafox.browser.R
 import org.modafox.browser.browser.webview.SecureDns
+import org.modafox.browser.privacy.PrivacyPrefs
+import org.modafox.browser.settings.common.CollapsibleSettingsSection
 import org.modafox.browser.settings.common.RowDivider
 import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.settings.common.SettingsStatusBanner
+import org.modafox.browser.ui.IncognitoIcon
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun PrivacySettingsScreen(
@@ -62,74 +67,82 @@ fun PrivacySettingsScreen(
     onHistoryClick: () -> Unit,
     onDeleteBrowsingDataClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val historyLabel = stringResource(R.string.clear_on_exit_history)
     val cookiesLabel = stringResource(R.string.clear_on_exit_cookies)
     val cacheLabel = stringResource(R.string.clear_on_exit_cache)
     val tabsLabel = stringResource(R.string.clear_on_exit_tabs)
     val nothingLabel = stringResource(R.string.clear_on_exit_none)
 
-    SettingsScreenScaffold {
+    val etpSummary = stringResource(etpLevelLabel(state.etpLevel))
+    val httpsLabel = stringResource(R.string.https_only)
+    val secureDnsLabel = stringResource(R.string.secure_dns_title)
+    val appLockLabel = stringResource(R.string.app_lock_title)
+    val statusPills = buildList {
+        add(etpSummary)
+        if (state.httpsOnly) add(httpsLabel)
+        if (state.secureDnsMode != SecureDns.MODE_OFF) add(secureDnsLabel)
+        if (state.appLock) add(appLockLabel)
+    }
+    val statusTitle = stringResource(
+        if (state.etpLevel == PrivacyPrefs.ETP_LEVEL_STRICT || state.httpsOnly) R.string.privacy_status_active
+        else R.string.privacy_status_standard
+    )
 
-        SettingsSectionLabel(stringResource(R.string.privacy_section_privacy))
+    val advancedSearchTitles = setOf(
+        stringResource(R.string.fingerprinting_protection_title),
+        stringResource(R.string.webrtc_protection_title),
+        stringResource(R.string.strict_certificates_title),
+        stringResource(R.string.website_isolation_title),
+        stringResource(R.string.custom_user_agent)
+    )
+
+    SettingsScreenScaffold {
+        SettingsStatusBanner(
+            icon = Icons.Filled.Shield,
+            title = statusTitle,
+            pills = statusPills,
+            colors = colors
+        )
+
+        SettingsSectionLabel(stringResource(R.string.privacy_section_tracking))
         SettingsSection(colors.cardBackground) {
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Language,
-                title = stringResource(R.string.custom_user_agent),
-                summary = stringResource(R.string.custom_user_agent_summary),
+                icon = Icons.Filled.Shield,
+                title = stringResource(R.string.etp_title),
+                summary = etpSummary,
                 colors = colors,
-                onClick = onCustomUserAgentClick,
-                trailing = {
-                    ClintSwitch(checked = state.customUserAgent)
-                }
+                onClick = { state.etpDialogOpen = true }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Lock,
+                icon = Icons.Filled.Cookie,
+                title = stringResource(R.string.cookie_policy_title),
+                summary = stringResource(cookiePolicyLabel(state.cookiePolicy)),
+                colors = colors,
+                onClick = { state.cookiePolicyDialogOpen = true }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.LinkOff,
+                title = stringResource(R.string.strip_tracking_params_title),
+                summary = stringResource(R.string.strip_tracking_params_summary),
+                colors = colors,
+                onClick = onStripTrackingParamsClick,
+                trailing = { ModaFoxSwitch(checked = state.stripTrackingParams) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.Lock,
                 title = stringResource(R.string.https_only),
                 summary = stringResource(R.string.https_only_summary),
                 colors = colors,
                 onClick = onHttpsOnlyClick,
-                trailing = {
-                    ClintSwitch(checked = state.httpsOnly)
-                }
+                trailing = { ModaFoxSwitch(checked = state.httpsOnly) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.VerifiedUser,
-                title = stringResource(R.string.strict_certificates_title),
-                summary = stringResource(R.string.strict_certificates_summary),
-                colors = colors,
-                onClick = onStrictCertificatesClick,
-                trailing = {
-                    ClintSwitch(checked = state.strictCertificates)
-                }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Security,
-                title = stringResource(R.string.website_isolation_title),
-                summary = stringResource(R.string.website_isolation_summary),
-                colors = colors,
-                onClick = onWebsiteIsolationClick,
-                trailing = {
-                    ClintSwitch(checked = state.websiteIsolation)
-                }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.VisibilityOff,
-                title = stringResource(R.string.do_not_track_title),
-                summary = stringResource(R.string.do_not_track_summary),
-                colors = colors,
-                onClick = onDoNotTrackClick,
-                trailing = {
-                    ClintSwitch(checked = state.doNotTrack)
-                }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Dns,
+                icon = Icons.Filled.Dns,
                 title = stringResource(R.string.secure_dns_title),
                 summary = stringResource(
                     when (state.secureDnsMode) {
@@ -144,7 +157,7 @@ fun PrivacySettingsScreen(
             if (state.secureDnsMode != SecureDns.MODE_OFF) {
                 RowDivider(colors.divider)
                 SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.Dns,
+                    icon = Icons.Filled.Dns,
                     title = stringResource(R.string.secure_dns_provider_title),
                     summary = when (state.secureDnsProvider) {
                         SecureDns.PROVIDER_GOOGLE -> stringResource(R.string.secure_dns_provider_google)
@@ -156,87 +169,40 @@ fun PrivacySettingsScreen(
                     onClick = { state.secureDnsProviderDialogOpen = true }
                 )
             }
-        }
-
-        SettingsSectionLabel(stringResource(R.string.privacy_section_tracking))
-        SettingsSection(colors.cardBackground) {
+            RowDivider(colors.divider)
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Shield,
-                title = stringResource(R.string.etp_title),
-                summary = stringResource(etpLevelLabel(state.etpLevel)),
+                icon = IncognitoIcon,
+                title = stringResource(R.string.do_not_track_title),
+                summary = stringResource(R.string.do_not_track_summary),
                 colors = colors,
-                onClick = { state.etpDialogOpen = true }
+                onClick = onDoNotTrackClick,
+                trailing = { ModaFoxSwitch(checked = state.doNotTrack) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Cookie,
-                title = stringResource(R.string.cookie_policy_title),
-                summary = stringResource(cookiePolicyLabel(state.cookiePolicy)),
-                colors = colors,
-                onClick = { state.cookiePolicyDialogOpen = true }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.LinkOff,
-                title = stringResource(R.string.strip_tracking_params_title),
-                summary = stringResource(R.string.strip_tracking_params_summary),
-                colors = colors,
-                onClick = onStripTrackingParamsClick,
-                trailing = {
-                    ClintSwitch(checked = state.stripTrackingParams)
-                }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Fingerprint,
-                title = stringResource(R.string.fingerprinting_protection_title),
-                summary = stringResource(R.string.fingerprinting_protection_summary),
-                colors = colors,
-                onClick = onFingerprintingProtectionClick,
-                trailing = {
-                    ClintSwitch(checked = state.fingerprintingProtection)
-                }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.GppGood,
+                icon = Icons.Filled.GppGood,
                 title = stringResource(R.string.global_privacy_control_title),
                 summary = stringResource(R.string.global_privacy_control_summary),
                 colors = colors,
                 onClick = onGlobalPrivacyControlClick,
-                trailing = {
-                    ClintSwitch(checked = state.globalPrivacyControl)
-                }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Videocam,
-                title = stringResource(R.string.webrtc_protection_title),
-                summary = stringResource(R.string.webrtc_protection_summary),
-                colors = colors,
-                onClick = onWebRtcProtectionClick,
-                trailing = {
-                    ClintSwitch(checked = state.webRtcProtection)
-                }
+                trailing = { ModaFoxSwitch(checked = state.globalPrivacyControl) }
             )
         }
 
         SettingsSectionLabel(stringResource(R.string.privacy_section_device))
         SettingsSection(colors.cardBackground) {
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.PhonelinkLock,
+                icon = Icons.Filled.PhonelinkLock,
                 title = stringResource(R.string.app_lock_title),
                 summary = stringResource(R.string.app_lock_summary),
                 colors = colors,
                 onClick = onAppLockClick,
-                trailing = {
-                    ClintSwitch(checked = state.appLock)
-                }
+                trailing = { ModaFoxSwitch(checked = state.appLock) }
             )
             if (state.appLock) {
                 RowDivider(colors.divider)
                 SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.Timer,
+                    icon = Icons.Filled.Timer,
                     title = stringResource(R.string.app_lock_timeout_title),
                     summary = stringResource(appLockTimeoutLabel(state.appLockTimeout)),
                     colors = colors,
@@ -245,29 +211,25 @@ fun PrivacySettingsScreen(
             }
             RowDivider(colors.divider)
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.HideImage,
+                icon = Icons.Filled.HideImage,
                 title = stringResource(R.string.screenshot_blocking_title),
                 summary = stringResource(R.string.screenshot_blocking_summary),
                 colors = colors,
                 onClick = onScreenshotBlockingClick,
-                trailing = {
-                    ClintSwitch(checked = state.screenshotBlocking)
-                }
+                trailing = { ModaFoxSwitch(checked = state.screenshotBlocking) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Keyboard,
+                icon = Icons.Filled.Keyboard,
                 title = stringResource(R.string.incognito_keyboard_title),
                 summary = stringResource(R.string.incognito_keyboard_summary),
                 colors = colors,
                 onClick = onIncognitoKeyboardClick,
-                trailing = {
-                    ClintSwitch(checked = state.incognitoKeyboard)
-                }
+                trailing = { ModaFoxSwitch(checked = state.incognitoKeyboard) }
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.ContentPasteOff,
+                icon = Icons.Filled.ContentPasteOff,
                 title = stringResource(R.string.clipboard_clear_title),
                 summary = stringResource(clipboardClearLabel(state.clipboardClearSeconds)),
                 colors = colors,
@@ -275,19 +237,17 @@ fun PrivacySettingsScreen(
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.DeleteSweep,
+                icon = Icons.Filled.DeleteSweep,
                 title = stringResource(R.string.clear_on_exit_title),
                 summary = stringResource(R.string.clear_on_exit_summary),
                 colors = colors,
                 onClick = onClearOnExitClick,
-                trailing = {
-                    ClintSwitch(checked = state.clearOnExit)
-                }
+                trailing = { ModaFoxSwitch(checked = state.clearOnExit) }
             )
             if (state.clearOnExit) {
                 RowDivider(colors.divider)
                 SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.Checklist,
+                    icon = Icons.Filled.Checklist,
                     title = stringResource(R.string.clear_on_exit_items_title),
                     summary = listOfNotNull(
                         historyLabel.takeIf { state.clearHistory },
@@ -305,26 +265,99 @@ fun PrivacySettingsScreen(
             SettingsSectionLabel(stringResource(R.string.privacy_section_autofill))
             SettingsSection(colors.cardBackground) {
                 SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.Password,
+                    icon = Icons.Filled.Password,
                     title = stringResource(R.string.autofill_title),
                     summary = stringResource(R.string.autofill_summary),
                     colors = colors,
                     onClick = onAutofillClick,
-                    trailing = {
-                        ClintSwitch(checked = state.autofillEnabled)
-                    }
+                    trailing = { ModaFoxSwitch(checked = state.autofillEnabled) }
                 )
                 RowDivider(colors.divider)
                 SettingsRow(
-                    icon = androidx.compose.material.icons.Icons.Filled.ManageAccounts,
+                    icon = Icons.Filled.ManageAccounts,
                     title = stringResource(R.string.autofill_service_title),
                     summary = stringResource(
                         if (state.autofillServiceActive) R.string.autofill_service_summary_active else R.string.autofill_service_summary_none
                     ),
                     colors = colors,
+                    showChevron = true,
                     onClick = onAutofillServiceClick
                 )
             }
+        }
+
+        SettingsSectionLabel(stringResource(R.string.privacy_section_history))
+        SettingsSection(colors.cardBackground) {
+            SettingsRow(
+                icon = Icons.Filled.History,
+                title = stringResource(R.string.history_title),
+                summary = stringResource(R.string.history_summary),
+                colors = colors,
+                showChevron = true,
+                onClick = onHistoryClick
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.DeleteSweep,
+                title = stringResource(R.string.delete_data_title),
+                summary = stringResource(R.string.delete_data_settings_summary),
+                colors = colors,
+                showChevron = true,
+                onClick = onDeleteBrowsingDataClick
+            )
+        }
+
+        CollapsibleSettingsSection(
+            icon = Icons.Filled.Tune,
+            title = stringResource(R.string.privacy_advanced_title),
+            summary = stringResource(R.string.privacy_advanced_summary),
+            colors = colors,
+            searchTitles = advancedSearchTitles
+        ) {
+            SettingsRow(
+                icon = Icons.Filled.Fingerprint,
+                title = stringResource(R.string.fingerprinting_protection_title),
+                summary = stringResource(R.string.fingerprinting_protection_summary),
+                colors = colors,
+                onClick = onFingerprintingProtectionClick,
+                trailing = { ModaFoxSwitch(checked = state.fingerprintingProtection) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.Videocam,
+                title = stringResource(R.string.webrtc_protection_title),
+                summary = stringResource(R.string.webrtc_protection_summary),
+                colors = colors,
+                onClick = onWebRtcProtectionClick,
+                trailing = { ModaFoxSwitch(checked = state.webRtcProtection) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.VerifiedUser,
+                title = stringResource(R.string.strict_certificates_title),
+                summary = stringResource(R.string.strict_certificates_summary),
+                colors = colors,
+                onClick = onStrictCertificatesClick,
+                trailing = { ModaFoxSwitch(checked = state.strictCertificates) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.Security,
+                title = stringResource(R.string.website_isolation_title),
+                summary = stringResource(R.string.website_isolation_summary),
+                colors = colors,
+                onClick = onWebsiteIsolationClick,
+                trailing = { ModaFoxSwitch(checked = state.websiteIsolation) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.Language,
+                title = stringResource(R.string.custom_user_agent),
+                summary = stringResource(R.string.custom_user_agent_summary),
+                colors = colors,
+                onClick = onCustomUserAgentClick,
+                trailing = { ModaFoxSwitch(checked = state.customUserAgent) }
+            )
         }
 
         if (state.etpDialogOpen) {
@@ -391,25 +424,6 @@ fun PrivacySettingsScreen(
                 hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                 onConfirm = onSecureDnsProviderConfirmed,
                 onDismiss = { state.secureDnsProviderDialogOpen = false }
-            )
-        }
-
-        SettingsSectionLabel(stringResource(R.string.privacy_section_history))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.History,
-                title = stringResource(R.string.history_title),
-                summary = stringResource(R.string.history_summary),
-                colors = colors,
-                onClick = onHistoryClick
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.DeleteSweep,
-                title = stringResource(R.string.delete_data_title),
-                summary = stringResource(R.string.delete_data_settings_summary),
-                colors = colors,
-                onClick = onDeleteBrowsingDataClick
             )
         }
     }

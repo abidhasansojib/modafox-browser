@@ -3,11 +3,11 @@ package org.modafox.browser.browser.delegates
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.dialogs.PopupAlertRequest
-import org.modafox.browser.browser.webview.ClintPopupWindow
+import org.modafox.browser.browser.webview.ModaFoxPopupWindow
 import org.modafox.browser.browser.webview.isSameOriginUrl
-import org.modafox.browser.ui.showClintDestinationSnackbar
+import org.modafox.browser.ui.showModaFoxDestinationSnackbar
 
-internal fun MainActivity.showPopupAlertDialog(popup: ClintPopupWindow, isIncognito: Boolean, sourceTabId: String? = null) {
+internal fun MainActivity.showPopupAlertDialog(popup: ModaFoxPopupWindow, isIncognito: Boolean, sourceTabId: String? = null) {
     if (uiState.isFullscreen) {
         popup.decline()
         return
@@ -39,7 +39,7 @@ internal fun MainActivity.showPopupAlertDialog(popup: ClintPopupWindow, isIncogn
     uiState.popupAlertRequest?.let { previous -> previous.onDeny() }
     if (prefs.getString("popup_alert_style", "dialog") == "snackbar") {
         uiState.popupAlertRequest = null
-        showClintDestinationSnackbar(
+        showModaFoxDestinationSnackbar(
             message = getString(R.string.popup_alert_snackbar_message, sourceHost),
             destination = newUrl,
             actionLabel = getString(R.string.popup_alert_snackbar_action),

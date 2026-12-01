@@ -20,10 +20,10 @@ internal object DownloadWifiLock {
         val wifi = context.applicationContext.getSystemService(WifiManager::class.java) ?: return
         val lock = runCatching {
             @Suppress("DEPRECATION")
-            wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "Clint:downloads").apply { setReferenceCounted(false) }
+            wifi.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ModaFox:downloads").apply { setReferenceCounted(false) }
         }.getOrNull() ?: return
-        ClintDownloadManager.applicationScope.launch {
-            ClintDownloadManager.downloadsFlow
+        ModaFoxDownloadManager.applicationScope.launch {
+            ModaFoxDownloadManager.downloadsFlow
                 .map { list -> list.any { it.status in TRANSFERRING } }
                 .distinctUntilChanged()
                 .collect { transferring ->

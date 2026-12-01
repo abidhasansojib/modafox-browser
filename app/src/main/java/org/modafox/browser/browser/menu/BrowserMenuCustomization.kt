@@ -12,8 +12,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.DataSaverOff
-import androidx.compose.material.icons.filled.DataSaverOn
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
@@ -26,7 +24,6 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.modafox.browser.R
 
@@ -41,15 +38,12 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     DOWNLOADS("downloads", MenuSection.GRID),
     MEDIA_CAPTURE("media_capture", MenuSection.TOGGLES),
     EXTENSIONS("extensions", MenuSection.LIST),
-    WEBSITE_BLOCKER("website_blocker", MenuSection.TOGGLES),
     BOOKMARKS("bookmarks", MenuSection.GRID),
     HISTORY("history", MenuSection.GRID),
     READER_MODE("reader_mode", MenuSection.LIST),
     FIND_IN_PAGE("find_in_page", MenuSection.LIST),
     TRANSLATE("translate", MenuSection.TOGGLES),
     DESKTOP_MODE("desktop_mode", MenuSection.TOGGLES),
-    DATA_SAVER("data_saver", MenuSection.TOGGLES),
-    DISABLE_DATA_SAVER_FOR_SITE("disable_data_saver_for_site", MenuSection.LIST),
     MUTE_TAB("mute_tab", MenuSection.LIST),
     COOKIES_CONTROL("cookies_control", MenuSection.LIST);
 
@@ -135,7 +129,7 @@ data class BrowserMenuLayout(
 
 fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.NEW_TAB -> Icons.Filled.Add
-    CustomizableMenuItem.NEW_INCOGNITO_TAB -> Icons.Filled.VisibilityOff
+    CustomizableMenuItem.NEW_INCOGNITO_TAB -> org.modafox.browser.ui.IncognitoIcon
     CustomizableMenuItem.NEW_PROFILE_TAB -> Icons.Filled.AccountCircle
     CustomizableMenuItem.SHARE -> Icons.Filled.Share
     CustomizableMenuItem.OPEN_IN_APP -> Icons.AutoMirrored.Filled.OpenInNew
@@ -144,15 +138,12 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.DOWNLOADS -> Icons.Filled.Download
     CustomizableMenuItem.MEDIA_CAPTURE -> Icons.Filled.VideoLibrary
     CustomizableMenuItem.EXTENSIONS -> Icons.Filled.Extension
-    CustomizableMenuItem.WEBSITE_BLOCKER -> Icons.Filled.Shield
     CustomizableMenuItem.BOOKMARKS -> Icons.Filled.BookmarkBorder
     CustomizableMenuItem.HISTORY -> Icons.Filled.History
     CustomizableMenuItem.READER_MODE -> Icons.AutoMirrored.Filled.ChromeReaderMode
     CustomizableMenuItem.FIND_IN_PAGE -> Icons.Filled.FindInPage
     CustomizableMenuItem.TRANSLATE -> Icons.Filled.Translate
     CustomizableMenuItem.DESKTOP_MODE -> Icons.Filled.DesktopWindows
-    CustomizableMenuItem.DATA_SAVER -> Icons.Filled.DataSaverOn
-    CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> Icons.Filled.DataSaverOff
     CustomizableMenuItem.MUTE_TAB -> Icons.AutoMirrored.Filled.VolumeOff
     CustomizableMenuItem.COOKIES_CONTROL -> CookieIcon
 }
@@ -168,15 +159,12 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.DOWNLOADS -> R.string.menu_downloads
     CustomizableMenuItem.MEDIA_CAPTURE -> R.string.menu_media_capture
     CustomizableMenuItem.EXTENSIONS -> R.string.ext_title
-    CustomizableMenuItem.WEBSITE_BLOCKER -> R.string.menu_website_blocker
     CustomizableMenuItem.BOOKMARKS -> R.string.menu_bookmarks
     CustomizableMenuItem.HISTORY -> R.string.menu_history
     CustomizableMenuItem.READER_MODE -> R.string.reader_mode
     CustomizableMenuItem.FIND_IN_PAGE -> R.string.menu_find_in_page
     CustomizableMenuItem.TRANSLATE -> R.string.translation_menu_translate
     CustomizableMenuItem.DESKTOP_MODE -> R.string.desktop_mode
-    CustomizableMenuItem.DATA_SAVER -> R.string.menu_data_saver
-    CustomizableMenuItem.DISABLE_DATA_SAVER_FOR_SITE -> R.string.menu_disable_data_saver_for_site
     CustomizableMenuItem.MUTE_TAB -> R.string.menu_mute_tab
     CustomizableMenuItem.COOKIES_CONTROL -> R.string.menu_cookies_control
 }

@@ -68,7 +68,7 @@ import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.shortcuts.ShortcutIconStore
 import org.modafox.browser.shortcuts.WebAppShortcut
 import org.modafox.browser.ui.AdaptiveWidthContainer
-import org.modafox.browser.ui.listscreen.ClintSearchField
+import org.modafox.browser.ui.listscreen.ModaFoxSearchField
 import org.modafox.browser.ui.listscreen.ListFastScroller
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.ListSortKey
@@ -76,7 +76,7 @@ import org.modafox.browser.ui.listscreen.ListSortOrder
 import org.modafox.browser.ui.listscreen.SelectionOptionsMenu
 import org.modafox.browser.ui.listscreen.SortMenu
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatRelativeTimestamp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -91,7 +91,7 @@ fun ShortcutManagerScreen(
     onDelete: (WebAppShortcut) -> Unit,
     onDeleteSelectedClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val displayed = remember(state.shortcuts, state.searchQuery, state.sortKey, state.sortOrder) {
         filterAndSortShortcuts(state.shortcuts, state.searchQuery, state.sortKey, state.sortOrder)
     }
@@ -189,7 +189,7 @@ private fun ShortcutManagerToolbar(
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
         Row(
@@ -204,7 +204,7 @@ private fun ShortcutManagerToolbar(
                 )
             }
             if (state.isSearchMode) {
-                ClintSearchField(
+                ModaFoxSearchField(
                     query = state.searchQuery,
                     onQueryChange = { state.searchQuery = it },
                     hint = stringResource(R.string.shortcut_manager_search_hint),
@@ -276,7 +276,7 @@ private fun ShortcutCard(
     onCreateShortcut: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var menuOpen by remember { mutableStateOf(false) }
     val icon by produceState<Bitmap?>(initialValue = null, shortcut.iconPath, iconRevision) {
         value = withContext(Dispatchers.IO) { ShortcutIconStore.load(shortcut.iconPath) }

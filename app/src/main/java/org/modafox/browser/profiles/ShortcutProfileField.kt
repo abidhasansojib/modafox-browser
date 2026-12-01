@@ -23,7 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 fun shortcutProfileFieldVisible(context: Context, profileId: String): Boolean =
     WebProfiles.isSupported() && (profileId != WebProfiles.DEFAULT_ID || ProfileRepository.all(context).isNotEmpty())
@@ -36,7 +36,7 @@ fun ShortcutProfileField(
     onPick: (String) -> Unit
 ) {
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var showPicker by remember { mutableStateOf(false) }
     val profiles = remember(showPicker) { ProfileRepository.all(context) }
     val current = profiles.firstOrNull { it.id == profileId }

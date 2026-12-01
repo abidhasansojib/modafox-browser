@@ -38,9 +38,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 data class CookiesControlRequest(
     val host: String,
@@ -52,10 +52,10 @@ data class CookiesControlRequest(
 
 @Composable
 internal fun CookiesControlDialog(request: CookiesControlRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val hasCookies = request.cookieCount > 0
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.cookies_control_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -108,7 +108,7 @@ internal fun CookiesControlDialog(request: CookiesControlRequest, hideStatusBar:
 
 @Composable
 private fun CookiesControlActionRow(icon: ImageVector, title: String, summary: String, enabled: Boolean, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -139,10 +139,10 @@ data class CookiesControlImportRequest(
 
 @Composable
 internal fun CookiesControlExportDialog(request: CookiesControlExportRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.cookies_control_export_cookies),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -173,7 +173,7 @@ internal fun CookiesControlExportDialog(request: CookiesControlExportRequest, hi
                 lineHeight = 17.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
-            ClintOutlinedTextField(
+            ModaFoxOutlinedTextField(
                 value = request.cookies,
                 onValueChange = {},
                 readOnly = true,
@@ -187,11 +187,11 @@ internal fun CookiesControlExportDialog(request: CookiesControlExportRequest, hi
 
 @Composable
 internal fun CookiesControlImportDialog(request: CookiesControlImportRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     var text by remember(request) { mutableStateOf("") }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.cookies_control_import_cookies),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -225,7 +225,7 @@ internal fun CookiesControlImportDialog(request: CookiesControlImportRequest, hi
                 lineHeight = 17.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
-            ClintOutlinedTextField(
+            ModaFoxOutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
                 label = { Text(stringResource(R.string.cookies_control_import_field)) },

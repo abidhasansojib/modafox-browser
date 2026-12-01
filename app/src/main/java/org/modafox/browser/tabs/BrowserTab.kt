@@ -1,6 +1,6 @@
 package org.modafox.browser.tabs
 
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.profiles.WebProfiles
 import java.util.UUID
 
@@ -17,7 +17,7 @@ data class BrowserTab(
     val profileId: String = WebProfiles.DEFAULT_ID,
     var groupId: String? = null,
     var isPinned: Boolean = false,
-    val webView: ClintWebView
+    val webView: ModaFoxWebView
 ) {
     var lastActiveAt: Long = System.currentTimeMillis()
 

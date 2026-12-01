@@ -1,15 +1,15 @@
 package org.modafox.browser.browser.dialogs
 
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDatePickerDialog
-import org.modafox.browser.ui.ClintDateTimeLocalPickerDialog
-import org.modafox.browser.ui.ClintMonthPickerDialog
-import org.modafox.browser.ui.ClintTimePickerDialog
-import org.modafox.browser.ui.ClintWeekPickerDialog
+import org.modafox.browser.ui.ModaFoxDatePickerDialog
+import org.modafox.browser.ui.ModaFoxDateTimeLocalPickerDialog
+import org.modafox.browser.ui.ModaFoxMonthPickerDialog
+import org.modafox.browser.ui.ModaFoxTimePickerDialog
+import org.modafox.browser.ui.ModaFoxWeekPickerDialog
 import java.lang.ref.WeakReference
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -36,7 +36,7 @@ class DateTimePickerRequest(
     val id: String,
     val type: DateTimePickerType,
     val value: String,
-    val webView: WeakReference<ClintWebView>
+    val webView: WeakReference<ModaFoxWebView>
 )
 
 private fun parseIsoWeek(value: String): LocalDate {
@@ -81,7 +81,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
         val webView = request.webView.get() ?: return
         val safeId = request.id.replace("'", "")
         val quoted = org.json.JSONObject.quote(value)
-        webView.evaluateJavascript("window.__clintApplyDateTime && window.__clintApplyDateTime('$safeId', $quoted)", null)
+        webView.evaluateJavascript("window.__modafoxApplyDateTime && window.__modafoxApplyDateTime('$safeId', $quoted)", null)
     }
 
     when (request.type) {
@@ -89,7 +89,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
             val currentMillis = remember(request) {
                 initial.toLocalDate().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             }
-            ClintDatePickerDialog(
+            ModaFoxDatePickerDialog(
                 currentMillis = currentMillis,
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,
@@ -100,7 +100,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
             }
         }
         DateTimePickerType.Time -> {
-            ClintTimePickerDialog(
+            ModaFoxTimePickerDialog(
                 title = stringResource(R.string.date_time_picker_select_time),
                 initialHour = initial.hour,
                 initialMinute = initial.minute,
@@ -112,7 +112,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
             }
         }
         DateTimePickerType.DateTimeLocal -> {
-            ClintDateTimeLocalPickerDialog(
+            ModaFoxDateTimeLocalPickerDialog(
                 initial = initial,
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,
@@ -122,7 +122,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
             }
         }
         DateTimePickerType.Month -> {
-            ClintMonthPickerDialog(
+            ModaFoxMonthPickerDialog(
                 initial = YearMonth.from(initial),
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,
@@ -132,7 +132,7 @@ internal fun DateTimePickerDialog(request: DateTimePickerRequest, hideStatusBar:
             }
         }
         DateTimePickerType.Week -> {
-            ClintWeekPickerDialog(
+            ModaFoxWeekPickerDialog(
                 initial = initial.toLocalDate(),
                 hideStatusBar = hideStatusBar,
                 hideSystemNavigation = hideSystemNavigation,

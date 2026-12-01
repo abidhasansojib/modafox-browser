@@ -3,7 +3,7 @@ package org.modafox.browser.crash
 import android.app.ActivityManager
 import android.content.Context
 import android.util.Log
-import org.modafox.browser.browser.webview.ClintGecko
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoRuntime
 import java.io.File
@@ -13,7 +13,7 @@ import java.util.Locale
 
 object GeckoCrashReports {
 
-    const val TAG = "ClintGeckoCrash"
+    const val TAG = "ModaFoxCrash"
     private const val LOG_CHUNK = 3500
 
     private val ALLOWED_KEYS = setOf(
@@ -30,7 +30,7 @@ object GeckoCrashReports {
         Log.e(TAG, "GeckoView content process $kind")
         if (!killed) return
         val appContext = context.applicationContext
-        ClintGecko.io.execute {
+        ModaFoxGecko.io.execute {
             runCatching {
                 val body = buildString {
                     appendReportHeader(appContext, "CONTENT PROCESS KILLED")
@@ -105,7 +105,7 @@ object GeckoCrashReports {
 
     private fun StringBuilder.appendReportHeader(context: Context, title: String) {
         appendLine("============================")
-        appendLine("CLINT GECKO $title REPORT")
+        appendLine("MODAFOX $title REPORT")
         appendLine("============================")
         appendLine("Time          : ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
         appendLine()

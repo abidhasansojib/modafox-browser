@@ -2,7 +2,7 @@ package org.modafox.browser.mediacapture.download
 
 import org.modafox.browser.downloads.AutoConcurrencyController
 import org.modafox.browser.downloads.BatchedReader
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadAutoTuner
 import org.modafox.browser.downloads.DownloadDispatchers
 import org.modafox.browser.downloads.DownloadLog
@@ -59,14 +59,14 @@ object StreamTrackDownloader {
     ): FetchResult {
         val builder = Request.Builder().url(seg.url)
         if (tagId != DownloadLog.GLOBAL_ID) {
-            builder.tag(ClintDownloadManager.CallTag::class.java, ClintDownloadManager.CallTag(tagId))
+            builder.tag(ModaFoxDownloadManager.CallTag::class.java, ModaFoxDownloadManager.CallTag(tagId))
         }
         StreamRequestHeaders.apply(builder, seg.url, referer, cookies, userAgent, extraHeaders)
         if (seg.byteRangeOffset != null && seg.byteRangeLength != null) {
             val end = seg.byteRangeOffset + seg.byteRangeLength - 1
             builder.header("Range", "bytes=${seg.byteRangeOffset}-$end")
         }
-        val call = ClintDownloadManager.httpClient.newCall(builder.build())
+        val call = ModaFoxDownloadManager.httpClient.newCall(builder.build())
         activeCalls.add(call)
         val requestedRange = seg.byteRangeOffset != null && seg.byteRangeLength != null
         return try {
@@ -93,7 +93,7 @@ object StreamTrackDownloader {
                             while (true) {
                                 val batch = minOf(
                                     speedLimiter?.batchBytes(SEGMENT_BUFFER_BYTES) ?: SEGMENT_BUFFER_BYTES,
-                                    ClintDownloadManager.globalSpeedLimiter.batchBytes(SEGMENT_BUFFER_BYTES)
+                                    ModaFoxDownloadManager.globalSpeedLimiter.batchBytes(SEGMENT_BUFFER_BYTES)
                                 )
                                 val read = reader.fill(batch)
                                 if (read == -1) break
@@ -101,9 +101,9 @@ object StreamTrackDownloader {
                                 output.write(reader.buffer, 0, read)
                                 written += read
                                 onBytes?.invoke(written, expected)
-                                if (tagId != DownloadLog.GLOBAL_ID) ClintDownloadManager.noteActivity(tagId)
+                                if (tagId != DownloadLog.GLOBAL_ID) ModaFoxDownloadManager.noteActivity(tagId)
                                 speedLimiter?.acquire(read)
-                                ClintDownloadManager.globalSpeedLimiter.acquire(read)
+                                ModaFoxDownloadManager.globalSpeedLimiter.acquire(read)
                             }
                         }
                     }
@@ -153,7 +153,7 @@ object StreamTrackDownloader {
         val progressLock = Any()
         val pending = all.indices.filter { !results.containsKey(it) }
         val autoSegments = DownloadAutoTuner.isAuto(maxConcurrentSegments)
-        val tunerContext = ClintDownloadManager.appContext
+        val tunerContext = ModaFoxDownloadManager.appContext
         val multiplexed = AtomicBoolean(false)
         val workerCount = if (autoSegments) DownloadAutoTuner.segmentCeiling(tunerContext, multiplexed = true) else maxConcurrentSegments.coerceIn(1, 24)
         val ceiling = AtomicInteger(if (autoSegments) DownloadAutoTuner.startingSegments(tunerContext, host, workerCount) else workerCount)
@@ -161,7 +161,7 @@ object StreamTrackDownloader {
         val transferred = AtomicLong(0L)
         val autoController = if (autoSegments) {
             AutoConcurrencyController(ceiling, { minOf(maxSafe.get(), DownloadAutoTuner.segmentCeiling(tunerContext, multiplexed.get())) }) {
-                listOfNotNull(speedLimiter?.currentLimit(), ClintDownloadManager.globalSpeedLimiter.currentLimit())
+                listOfNotNull(speedLimiter?.currentLimit(), ModaFoxDownloadManager.globalSpeedLimiter.currentLimit())
                     .filter { it > 0L }.minOrNull() ?: 0L
             }
         } else null
@@ -378,25 +378,6 @@ object StreamTrackDownloader {
                 java.nio.channels.Channels.newInputStream(input).copyTo(java.nio.channels.Channels.newOutputStream(target))
             }
             return size
-        }
-    }
-
-    fun concatenate(segments: List<DownloadedSegment>, outputFile: File, onProgress: ((pct: Int) -> Unit)? = null) {
-        outputFile.parentFile?.mkdirs()
-        val totalBytes = segments.sumOf { it.file.length() }
-        var written = 0L
-        var lastPct = -1
-        FileOutputStream(outputFile).channel.use { out ->
-            for (seg in segments) {
-                written += transferAll(seg.file, out)
-                if (onProgress != null && totalBytes > 0L) {
-                    val pct = ((written * 100L) / totalBytes).toInt().coerceIn(0, 100)
-                    if (pct != lastPct) {
-                        lastPct = pct
-                        onProgress(pct)
-                    }
-                }
-            }
         }
     }
 

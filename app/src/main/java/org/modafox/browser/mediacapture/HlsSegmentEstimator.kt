@@ -1,6 +1,6 @@
 package org.modafox.browser.mediacapture
 
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.mediacapture.download.ResolvedTrack
 import org.modafox.browser.mediacapture.download.SegmentSpec
 import org.modafox.browser.mediacapture.download.StreamRequestHeaders
@@ -43,7 +43,7 @@ object HlsSegmentEstimator {
     ): Long? = runCatching {
         val builder = Request.Builder().url(url).head()
         StreamRequestHeaders.apply(builder, url, pageUrl, "", "", extraHeaders)
-        ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
+        ModaFoxDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
             if (!resp.isSuccessful) return@use null
             resp.header("Content-Length")?.toLongOrNull()?.takeIf { it > 0L }
         }

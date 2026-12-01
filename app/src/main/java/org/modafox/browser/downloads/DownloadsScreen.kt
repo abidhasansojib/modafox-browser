@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -55,12 +56,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintCheckbox
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.listscreen.ClintSearchField
+import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.listscreen.ModaFoxSearchField
 import org.modafox.browser.ui.listscreen.ListSortOrder
 import org.modafox.browser.ui.listscreen.SelectionOptionsMenu
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun DownloadsScreen(
@@ -85,7 +86,7 @@ fun DownloadsScreen(
     onMultiCopyPath: (List<DownloadItem>) -> Unit,
     onSubmitManualDownload: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val totalHistory by DownloadSpeedHistory.total.collectAsState()
     val perItemHistory by DownloadSpeedHistory.perItem.collectAsState()
 
@@ -246,7 +247,6 @@ fun DownloadsScreen(
                 hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 itemActions = itemActions,
                 onPause = onPause, onResume = onResume, onRetry = onRetry,
-                onViewLog = { state.logViewerId = liveItem.id },
                 onDismiss = { state.sheetItemId = null }
             )
         }
@@ -265,16 +265,6 @@ fun DownloadsScreen(
         )
     } else if (state.selectionSheetOpen) {
         LaunchedEffect(Unit) { state.selectionSheetOpen = false }
-    }
-
-    state.logViewerId?.let { logId ->
-        DownloadLogViewer(
-            logId = logId,
-            title = if (logId == DownloadLog.GLOBAL_ID) stringResource(R.string.download_log_title)
-            else stringResource(R.string.download_log_item_title, allItems.firstOrNull { it.id == logId }?.filename ?: "#$logId"),
-            hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
-            onDismiss = { state.logViewerId = null }
-        )
     }
 
     val pendingDelete = state.deleteConfirmItems
@@ -349,7 +339,7 @@ private fun DownloadsToolbar(
     onResumeAll: () -> Unit,
     onPauseAll: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
     fun applySort(key: DownloadSortKey, order: ListSortOrder) {
@@ -369,7 +359,7 @@ private fun DownloadsToolbar(
         }
 
         if (state.isSearchMode) {
-            ClintSearchField(
+            ModaFoxSearchField(
                 query = state.searchQuery,
                 onQueryChange = { state.searchQuery = it },
                 hint = stringResource(R.string.downloads_search_hint),
@@ -378,7 +368,7 @@ private fun DownloadsToolbar(
         } else {
             Text(
                 text = if (state.isInSelectionMode) stringResource(R.string.downloads_selected_count, state.selectedCount) else stringResource(R.string.downloads_title),
-                color = colors.onSurface, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
+                color = colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Normal,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(start = 4.dp)
             )
@@ -406,6 +396,9 @@ private fun DownloadsToolbar(
                     )
                 }
             }
+            IconButton(onClick = onDownloadSettingsClick) {
+                Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.download_settings_title), tint = colors.iconTint)
+            }
             Box {
                 IconButton(onClick = { state.overflowMenuOpen = true }) {
                     Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.downloads_overflow_menu_desc), tint = colors.iconTint)
@@ -415,10 +408,7 @@ private fun DownloadsToolbar(
                     onDismiss = { state.overflowMenuOpen = false },
                     onResumeAll = onResumeAll,
                     onPauseAll = onPauseAll,
-                    onSettings = onDownloadSettingsClick,
-                    onDownloadLog = if (DownloadLog.enabled || DownloadLog.hasLog(context, DownloadLog.GLOBAL_ID)) {
-                        { state.logViewerId = DownloadLog.GLOBAL_ID }
-                    } else null
+                    onSettings = onDownloadSettingsClick
                 )
             }
         }
@@ -451,56 +441,53 @@ private fun SectionSwitch(
     activeCount: Int,
     onSelect: (DownloadsSection) -> Unit
 ) {
-    val colors = LocalClintColors.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp)
-            .height(50.dp)
-            .clip(RoundedCornerShape(25.dp))
-            .background(colors.cardBackground)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        SectionTab(
-            label = stringResource(R.string.downloads_section_queue),
-            count = queueCount,
-            live = activeCount > 0,
-            selected = section == DownloadsSection.QUEUE,
-            onClick = { onSelect(DownloadsSection.QUEUE) },
-            modifier = Modifier.weight(1f)
-        )
-        SectionTab(
-            label = stringResource(R.string.downloads_section_library),
-            count = libraryCount,
-            live = false,
-            selected = section == DownloadsSection.LIBRARY,
-            onClick = { onSelect(DownloadsSection.LIBRARY) },
-            modifier = Modifier.weight(1f)
-        )
+    val colors = LocalModaFoxColors.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().height(48.dp)) {
+            SectionTab(
+                label = stringResource(R.string.downloads_section_queue),
+                count = queueCount,
+                live = activeCount > 0,
+                selected = section == DownloadsSection.QUEUE,
+                onClick = { onSelect(DownloadsSection.QUEUE) },
+                modifier = Modifier.weight(1f)
+            )
+            SectionTab(
+                label = stringResource(R.string.downloads_section_library),
+                count = libraryCount,
+                live = false,
+                selected = section == DownloadsSection.LIBRARY,
+                onClick = { onSelect(DownloadsSection.LIBRARY) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        androidx.compose.material3.HorizontalDivider(color = colors.divider)
     }
 }
 
 @Composable
 private fun SectionTab(label: String, count: Int, live: Boolean, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val colors = LocalClintColors.current
-    val content = if (selected) colors.onPrimary else colors.onSurface
-    Row(
-        modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(21.dp))
-            .background(if (selected) colors.primary else colors.cardBackground)
-            .clickable(onClick = onClick),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (live) {
-            Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(if (selected) colors.onPrimary else colors.primary))
+    val colors = LocalModaFoxColors.current
+    val content = if (selected) colors.primary else colors.secondaryText
+    Column(modifier.fillMaxSize().clickable(onClick = onClick)) {
+        Row(
+            Modifier.weight(1f).fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (live) {
+                Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(content))
+                Spacer(Modifier.width(7.dp))
+            }
+            Text(label, color = content, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
             Spacer(Modifier.width(7.dp))
+            Text(count.toString(), color = content.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
-        Text(label, color = content, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Spacer(Modifier.width(7.dp))
-        Text(count.toString(), color = content.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Box(
+            Modifier.fillMaxWidth(0.6f).align(Alignment.CenterHorizontally).height(3.dp)
+                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                .background(if (selected) colors.primary else androidx.compose.ui.graphics.Color.Transparent)
+        )
     }
 }
 
@@ -514,7 +501,7 @@ private fun SelectionActionBar(
     onMore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         modifier
             .navigationBarsPadding()
@@ -535,7 +522,7 @@ private fun SelectionActionBar(
 
 @Composable
 private fun SelectionAction(icon: ImageVector, label: String, enabled: Boolean, danger: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val tint = when {
         !enabled -> colors.secondaryText.copy(alpha = 0.5f)
         danger -> colors.colorError
@@ -552,9 +539,9 @@ private fun SelectionAction(icon: ImageVector, label: String, enabled: Boolean, 
 
 @Composable
 private fun DownloadsDeleteConfirmDialog(count: Int, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var deleteFromStorage by remember { mutableStateOf(false) }
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.downloads_delete_confirm_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -575,7 +562,7 @@ private fun DownloadsDeleteConfirmDialog(count: Int, hideStatusBar: Boolean, hid
                 Modifier.fillMaxWidth().padding(top = 12.dp).clickable { deleteFromStorage = !deleteFromStorage },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ClintCheckbox(checked = deleteFromStorage, onCheckedChange = { deleteFromStorage = it })
+                ModaFoxCheckbox(checked = deleteFromStorage, onCheckedChange = { deleteFromStorage = it })
                 Text(stringResource(R.string.downloads_delete_also_from_storage), color = colors.onSurface, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
             }
         }
@@ -584,8 +571,8 @@ private fun DownloadsDeleteConfirmDialog(count: Int, hideStatusBar: Boolean, hid
 
 @Composable
 private fun DownloadsDeleteProgressDialog(progress: DeleteProgress, hideStatusBar: Boolean, hideSystemNavigation: Boolean) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = stringResource(R.string.downloads_deleting_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = {},

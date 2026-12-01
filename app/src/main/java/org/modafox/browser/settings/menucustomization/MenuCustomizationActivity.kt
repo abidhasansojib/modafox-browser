@@ -10,14 +10,14 @@ import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.menu.BrowserMenuCustomizationStore
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 
-class MenuCustomizationActivity : ClintActivity() {
+class MenuCustomizationActivity : ModaFoxActivity() {
 
     private lateinit var uiState: MenuCustomizationUiState
 
@@ -30,7 +30,6 @@ class MenuCustomizationActivity : ClintActivity() {
         BrowserMenuCustomizationStore.writeGridLabels(prefs, uiState.gridLabels)
         BrowserMenuCustomizationStore.writeNavSlots(prefs, uiState.navSlots.toList())
         BrowserMenuCustomizationStore.writeShowNavBar(prefs, uiState.showNavBar)
-        prefs.edit().putString("menu_style", uiState.menuStyle).apply()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -42,13 +41,10 @@ class MenuCustomizationActivity : ClintActivity() {
         val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
         val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
-        uiState = MenuCustomizationUiState(
-            BrowserMenuCustomizationStore.readLayout(prefs),
-            prefs.getString("menu_style", "popup") ?: "popup"
-        )
+        uiState = MenuCustomizationUiState(BrowserMenuCustomizationStore.readLayout(prefs))
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 val maxContentWidth = rememberMaxContentWidth(this)
                 var resetConfirm by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
 

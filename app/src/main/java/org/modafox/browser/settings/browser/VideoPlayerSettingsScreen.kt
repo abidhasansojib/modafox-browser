@@ -29,8 +29,8 @@ import org.modafox.browser.settings.SettingsActivity
 import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private const val DIALOG_SKIP = "skip"
 private const val DIALOG_SEEK = "seek"
@@ -39,7 +39,7 @@ private const val DIALOG_BUTTONS = "buttons"
 
 @Composable
 fun VideoPlayerSettingsPane(activity: SettingsActivity) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
     val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
@@ -192,8 +192,8 @@ private fun VideoToggleRow(icon: ImageVector, title: Int, summary: Int, checked:
         icon = icon,
         title = stringResource(title),
         summary = stringResource(summary),
-        colors = LocalClintColors.current,
+        colors = LocalModaFoxColors.current,
         onClick = onClick,
-        trailing = { ClintSwitch(checked = checked) }
+        trailing = { ModaFoxSwitch(checked = checked) }
     )
 }

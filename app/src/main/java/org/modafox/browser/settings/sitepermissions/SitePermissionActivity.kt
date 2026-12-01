@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
-import org.modafox.browser.ui.ClintRadioButton
+import org.modafox.browser.ui.ModaFoxRadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.setup.DefaultChip
 import org.modafox.browser.setup.SectionLabel
 import org.modafox.browser.setup.SelectableCard
@@ -32,10 +32,10 @@ import org.modafox.browser.settings.site.SiteEntry
 import org.modafox.browser.settings.site.SiteListDeleteConfirmDialog
 import org.modafox.browser.settings.site.SiteListScreen
 import org.modafox.browser.settings.site.SiteListUiState
-import org.modafox.browser.ui.theme.ClintComposeTheme
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
-class SitePermissionActivity : ClintActivity() {
+class SitePermissionActivity : ModaFoxActivity() {
 
     companion object {
         const val EXTRA_TYPE = "type"
@@ -75,8 +75,8 @@ class SitePermissionActivity : ClintActivity() {
         reload()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
-                val colors = LocalClintColors.current
+            ModaFoxComposeTheme(theme = theme) {
+                val colors = LocalModaFoxColors.current
                 val maxContentWidth = rememberMaxContentWidth(this)
                 var defaultBehavior by remember {
                     mutableStateOf(prefs.getString(defaultBehaviorKey, PREF_VALUE_ASK) ?: PREF_VALUE_ASK)
@@ -126,7 +126,7 @@ class SitePermissionActivity : ClintActivity() {
                                     modifier = Modifier.padding(horizontal = 12.dp),
                                     contentPadding = 14.dp, bottomSpacing = 8.dp
                                 ) {
-                                    ClintRadioButton(selected = selected)
+                                    ModaFoxRadioButton(selected = selected)
                                     Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                                         Text(stringResource(titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                                         Text(stringResource(descRes), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))

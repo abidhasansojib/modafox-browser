@@ -60,10 +60,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintCheckbox
+import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private val TileOuterRadius = 24.dp
 private val TileInnerRadius = 6.dp
@@ -80,7 +80,7 @@ fun DeleteBrowsingDataScreen(
     onToggle: (BrowsingDataType) -> Unit,
     onDelete: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val tabsAvailable = (summary?.openTabs ?: 0) > 0
     val effectiveSelection = if (tabsAvailable) selection else selection - BrowsingDataType.TABS
     val types = BrowsingDataType.entries
@@ -187,7 +187,7 @@ fun DeleteBrowsingDataScreen(
 
 @Composable
 private fun TimeRangeRow(range: BrowsingDataRange, enabled: Boolean, onRangeChange: (BrowsingDataRange) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -244,7 +244,7 @@ private fun DataTypeRow(
     shape: Shape,
     onToggle: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val background by animateColorAsState(
         if (checked && enabled) androidx.compose.ui.graphics.lerp(colors.cardBackground, colors.primary, 0.08f) else colors.cardBackground,
         label = "deleteDataRowBackground"
@@ -277,13 +277,13 @@ private fun DataTypeRow(
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
-        ClintCheckbox(checked = checked, onCheckedChange = { if (enabled) onToggle() })
+        ModaFoxCheckbox(checked = checked, onCheckedChange = { if (enabled) onToggle() })
     }
 }
 
 @Composable
 private fun InfoNote(text: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Icon(Icons.Filled.Info, contentDescription = null, tint = colors.secondaryText, modifier = Modifier.padding(top = 1.dp).size(18.dp))
         Text(

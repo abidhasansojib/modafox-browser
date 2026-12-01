@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.SmartButton
 import androidx.compose.material.icons.filled.Translate
@@ -44,7 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.browser.webview.ClintGecko
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.settings.SettingsActivity
 import org.modafox.browser.settings.common.RowDivider
 import org.modafox.browser.settings.common.SettingsIconTile
@@ -55,22 +57,23 @@ import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
 import org.modafox.browser.setup.SelectableCard
-import org.modafox.browser.translation.ClintTranslations
+import org.modafox.browser.translation.ModaFoxTranslations
 import org.modafox.browser.translation.PREF_TRANSLATION_OFFER
 import org.modafox.browser.translation.PREF_TRANSLATION_SHOW_BUTTON
 import org.modafox.browser.translation.TranslationLanguage
 import org.modafox.browser.translation.TranslationLanguageSetting
 import org.modafox.browser.translation.TranslationModel
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintRadioButton
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.scrollToSelection
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import kotlinx.coroutines.launch
 
 private sealed interface TranslationsSettingsDialog {
+    data object TargetLanguage : TranslationsSettingsDialog
     data object LanguagePreferences : TranslationsSettingsDialog
     data class LanguageSetting(val language: TranslationLanguage) : TranslationsSettingsDialog
     data object NeverSites : TranslationsSettingsDialog
@@ -79,34 +82,40 @@ private sealed interface TranslationsSettingsDialog {
 
 @Composable
 fun TranslationsSettingsPane(activity: SettingsActivity) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
     val configuration = LocalConfiguration.current
-    val locale = remember(configuration) { ClintTranslations.appLocale(activity) }
+    val locale = remember(configuration) { ModaFoxTranslations.appLocale(activity) }
     val scope = rememberCoroutineScope()
 
     var offerEnabled by remember { mutableStateOf(prefs.getBoolean(PREF_TRANSLATION_OFFER, true)) }
     var showButton by remember { mutableStateOf(prefs.getBoolean(PREF_TRANSLATION_SHOW_BUTTON, true)) }
+    var autoTranslate by remember { mutableStateOf(ModaFoxTranslations.isAutoTranslateEnabled(activity)) }
+    var targetCode by remember { mutableStateOf(ModaFoxTranslations.savedTarget(activity)) }
     var loading by remember { mutableStateOf(true) }
     var engineSupported by remember { mutableStateOf(true) }
     var models by remember { mutableStateOf<List<TranslationModel>?>(null) }
     var busyLanguages by remember { mutableStateOf(emptySet<String>()) }
     var deletingAll by remember { mutableStateOf(false) }
+    var clearingCache by remember { mutableStateOf(false) }
     var supportedLanguages by remember { mutableStateOf<List<TranslationLanguage>>(emptyList()) }
+    var targetLanguages by remember { mutableStateOf<List<TranslationLanguage>>(emptyList()) }
     var languageSettings by remember { mutableStateOf<Map<String, TranslationLanguageSetting>>(emptyMap()) }
     var neverSites by remember { mutableStateOf<List<String>>(emptyList()) }
     var dialog by remember { mutableStateOf<TranslationsSettingsDialog?>(null) }
 
     LaunchedEffect(Unit) {
-        ClintGecko.init(activity)
-        engineSupported = ClintTranslations.isEngineSupported()
+        ModaFoxGecko.init(activity)
+        engineSupported = ModaFoxTranslations.isEngineSupported()
         if (engineSupported) {
-            models = ClintTranslations.models(locale)
-            supportedLanguages = ClintTranslations.supportedLanguages(locale)?.fromLanguages.orEmpty()
-            languageSettings = ClintTranslations.languageSettings().orEmpty()
-            neverSites = ClintTranslations.neverTranslateSites().orEmpty()
+            models = ModaFoxTranslations.models(locale)
+            val support = ModaFoxTranslations.supportedLanguages(locale)
+            supportedLanguages = support?.fromLanguages.orEmpty()
+            targetLanguages = support?.toLanguages.orEmpty()
+            languageSettings = ModaFoxTranslations.languageSettings().orEmpty()
+            neverSites = ModaFoxTranslations.neverTranslateSites().orEmpty()
         }
         loading = false
     }
@@ -114,7 +123,7 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
     val preferenceLanguages = remember(supportedLanguages, languageSettings, locale) {
         val codes = (supportedLanguages.map { it.code } + languageSettings.keys).distinct()
         codes.map { code ->
-            supportedLanguages.firstOrNull { it.code == code } ?: TranslationLanguage(code, ClintTranslations.displayName(code, locale))
+            supportedLanguages.firstOrNull { it.code == code } ?: TranslationLanguage(code, ModaFoxTranslations.displayName(code, locale))
         }.sortedBy { it.name.lowercase(locale) }
     }
 
@@ -127,9 +136,9 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
         if (code in busyLanguages || deletingAll) return
         busyLanguages = busyLanguages + code
         scope.launch {
-            val success = if (model.isDownloaded) ClintTranslations.deleteLanguage(code) else ClintTranslations.downloadLanguage(code)
+            val success = if (model.isDownloaded) ModaFoxTranslations.deleteLanguage(code) else ModaFoxTranslations.downloadLanguage(code)
             if (!success) showFailure()
-            ClintTranslations.models(locale)?.let { models = it }
+            ModaFoxTranslations.models(locale)?.let { models = it }
             busyLanguages = busyLanguages - code
         }
     }
@@ -138,9 +147,23 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
         if (deletingAll) return
         deletingAll = true
         scope.launch {
-            if (!ClintTranslations.deleteAllLanguages()) showFailure()
-            ClintTranslations.models(locale)?.let { models = it }
+            if (!ModaFoxTranslations.deleteAllLanguages()) showFailure()
+            ModaFoxTranslations.models(locale)?.let { models = it }
             deletingAll = false
+        }
+    }
+
+    fun clearCache() {
+        if (clearingCache || deletingAll) return
+        clearingCache = true
+        scope.launch {
+            if (ModaFoxTranslations.clearCache()) {
+                Toast.makeText(activity, R.string.translation_cache_cleared, Toast.LENGTH_SHORT).show()
+            } else {
+                showFailure()
+            }
+            ModaFoxTranslations.models(locale)?.let { models = it }
+            clearingCache = false
         }
     }
 
@@ -149,6 +172,18 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
     SettingsScreenScaffold(
         overlay = {
             when (val current = dialog) {
+                TranslationsSettingsDialog.TargetLanguage -> TargetLanguageDialog(
+                    languages = targetLanguages,
+                    selectedCode = targetCode,
+                    hideStatusBar = hideStatusBar,
+                    hideSystemNavigation = hideSystemNavigation,
+                    onSelect = { code ->
+                        if (code == null) ModaFoxTranslations.clearTarget(activity) else ModaFoxTranslations.saveTarget(activity, code)
+                        targetCode = code
+                        dialog = null
+                    },
+                    onDismiss = { dialog = null }
+                )
                 TranslationsSettingsDialog.LanguagePreferences -> LanguagePreferencesDialog(
                     languages = preferenceLanguages,
                     settings = languageSettings,
@@ -166,7 +201,7 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
                         val code = current.language.code
                         dialog = TranslationsSettingsDialog.LanguagePreferences
                         scope.launch {
-                            if (ClintTranslations.setLanguageSetting(code, setting)) {
+                            if (ModaFoxTranslations.setLanguageSetting(code, setting)) {
                                 languageSettings = languageSettings + (code to setting)
                             } else {
                                 showFailure()
@@ -181,7 +216,7 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
                     hideSystemNavigation = hideSystemNavigation,
                     onRemove = { site ->
                         scope.launch {
-                            if (ClintTranslations.removeNeverTranslateSite(site)) {
+                            if (ModaFoxTranslations.removeNeverTranslateSite(site)) {
                                 neverSites = neverSites - site
                             } else {
                                 showFailure()
@@ -190,13 +225,13 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
                     },
                     onDismiss = { dialog = null }
                 )
-                TranslationsSettingsDialog.DeleteAll -> ClintDialog(
+                TranslationsSettingsDialog.DeleteAll -> ModaFoxDialog(
                     title = stringResource(R.string.translation_delete_all_confirm_title),
                     hideStatusBar = hideStatusBar,
                     hideSystemNavigation = hideSystemNavigation,
                     onDismiss = { dialog = null },
                     footer = {
-                        ClintDialogActionFooter(
+                        ModaFoxDialogActionFooter(
                             onCancel = { dialog = null },
                             positiveLabel = stringResource(R.string.action_delete),
                             onPositive = {
@@ -244,9 +279,9 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
                 onClick = {
                     offerEnabled = !offerEnabled
                     prefs.edit().putBoolean(PREF_TRANSLATION_OFFER, offerEnabled).apply()
-                    ClintTranslations.applyPrefs(activity)
+                    ModaFoxTranslations.applyPrefs(activity)
                 },
-                trailing = { ClintSwitch(checked = offerEnabled) }
+                trailing = { ModaFoxSwitch(checked = offerEnabled) }
             )
             RowDivider(colors.divider)
             SettingsRow(
@@ -258,7 +293,7 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
                     showButton = !showButton
                     prefs.edit().putBoolean(PREF_TRANSLATION_SHOW_BUTTON, showButton).apply()
                 },
-                trailing = { ClintSwitch(checked = showButton) }
+                trailing = { ModaFoxSwitch(checked = showButton) }
             )
         }
 
@@ -273,17 +308,30 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
                 )
             }
         } else {
+            val targetDisplayName = targetCode?.let { code ->
+                targetLanguages.firstOrNull { it.code == code }?.name ?: ModaFoxTranslations.displayName(code, locale)
+            }
             TranslationsManagementSections(
                 loading = loading,
                 controlsEnabled = controlsEnabled,
+                hasTargetLanguages = targetLanguages.isNotEmpty(),
+                targetDisplayName = targetDisplayName,
+                autoTranslate = autoTranslate,
+                onTargetLanguageClick = { dialog = TranslationsSettingsDialog.TargetLanguage },
+                onAutoTranslateToggle = {
+                    autoTranslate = !autoTranslate
+                    ModaFoxTranslations.setAutoTranslateEnabled(activity, autoTranslate)
+                },
                 hasPreferenceLanguages = preferenceLanguages.isNotEmpty(),
                 neverSiteCount = neverSites.size,
                 models = models,
                 busyLanguages = busyLanguages,
                 deletingAll = deletingAll,
+                clearingCache = clearingCache,
                 onLanguagePreferencesClick = { dialog = TranslationsSettingsDialog.LanguagePreferences },
                 onNeverSitesClick = { dialog = TranslationsSettingsDialog.NeverSites },
                 onModelClick = { toggleModel(it) },
+                onClearCacheClick = { clearCache() },
                 onDeleteAllClick = { dialog = TranslationsSettingsDialog.DeleteAll }
             )
         }
@@ -294,20 +342,47 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
 private fun TranslationsManagementSections(
     loading: Boolean,
     controlsEnabled: Boolean,
+    hasTargetLanguages: Boolean,
+    targetDisplayName: String?,
+    autoTranslate: Boolean,
+    onTargetLanguageClick: () -> Unit,
+    onAutoTranslateToggle: () -> Unit,
     hasPreferenceLanguages: Boolean,
     neverSiteCount: Int,
     models: List<TranslationModel>?,
     busyLanguages: Set<String>,
     deletingAll: Boolean,
+    clearingCache: Boolean,
     onLanguagePreferencesClick: () -> Unit,
     onNeverSitesClick: () -> Unit,
     onModelClick: (TranslationModel) -> Unit,
+    onClearCacheClick: () -> Unit,
     onDeleteAllClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
+    val resolvedTargetLabel = targetDisplayName ?: stringResource(R.string.translation_target_language_auto)
     Column(Modifier.fillMaxWidth()) {
         SettingsSectionLabel(stringResource(R.string.translation_section_automatic))
         SettingsSection(colors.cardBackground) {
+            SettingsRow(
+                icon = Icons.Filled.Language,
+                title = stringResource(R.string.translation_target_language_title),
+                summary = resolvedTargetLabel,
+                colors = colors,
+                enabled = controlsEnabled && hasTargetLanguages,
+                onClick = { if (controlsEnabled && hasTargetLanguages) onTargetLanguageClick() }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.Translate,
+                title = stringResource(R.string.translation_auto_translate_title),
+                summary = stringResource(R.string.translation_auto_translate_summary, resolvedTargetLabel),
+                colors = colors,
+                enabled = controlsEnabled,
+                onClick = { if (controlsEnabled) onAutoTranslateToggle() },
+                trailing = { ModaFoxSwitch(checked = autoTranslate) }
+            )
+            RowDivider(colors.divider)
             SettingsRow(
                 icon = Icons.Filled.Tune,
                 title = stringResource(R.string.translation_language_preferences_title),
@@ -348,10 +423,22 @@ private fun TranslationsManagementSections(
                     modifier = Modifier.padding(16.dp)
                 )
                 else -> {
+                    val downloadedModels = currentModels.filter { it.isDownloaded }
+                    val downloadedBytes = downloadedModels.sumOf { it.size.coerceAtLeast(0L) }
                     Text(
-                        stringResource(R.string.translation_languages_hint),
-                        color = colors.secondaryText,
+                        if (downloadedModels.isNotEmpty()) {
+                            pluralStringResource(
+                                R.plurals.translation_storage_summary,
+                                downloadedModels.size,
+                                downloadedModels.size,
+                                formatFileSize(downloadedBytes)
+                            )
+                        } else {
+                            stringResource(R.string.translation_languages_hint)
+                        },
+                        color = if (downloadedModels.isNotEmpty()) colors.primary else colors.secondaryText,
                         fontSize = 13.sp,
+                        fontWeight = if (downloadedModels.isNotEmpty()) FontWeight.Medium else FontWeight.Normal,
                         lineHeight = 18.sp,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)
                     )
@@ -359,19 +446,28 @@ private fun TranslationsManagementSections(
                         RowDivider(colors.divider)
                         TranslationModelRow(
                             model = model,
-                            busy = deletingAll || model.language.code in busyLanguages,
+                            busy = deletingAll || clearingCache || model.language.code in busyLanguages,
                             onClick = { onModelClick(model) }
                         )
                     }
-                    if (currentModels.any { it.isDownloaded }) {
+                    RowDivider(colors.divider)
+                    SettingsRow(
+                        icon = Icons.Filled.CleaningServices,
+                        title = stringResource(R.string.translation_clear_cache_title),
+                        summary = stringResource(R.string.translation_clear_cache_summary),
+                        colors = colors,
+                        enabled = !clearingCache && !deletingAll,
+                        onClick = { if (!clearingCache && !deletingAll) onClearCacheClick() }
+                    )
+                    if (downloadedModels.isNotEmpty()) {
                         RowDivider(colors.divider)
                         SettingsRow(
                             icon = Icons.Filled.DeleteSweep,
                             title = stringResource(R.string.translation_delete_all_title),
                             summary = stringResource(R.string.translation_delete_all_summary),
                             colors = colors,
-                            enabled = !deletingAll,
-                            onClick = { if (!deletingAll) onDeleteAllClick() }
+                            enabled = !deletingAll && !clearingCache,
+                            onClick = { if (!deletingAll && !clearingCache) onDeleteAllClick() }
                         )
                     }
                 }
@@ -382,7 +478,7 @@ private fun TranslationsManagementSections(
 
 @Composable
 private fun TranslationModelRow(model: TranslationModel, busy: Boolean, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val name = model.language.name
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -431,7 +527,7 @@ private fun TranslationModelRow(model: TranslationModel, busy: Boolean, onClick:
 
 @Composable
 private fun TranslationsCloseFooter(onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
         TextButton(onClick = onDismiss) {
             Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
@@ -457,8 +553,8 @@ private fun LanguagePreferencesDialog(
     onLanguageClick: (TranslationLanguage) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = stringResource(R.string.translation_language_preferences_title),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
@@ -495,9 +591,9 @@ private fun LanguageSettingDialog(
     onSelect: (TranslationLanguageSetting) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val scrollState = rememberScrollState()
-    ClintDialog(
+    ModaFoxDialog(
         title = language.name,
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
@@ -515,7 +611,7 @@ private fun LanguageSettingDialog(
                 bottomSpacing = SettingsPickerOptionBottomSpacing,
                 modifier = Modifier.scrollToSelection(scrollState, selected)
             ) {
-                ClintRadioButton(selected = selected)
+                ModaFoxRadioButton(selected = selected)
                 Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                     Text(languageSettingLabel(setting), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Text(
@@ -544,8 +640,8 @@ private fun NeverTranslateSitesDialog(
     onRemove: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = stringResource(R.string.translation_never_sites_title),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
@@ -582,6 +678,70 @@ private fun NeverTranslateSitesDialog(
                         tint = colors.iconTint
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TargetLanguageDialog(
+    languages: List<TranslationLanguage>,
+    selectedCode: String?,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    val scrollState = rememberScrollState()
+    ModaFoxDialog(
+        title = stringResource(R.string.translation_target_language_title),
+        hideStatusBar = hideStatusBar,
+        hideSystemNavigation = hideSystemNavigation,
+        onDismiss = onDismiss,
+        scrollState = scrollState,
+        footer = { TranslationsCloseFooter(onDismiss) }
+    ) {
+        val autoSelected = selectedCode == null
+        SelectableCard(
+            selected = autoSelected,
+            onClick = { onSelect(null) },
+            cardBackground = colors.surfaceVariant,
+            primary = colors.primary,
+            contentPadding = SettingsPickerOptionContentPadding,
+            bottomSpacing = SettingsPickerOptionBottomSpacing,
+            modifier = Modifier.scrollToSelection(scrollState, autoSelected)
+        ) {
+            ModaFoxRadioButton(selected = autoSelected)
+            Text(
+                stringResource(R.string.translation_target_language_auto),
+                color = colors.onSurface,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)
+            )
+        }
+        languages.forEach { language ->
+            val selected = selectedCode != null && ModaFoxTranslations.sameLanguage(selectedCode, language.code)
+            SelectableCard(
+                selected = selected,
+                onClick = { onSelect(language.code) },
+                cardBackground = colors.surfaceVariant,
+                primary = colors.primary,
+                contentPadding = SettingsPickerOptionContentPadding,
+                bottomSpacing = SettingsPickerOptionBottomSpacing,
+                modifier = Modifier.scrollToSelection(scrollState, selected)
+            ) {
+                ModaFoxRadioButton(selected = selected)
+                Text(
+                    language.name,
+                    color = colors.onSurface,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)
+                )
             }
         }
     }

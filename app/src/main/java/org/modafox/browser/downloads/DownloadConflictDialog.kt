@@ -11,8 +11,8 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.sheets.ActionSheetRow
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogCancelFooter
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogCancelFooter
 
 data class DownloadConflictDialogRequest(
     val onAddDuplicate: () -> Unit,
@@ -22,7 +22,7 @@ data class DownloadConflictDialogRequest(
 )
 
 internal fun hasUnfinishedDownloadNamed(filename: String): Boolean =
-    ClintDownloadManager.downloadsFlow.value.any { it.status in DownloadStatus.NOT_FINISHED && it.filename == filename }
+    ModaFoxDownloadManager.downloadsFlow.value.any { it.status in DownloadStatus.NOT_FINISHED && it.filename == filename }
 
 internal fun resolveDownloadConflict(
     context: Context,
@@ -46,11 +46,11 @@ internal fun resolveDownloadConflict(
 
 @Composable
 internal fun DownloadConflictDialog(request: DownloadConflictDialogRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.download_conflict_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
-        footer = { ClintDialogCancelFooter(onDismiss) }
+        footer = { ModaFoxDialogCancelFooter(onDismiss) }
     ) {
         request.onUpdateLink?.let { onUpdateLink ->
             ActionSheetRow(androidx.compose.material.icons.Icons.Filled.Link, stringResource(R.string.download_conflict_update_link)) { onDismiss(); onUpdateLink() }

@@ -33,7 +33,6 @@ import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,7 +61,7 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 object TabStripPrefs {
     const val PREF_SHOW_TAB_STRIP = "show_tab_strip"
@@ -123,7 +122,7 @@ internal fun TabStrip(
     onTogglePinTab: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val items = buildTabStripItems(state)
     val listState = rememberLazyListState()
     val activeIndex = items.indexOfFirst { it is TabStripItem.Tab && it.preview.id == state.activeTabId }
@@ -247,7 +246,7 @@ private fun TabStripTab(
     canCloseOthers: Boolean,
     profileColor: Int?
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val favicon = rememberTabFavicon(preview)
     var menuExpanded by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(10.dp)
@@ -272,10 +271,11 @@ private fun TabStripTab(
         ) {
             Box(Modifier.size(19.dp)) {
                 if (favicon != null && !preview.isIncognito) {
-                    Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(16.dp).align(Alignment.TopStart))
+                    val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
+                    Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(16.dp).align(Alignment.TopStart))
                 } else {
                     Icon(
-                        if (preview.isIncognito) Icons.Filled.VisibilityOff else Icons.Filled.Public,
+                        if (preview.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
                         contentDescription = null,
                         tint = colors.secondaryText,
                         modifier = Modifier.size(16.dp).align(Alignment.TopStart)

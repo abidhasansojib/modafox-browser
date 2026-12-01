@@ -95,7 +95,7 @@ import org.modafox.browser.browser.delegates.updateMainContentInsets
 import org.modafox.browser.privacy.IncognitoKeyboard
 import org.modafox.browser.privacy.IncognitoKeyboardScope
 import org.modafox.browser.ui.rememberSyncedTextFieldState
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 
@@ -105,7 +105,7 @@ private val FindBarShape = RoundedCornerShape(18.dp)
 @Composable
 internal fun FindBar(activity: MainActivity, state: MainUiState, tabSwitcherOpen: Boolean) {
     val find = state.find
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     val visible = find.open && !state.searchOverlayOpen && !state.isFullscreen && !tabSwitcherOpen
 
@@ -200,7 +200,7 @@ internal fun FindBar(activity: MainActivity, state: MainUiState, tabSwitcherOpen
 @Composable
 private fun FindBarContent(activity: MainActivity, state: MainUiState) {
     val find = state.find
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val keyboardController = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
     val fieldState = rememberSyncedTextFieldState(find.query) { activity.setFindQuery(it) }
@@ -349,7 +349,7 @@ private fun FindBarContent(activity: MainActivity, state: MainUiState) {
 @Composable
 private fun FindCounter(state: MainUiState) {
     val find = state.find
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val noResults = stringResource(R.string.find_no_results)
     val invalid = stringResource(R.string.find_invalid_pattern)
     when {
@@ -390,7 +390,7 @@ private fun FindIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     size: Int = 40,
-    tint: androidx.compose.ui.graphics.Color = LocalClintColors.current.iconTint,
+    tint: androidx.compose.ui.graphics.Color = LocalModaFoxColors.current.iconTint,
     onClick: () -> Unit
 ) {
     Box(
@@ -414,7 +414,7 @@ private fun FindChip(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val active = selected == true
     val background = if (active) colors.primary.copy(alpha = 0.16f) else colors.surfaceVariant
     val foreground = if (active) colors.primary else colors.onSurface
@@ -444,7 +444,7 @@ private fun FindChip(
 @Composable
 private fun FindResultsPanel(activity: MainActivity, state: MainUiState) {
     val find = state.find
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.4f).dp
     Surface(
         shape = FindBarShape,

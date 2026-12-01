@@ -48,18 +48,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedTextField
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 internal class HomeMenuEntry(val icon: ImageVector, val label: String, val onClick: () -> Unit)
 
 @Composable
 internal fun HomeTileMenu(entries: List<HomeMenuEntry>, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     DropdownMenu(
         expanded = true,
         onDismissRequest = onDismiss,
@@ -88,7 +88,7 @@ internal fun HomeSiteEditDialog(
     onDismiss: () -> Unit,
     onSave: (url: String, title: String, customIcon: Bitmap?, resetIcon: Boolean) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val site = request.site
     var name by remember(request) { mutableStateOf(site?.title ?: request.title) }
     var address by remember(request) { mutableStateOf(site?.url ?: request.url) }
@@ -102,13 +102,13 @@ internal fun HomeSiteEditDialog(
         onDispose { activity.pendingShortcutIconCallback = null }
     }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(if (site == null) R.string.home_tile_add_title else R.string.home_tile_edit_title),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(if (site == null) R.string.action_add else R.string.action_save),
                 onPositive = {
@@ -179,7 +179,7 @@ internal fun HomeSiteEditDialog(
                 }
             }
             Column(modifier = Modifier.weight(1f).padding(start = 16.dp)) {
-                ClintOutlinedTextField(
+                ModaFoxOutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
                     modifier = Modifier.fillMaxWidth(),
@@ -189,7 +189,7 @@ internal fun HomeSiteEditDialog(
                 )
             }
         }
-        ClintOutlinedTextField(
+        ModaFoxOutlinedTextField(
             value = address,
             onValueChange = { address = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -232,12 +232,13 @@ internal fun HomeFolderDialog(
     onRename: () -> Unit,
     siteMenu: (HomeSiteTile) -> List<HomeMenuEntry>
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = folder.name.ifBlank { stringResource(R.string.home_folder_default_name) },
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
+        titleAlign = androidx.compose.ui.text.style.TextAlign.Center,
         footer = {
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp)) {
                 TextButton(onClick = onRename) {
@@ -279,13 +280,13 @@ internal fun HomeFolderNameDialog(
     onSave: (String) -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.home_folder_rename),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.action_save),
                 onPositive = {
@@ -296,7 +297,7 @@ internal fun HomeFolderNameDialog(
             )
         }
     ) {
-        ClintOutlinedTextField(
+        ModaFoxOutlinedTextField(
             value = name,
             onValueChange = { name = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
@@ -314,8 +315,8 @@ internal fun HomeMoveToFolderDialog(
     onDismiss: () -> Unit,
     onPick: (folderId: String?) -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = stringResource(R.string.home_tile_move_to_folder),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
@@ -338,10 +339,10 @@ internal fun HomeMoveToFolderDialog(
 private fun HomeFolderRow(
     icon: ImageVector,
     label: String,
-    textColor: androidx.compose.ui.graphics.Color = LocalClintColors.current.onSurface,
+    textColor: androidx.compose.ui.graphics.Color = LocalModaFoxColors.current.onSurface,
     onClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

@@ -34,7 +34,6 @@ internal fun ProfileToolbarButton(activity: MainActivity) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .padding(start = 10.dp)
             .size(34.dp)
             .clip(CircleShape)
             .combinedClickable(

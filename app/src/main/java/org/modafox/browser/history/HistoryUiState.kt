@@ -3,7 +3,6 @@ package org.modafox.browser.history
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.modafox.browser.parental.ParentalGateRequest
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ListSortKey
 import org.modafox.browser.ui.listscreen.ListSortOrder
@@ -26,7 +25,6 @@ class HistoryUiState {
 
     var deleteConfirm by mutableStateOf<ConfirmDialogConfig?>(null)
     var clearAllConfirm by mutableStateOf<ConfirmDialogConfig?>(null)
-    var parentalGate by mutableStateOf<ParentalGateRequest?>(null)
 
     val selectedCount get() = selectedKeys.size
 

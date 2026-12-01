@@ -75,7 +75,7 @@ internal class BookmarkDatabase(context: Context) :
     }
 
     companion object {
-        const val DB_NAME        = "clint_bookmarks.db"
+        const val DB_NAME        = "modafox_bookmarks.db"
         const val DB_VERSION     = 4
         const val DEFAULT_PROFILE = "default"
         private const val REBUILD_TABLE = "bookmarks_rebuild"

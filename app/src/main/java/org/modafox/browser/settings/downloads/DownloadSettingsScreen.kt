@@ -2,7 +2,6 @@ package org.modafox.browser.settings.downloads
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.BatterySaver
-import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
@@ -14,13 +13,13 @@ import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.HourglassEmpty
 import androidx.compose.material.icons.filled.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Splitscreen
 import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VideoSettings
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.FileCopy
@@ -42,10 +41,10 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import org.modafox.browser.ui.ClintRadioButton
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintSlider
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxSlider
+import org.modafox.browser.ui.ModaFoxSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -59,7 +58,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -78,8 +76,8 @@ import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.settingsSearchHighlight
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.ui.theme.ClintColors
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.ModaFoxColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun DownloadSettingsScreen(
@@ -111,15 +109,16 @@ fun DownloadSettingsScreen(
     onHistoryNormalClick: () -> Unit,
     onHistoryIncognitoClick: () -> Unit,
     onKeepScreenOnClick: () -> Unit,
-    onDownloadLogClick: () -> Unit,
     onQuickDownloadClick: () -> Unit,
     onQuickDownloadImagesClick: () -> Unit,
     onDetectMegaLinksClick: () -> Unit,
     onDialogUiSelected: (String) -> Unit,
     onDuplicateHandlingSelected: (String) -> Unit,
-    onCustomizeClick: () -> Unit
+    onPushNotificationsClick: () -> Unit,
+    showEngineOnly: Boolean = false,
+    onEngineClick: () -> Unit = {}
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
 
     val customDownloadManagerName = remember(state.customDownloadManagerPackage) {
@@ -177,148 +176,123 @@ fun DownloadSettingsScreen(
             }
         }
     ) {
-        SettingsSectionLabel(stringResource(R.string.download_appearance_section))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Palette,
-                title = stringResource(R.string.download_appearance_title),
-                summary = stringResource(R.string.download_appearance_summary),
-                colors = colors,
-                onClick = onCustomizeClick
-            )
-        }
-
-        SettingsSectionLabel(stringResource(R.string.download_section_location))
-        SettingsSection(colors.cardBackground) {
-            val savedLocationsTitle = stringResource(R.string.download_saved_locations_title)
-            Column(Modifier.settingsSearchHighlight(savedLocationsTitle, colors.primary).padding(16.dp)) {
-                DownloadLocationDropdown(mode = state.locationMode, colors = colors, onModeSelected = onLocationModeSelected)
-                if (state.locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
-                    SavedLocationsList(
-                        title = savedLocationsTitle,
-                        locations = state.savedLocations,
-                        selected = state.customUri,
-                        colors = colors,
-                        onSelect = onSavedLocationSelected,
-                        onRemove = onSavedLocationRemoved,
-                        onAdd = onFolderRowClick
-                    )
-                } else {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp)
-                            .alpha(0.4f)
-                            .padding(4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
-                        Text(
-                            DEFAULT_DOWNLOAD_PATH, color = colors.onSurface, fontSize = 14.sp, fontFamily = FontFamily.Monospace,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp)
+        if (!showEngineOnly) {
+            SettingsSectionLabel(stringResource(R.string.download_section_location))
+            SettingsSection(colors.cardBackground) {
+                val savedLocationsTitle = stringResource(R.string.download_saved_locations_title)
+                Column(Modifier.settingsSearchHighlight(savedLocationsTitle, colors.primary).padding(16.dp)) {
+                    DownloadLocationDropdown(mode = state.locationMode, colors = colors, onModeSelected = onLocationModeSelected)
+                    if (state.locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
+                        SavedLocationsList(
+                            title = savedLocationsTitle,
+                            locations = state.savedLocations,
+                            selected = state.customUri,
+                            colors = colors,
+                            onSelect = onSavedLocationSelected,
+                            onRemove = onSavedLocationRemoved,
+                            onAdd = onFolderRowClick
                         )
+                    } else {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 12.dp)
+                                .alpha(0.4f)
+                                .padding(4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(androidx.compose.material.icons.Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
+                            Text(
+                                DEFAULT_DOWNLOAD_PATH, color = colors.onSurface, fontSize = 14.sp, fontFamily = FontFamily.Monospace,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp)
+                            )
+                        }
                     }
+                    Text(storageInfoText, color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
                 }
-                Text(storageInfoText, color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.Category,
+                    title = stringResource(R.string.download_categorize_title),
+                    summary = stringResource(R.string.download_categorize_summary),
+                    colors = colors,
+                    onClick = onCategorizeDownloadsClick,
+                    trailing = { ModaFoxSwitch(checked = state.categorizeDownloads) }
+                )
             }
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Category,
-                title = stringResource(R.string.download_categorize_title),
-                summary = stringResource(R.string.download_categorize_summary),
-                colors = colors,
-                onClick = onCategorizeDownloadsClick,
-                trailing = { ClintSwitch(checked = state.categorizeDownloads) }
-            )
-        }
 
-        SettingsSectionLabel(stringResource(R.string.download_section_general))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.FileCopy,
-                title = stringResource(R.string.download_duplicate_handling_title),
-                summary = stringResource(duplicateHandlingLabelRes(state.duplicateHandling)),
-                colors = colors,
-                onClick = { state.openDialog = DownloadSettingsDialog.DUPLICATE_HANDLING }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.FlashOn,
-                title = stringResource(R.string.download_quick_download_title),
-                summary = stringResource(R.string.download_quick_download_summary),
-                colors = colors,
-                onClick = onQuickDownloadClick,
-                trailing = { ClintSwitch(checked = state.quickDownload) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Image,
-                title = stringResource(R.string.download_quick_download_images_title),
-                summary = stringResource(R.string.download_quick_download_images_summary),
-                colors = colors,
-                enabled = !state.quickDownload,
-                onClick = { if (!state.quickDownload) onQuickDownloadImagesClick() },
-                trailing = { ClintSwitch(checked = state.quickDownloadImages && !state.quickDownload) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.CloudDownload,
-                title = stringResource(R.string.download_detect_mega_title),
-                summary = stringResource(R.string.download_detect_mega_summary),
-                colors = colors,
-                onClick = onDetectMegaLinksClick,
-                trailing = { ClintSwitch(checked = state.detectMegaLinks) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Visibility,
-                title = stringResource(R.string.download_keep_screen_on_title),
-                summary = stringResource(R.string.download_keep_screen_on_summary),
-                colors = colors,
-                onClick = onKeepScreenOnClick,
-                trailing = { ClintSwitch(checked = state.keepScreenOn) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.BugReport,
-                title = stringResource(R.string.download_log_title),
-                summary = stringResource(R.string.download_log_summary),
-                colors = colors,
-                onClick = onDownloadLogClick,
-                trailing = { ClintSwitch(checked = state.downloadLog) }
-            )
-        }
+            SettingsSectionLabel(stringResource(R.string.download_section_general))
+            SettingsSection(colors.cardBackground) {
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.FlashOn,
+                    title = stringResource(R.string.download_quick_download_title),
+                    summary = stringResource(R.string.download_quick_download_summary),
+                    colors = colors,
+                    onClick = onQuickDownloadClick,
+                    trailing = { ModaFoxSwitch(checked = state.quickDownload) }
+                )
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.Image,
+                    title = stringResource(R.string.download_quick_download_images_title),
+                    summary = stringResource(R.string.download_quick_download_images_summary),
+                    colors = colors,
+                    enabled = !state.quickDownload,
+                    onClick = { if (!state.quickDownload) onQuickDownloadImagesClick() },
+                    trailing = { ModaFoxSwitch(checked = state.quickDownloadImages && !state.quickDownload) }
+                )
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.Notifications,
+                    title = stringResource(R.string.download_push_notifications_title),
+                    summary = stringResource(R.string.download_push_notifications_summary),
+                    colors = colors,
+                    onClick = onPushNotificationsClick,
+                    trailing = { ModaFoxSwitch(checked = state.pushNotifications) }
+                )
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.Apps,
+                    title = stringResource(R.string.download_manager_title),
+                    summary = downloadManagerSummary,
+                    colors = colors,
+                    onClick = { state.openDialog = DownloadSettingsDialog.DOWNLOAD_MANAGER }
+                )
+            }
 
-        SettingsSectionLabel(stringResource(R.string.download_section_dialog_ui))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.ViewCompact,
-                title = stringResource(R.string.download_dialog_ui_title),
-                summary = stringResource(if (state.dialogUi == DownloadSettingsKeys.DIALOG_UI_COMPACT) R.string.download_dialog_ui_compact else R.string.download_dialog_ui_standard),
-                colors = colors,
-                onClick = { state.openDialog = DownloadSettingsDialog.DIALOG_UI }
-            )
-        }
+            SettingsSectionLabel(stringResource(R.string.download_section_history))
+            SettingsSection(colors.cardBackground) {
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.History,
+                    title = stringResource(R.string.download_history_normal_title),
+                    summary = stringResource(R.string.download_history_normal_summary),
+                    colors = colors,
+                    onClick = onHistoryNormalClick,
+                    trailing = { ModaFoxSwitch(checked = state.historyNormal) }
+                )
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = org.modafox.browser.ui.IncognitoIcon,
+                    title = stringResource(R.string.download_history_incognito_title),
+                    summary = stringResource(R.string.download_history_incognito_summary),
+                    colors = colors,
+                    onClick = onHistoryIncognitoClick,
+                    trailing = { ModaFoxSwitch(checked = state.historyIncognito) }
+                )
+            }
 
-        SettingsSectionLabel(stringResource(R.string.download_section_history))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.History,
-                title = stringResource(R.string.download_history_normal_title),
-                summary = stringResource(R.string.download_history_normal_summary),
-                colors = colors,
-                onClick = onHistoryNormalClick,
-                trailing = { ClintSwitch(checked = state.historyNormal) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.VisibilityOff,
-                title = stringResource(R.string.download_history_incognito_title),
-                summary = stringResource(R.string.download_history_incognito_summary),
-                colors = colors,
-                onClick = onHistoryIncognitoClick,
-                trailing = { ClintSwitch(checked = state.historyIncognito) }
-            )
+            SettingsSectionLabel(stringResource(R.string.settings_group_advanced))
+            SettingsSection(colors.cardBackground) {
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.Tune,
+                    title = stringResource(R.string.download_engine_title),
+                    summary = stringResource(R.string.download_engine_summary),
+                    colors = colors,
+                    showChevron = true,
+                    onClick = onEngineClick
+                )
+            }
+            return@SettingsScreenScaffold
         }
 
         SettingsSectionLabel(stringResource(R.string.download_section_network))
@@ -329,38 +303,35 @@ fun DownloadSettingsScreen(
                 summary = stringResource(R.string.download_unmetered_only_summary),
                 colors = colors,
                 onClick = onUnmeteredOnlyClick,
-                trailing = { ClintSwitch(checked = state.unmeteredOnly) }
+                trailing = { ModaFoxSwitch(checked = state.unmeteredOnly) }
             )
-        }
-
-        SettingsSectionLabel(stringResource(R.string.download_section_scheduling))
-        SettingsSection(colors.cardBackground) {
+            RowDivider(colors.divider)
             SettingsRow(
                 icon = androidx.compose.material.icons.Icons.Filled.DateRange,
                 title = stringResource(R.string.download_schedule_enabled_title),
                 summary = stringResource(R.string.download_schedule_enabled_summary, scheduleStartText, scheduleEndText),
                 colors = colors,
                 onClick = onScheduleEnabledClick,
-                trailing = { ClintSwitch(checked = state.scheduleEnabled) }
+                trailing = { ModaFoxSwitch(checked = state.scheduleEnabled) }
             )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.HourglassEmpty,
-                title = stringResource(R.string.download_schedule_start_title),
-                summary = scheduleStartText,
-                colors = colors,
-                enabled = state.scheduleEnabled,
-                onClick = { if (state.scheduleEnabled) onScheduleStartClick() }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.HourglassEmpty,
-                title = stringResource(R.string.download_schedule_end_title),
-                summary = scheduleEndText,
-                colors = colors,
-                enabled = state.scheduleEnabled,
-                onClick = { if (state.scheduleEnabled) onScheduleEndClick() }
-            )
+            if (state.scheduleEnabled) {
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.HourglassEmpty,
+                    title = stringResource(R.string.download_schedule_start_title),
+                    summary = scheduleStartText,
+                    colors = colors,
+                    onClick = onScheduleStartClick
+                )
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.HourglassEmpty,
+                    title = stringResource(R.string.download_schedule_end_title),
+                    summary = scheduleEndText,
+                    colors = colors,
+                    onClick = onScheduleEndClick
+                )
+            }
         }
 
         SettingsSectionLabel(stringResource(R.string.download_section_concurrent))
@@ -379,10 +350,7 @@ fun DownloadSettingsScreen(
                 colors = colors,
                 onValueChange = onConcurrentDownloadsChange
             )
-        }
-
-        SettingsSectionLabel(stringResource(R.string.download_section_split_parts))
-        SettingsSection(colors.cardBackground) {
+            RowDivider(colors.divider)
             SliderSettingsCard(
                 icon = androidx.compose.material.icons.Icons.Filled.Splitscreen,
                 title = stringResource(R.string.download_split_parts_title),
@@ -393,10 +361,7 @@ fun DownloadSettingsScreen(
                 colors = colors,
                 onValueChange = { onSplitPartsChange(org.modafox.browser.downloads.autoSliderValue(it, 32)) }
             )
-        }
-
-        SettingsSectionLabel(stringResource(R.string.download_section_multithreading))
-        SettingsSection(colors.cardBackground) {
+            RowDivider(colors.divider)
             SliderSettingsCard(
                 icon = androidx.compose.material.icons.Icons.Filled.KeyboardDoubleArrowDown,
                 title = stringResource(R.string.download_multithreading_title),
@@ -407,10 +372,7 @@ fun DownloadSettingsScreen(
                 colors = colors,
                 onValueChange = { onMultithreadingPartsChange(org.modafox.browser.downloads.autoSliderValue(it, 8)) }
             )
-        }
-
-        SettingsSectionLabel(stringResource(R.string.download_section_stream_segments))
-        SettingsSection(colors.cardBackground) {
+            RowDivider(colors.divider)
             SliderSettingsCard(
                 icon = androidx.compose.material.icons.Icons.Filled.VideoSettings,
                 title = stringResource(R.string.download_concurrent_segments_title),
@@ -460,44 +422,77 @@ fun DownloadSettingsScreen(
                 summary = stringResource(R.string.download_retry_enabled_summary),
                 colors = colors,
                 onClick = onRetryEnabledClick,
-                trailing = { ClintSwitch(checked = state.retryEnabled) }
+                trailing = { ModaFoxSwitch(checked = state.retryEnabled) }
             )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Storage,
-                title = stringResource(R.string.download_retry_unrecoverable_title),
-                summary = stringResource(R.string.download_retry_unrecoverable_summary),
-                colors = colors,
-                enabled = state.retryEnabled,
-                onClick = { if (state.retryEnabled) onRetryUnrecoverableClick() },
-                trailing = { ClintSwitch(checked = state.retryUnrecoverable) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Numbers,
-                title = stringResource(R.string.download_retry_count_title),
-                summary = if (state.retryCount == 0) {
-                    stringResource(R.string.download_retry_count_unlimited)
-                } else {
-                    stringResource(R.string.download_retry_count_value, state.retryCount)
-                },
-                colors = colors,
-                enabled = state.retryEnabled,
-                onClick = { if (state.retryEnabled) state.openDialog = DownloadSettingsDialog.RETRY_COUNT }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.HourglassEmpty,
-                title = stringResource(R.string.download_retry_interval_title),
-                summary = stringResource(R.string.download_retry_interval_value, state.retryInterval),
-                colors = colors,
-                enabled = state.retryEnabled,
-                onClick = { if (state.retryEnabled) state.openDialog = DownloadSettingsDialog.RETRY_INTERVAL }
-            )
+            if (state.retryEnabled) {
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.Storage,
+                    title = stringResource(R.string.download_retry_unrecoverable_title),
+                    summary = stringResource(R.string.download_retry_unrecoverable_summary),
+                    colors = colors,
+                    onClick = onRetryUnrecoverableClick,
+                    trailing = { ModaFoxSwitch(checked = state.retryUnrecoverable) }
+                )
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.Numbers,
+                    title = stringResource(R.string.download_retry_count_title),
+                    summary = if (state.retryCount == 0) {
+                        stringResource(R.string.download_retry_count_unlimited)
+                    } else {
+                        stringResource(R.string.download_retry_count_value, state.retryCount)
+                    },
+                    colors = colors,
+                    onClick = { state.openDialog = DownloadSettingsDialog.RETRY_COUNT }
+                )
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.HourglassEmpty,
+                    title = stringResource(R.string.download_retry_interval_title),
+                    summary = stringResource(R.string.download_retry_interval_value, state.retryInterval),
+                    colors = colors,
+                    onClick = { state.openDialog = DownloadSettingsDialog.RETRY_INTERVAL }
+                )
+            }
         }
 
-        SettingsSectionLabel(stringResource(R.string.download_section_measurement))
+        SettingsSectionLabel(stringResource(R.string.download_section_general))
         SettingsSection(colors.cardBackground) {
+            SettingsRow(
+                icon = androidx.compose.material.icons.Icons.Filled.FileCopy,
+                title = stringResource(R.string.download_duplicate_handling_title),
+                summary = stringResource(duplicateHandlingLabelRes(state.duplicateHandling)),
+                colors = colors,
+                onClick = { state.openDialog = DownloadSettingsDialog.DUPLICATE_HANDLING }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = androidx.compose.material.icons.Icons.Filled.ViewCompact,
+                title = stringResource(R.string.download_dialog_ui_title),
+                summary = stringResource(if (state.dialogUi == DownloadSettingsKeys.DIALOG_UI_COMPACT) R.string.download_dialog_ui_compact else R.string.download_dialog_ui_standard),
+                colors = colors,
+                onClick = { state.openDialog = DownloadSettingsDialog.DIALOG_UI }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = androidx.compose.material.icons.Icons.Filled.CloudDownload,
+                title = stringResource(R.string.download_detect_mega_title),
+                summary = stringResource(R.string.download_detect_mega_summary),
+                colors = colors,
+                onClick = onDetectMegaLinksClick,
+                trailing = { ModaFoxSwitch(checked = state.detectMegaLinks) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = androidx.compose.material.icons.Icons.Filled.Visibility,
+                title = stringResource(R.string.download_keep_screen_on_title),
+                summary = stringResource(R.string.download_keep_screen_on_summary),
+                colors = colors,
+                onClick = onKeepScreenOnClick,
+                trailing = { ModaFoxSwitch(checked = state.keepScreenOn) }
+            )
+            RowDivider(colors.divider)
             SettingsRow(
                 icon = androidx.compose.material.icons.Icons.Filled.FormatSize,
                 title = stringResource(R.string.measurement_system_title),
@@ -529,17 +524,6 @@ fun DownloadSettingsScreen(
                 )
             }
         }
-
-        SettingsSectionLabel(stringResource(R.string.download_section_manager))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = androidx.compose.material.icons.Icons.Filled.Apps,
-                title = stringResource(R.string.download_manager_title),
-                summary = downloadManagerSummary,
-                colors = colors,
-                onClick = { state.openDialog = DownloadSettingsDialog.DOWNLOAD_MANAGER }
-            )
-        }
     }
 }
 
@@ -548,7 +532,7 @@ private fun SavedLocationsList(
     title: String,
     locations: List<android.net.Uri>,
     selected: android.net.Uri?,
-    colors: ClintColors,
+    colors: ModaFoxColors,
     onSelect: (android.net.Uri) -> Unit,
     onRemove: (android.net.Uri) -> Unit,
     onAdd: () -> Unit
@@ -566,7 +550,7 @@ private fun SavedLocationsList(
                 .padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ClintRadioButton(selected = uri == selected)
+            ModaFoxRadioButton(selected = uri == selected)
             Text(
                 uriToDisplayPath(uri), color = colors.onSurface, fontSize = 14.sp, fontFamily = FontFamily.Monospace,
                 maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f).padding(start = 8.dp)
@@ -599,7 +583,7 @@ private fun SavedLocationsList(
 }
 
 @Composable
-private fun DownloadLocationDropdown(mode: String, colors: ClintColors, onModeSelected: (String) -> Unit) {
+private fun DownloadLocationDropdown(mode: String, colors: ModaFoxColors, onModeSelected: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     var anchorWidthPx by remember { mutableStateOf(0) }
     val density = LocalDensity.current
@@ -614,7 +598,7 @@ private fun DownloadLocationDropdown(mode: String, colors: ClintColors, onModeSe
             .fillMaxWidth()
             .onGloballyPositioned { coordinates -> anchorWidthPx = coordinates.size.width }
     ) {
-        ClintOutlinedTextField(
+        ModaFoxOutlinedTextField(
             value = selectedLabel,
             onValueChange = {},
             readOnly = true,
@@ -651,7 +635,7 @@ private fun SliderSettingsCard(
     value: Int,
     valueRange: IntRange,
     summary: String,
-    colors: ClintColors,
+    colors: ModaFoxColors,
     onValueChange: (Int) -> Unit
 ) {
     Column(Modifier.fillMaxWidth().settingsSearchHighlight(title, colors.primary).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
@@ -662,7 +646,7 @@ private fun SliderSettingsCard(
                 Text(description, color = colors.secondaryText, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 2.dp))
             }
         }
-        ClintSlider(
+        ModaFoxSlider(
             value = value.toFloat(),
             onValueChange = { onValueChange(it.toInt()) },
             valueRange = valueRange.first.toFloat()..valueRange.last.toFloat(),
@@ -678,7 +662,7 @@ private fun downloadManagerOptionLabelRes(appId: String): Int = when (appId) {
     org.modafox.browser.downloads.DownloadManagerAppIds.ONEDM_PLUS -> R.string.download_manager_option_1dm_plus
     org.modafox.browser.downloads.DownloadManagerAppIds.ONEDM_LITE -> R.string.download_manager_option_1dm_lite
     org.modafox.browser.downloads.DownloadManagerAppIds.ADM -> R.string.download_manager_option_adm
-    else -> R.string.download_manager_option_clint
+    else -> R.string.download_manager_option_modafox
 }
 
 private fun formatMinutesOfDay(context: android.content.Context, minutes: Int): String {

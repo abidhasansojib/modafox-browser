@@ -1,6 +1,6 @@
 package org.modafox.browser.mediacapture.download
 
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
@@ -22,7 +22,7 @@ object HlsAesDecryptor {
         StreamRequestHeaders.apply(builder, keyUri, referer, cookies, userAgent, extraHeaders)
 
         return try {
-            ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
+            ModaFoxDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
                 if (!resp.isSuccessful) return null
                 val bytes = resp.body.bytes()
                 if (bytes.size != 16) return null

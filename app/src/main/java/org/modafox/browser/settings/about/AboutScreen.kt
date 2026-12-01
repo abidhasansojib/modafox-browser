@@ -25,8 +25,8 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.BrandConfig
 import org.modafox.browser.R
 import org.modafox.browser.settings.common.SettingsScreenScaffold
-import org.modafox.browser.ui.theme.ClintColors
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.ModaFoxColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private const val KEEP_ANDROID_OPEN_URL = "https://keepandroidopen.org"
 private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -41,13 +41,10 @@ private const val SIMPLEMAGIC_URL = "https://github.com/j256/simplemagic"
 private const val SIMPLEMAGIC_LICENSE_URL = "https://opensource.org/licenses/ISC"
 private const val ANDROIDSVG_URL = "https://github.com/BigBadaboom/androidsvg"
 private const val COROUTINES_URL = "https://github.com/Kotlin/kotlinx.coroutines"
-private const val BOUNCYCASTLE_URL = "https://www.bouncycastle.org"
-private const val BOUNCYCASTLE_LICENSE_URL = "https://www.bouncycastle.org/licence.html"
 private const val MEDIA3_URL = "https://developer.android.com/guide/topics/media/media3"
-private const val COLORPICKER_URL = "https://github.com/skydoves/colorpicker-compose"
 
 @Composable
-private fun AboutCard(label: String, colors: ClintColors, content: @Composable () -> Unit) {
+private fun AboutCard(label: String, colors: ModaFoxColors, content: @Composable () -> Unit) {
     Surface(
         color = colors.cardBackground,
         shape = RoundedCornerShape(14.dp),
@@ -76,7 +73,7 @@ private fun AboutThinDivider(color: Color) {
 private fun AboutLinkRow(
     label: String,
     linkText: String,
-    colors: ClintColors,
+    colors: ModaFoxColors,
     onClick: () -> Unit,
     labelLineHeight: TextUnit = TextUnit.Unspecified
 ) {
@@ -102,7 +99,7 @@ private fun AboutLinkRow(
 }
 
 @Composable
-private fun AboutStandaloneLink(text: String, colors: ClintColors, onClick: () -> Unit) {
+private fun AboutStandaloneLink(text: String, colors: ModaFoxColors, onClick: () -> Unit) {
     Text(
         text,
         color = colors.primary,
@@ -117,7 +114,7 @@ private fun AboutLibraryEntry(
     linkLabel: String,
     licenseLabel: String,
     usageText: String,
-    colors: ClintColors,
+    colors: ModaFoxColors,
     onLinkClick: () -> Unit,
     onLicenseClick: () -> Unit
 ) {
@@ -153,7 +150,7 @@ fun AboutScreen(
     onTermsClick: () -> Unit,
     onAttributionClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     SettingsScreenScaffold {
         Row(
@@ -161,7 +158,7 @@ fun AboutScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Image(
-                painterResource(R.drawable.ic_clint_logo),
+                painterResource(R.drawable.ic_modafox_logo),
                 contentDescription = stringResource(R.string.app_name),
                 modifier = Modifier.size(80.dp)
             )
@@ -298,21 +295,9 @@ fun AboutScreen(
             )
             AboutThinDivider(colors.surfaceVariant)
             AboutLibraryEntry(
-                stringResource(R.string.about_library_bouncycastle_label), stringResource(R.string.about_library_bouncycastle_license),
-                stringResource(R.string.about_library_bouncycastle_usage), colors,
-                { onLinkClick(BOUNCYCASTLE_URL) }, { onLinkClick(BOUNCYCASTLE_LICENSE_URL) }
-            )
-            AboutThinDivider(colors.surfaceVariant)
-            AboutLibraryEntry(
                 stringResource(R.string.about_library_media3_label), stringResource(R.string.about_library_media3_license),
                 stringResource(R.string.about_library_media3_usage), colors,
                 { onLinkClick(MEDIA3_URL) }, { onLinkClick(APACHE_2_LICENSE_URL) }
-            )
-            AboutThinDivider(colors.surfaceVariant)
-            AboutLibraryEntry(
-                stringResource(R.string.about_library_colorpicker_label), stringResource(R.string.about_library_colorpicker_license),
-                stringResource(R.string.about_library_colorpicker_usage), colors,
-                { onLinkClick(COLORPICKER_URL) }, { onLinkClick(APACHE_2_LICENSE_URL) }
             )
         }
 

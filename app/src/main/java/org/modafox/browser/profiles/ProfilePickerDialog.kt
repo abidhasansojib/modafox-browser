@@ -17,9 +17,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun ProfilePickerDialog(
@@ -32,13 +32,13 @@ fun ProfilePickerDialog(
     title: String = stringResource(R.string.profiles_picker_title),
     selectedId: String? = null
 ) {
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.profiles_picker_manage),
                 onPositive = onManage
@@ -54,7 +54,7 @@ fun ProfilePickerDialog(
 
 @Composable
 private fun PickerRow(name: String, color: Int, selected: Boolean, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically

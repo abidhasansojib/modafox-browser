@@ -5,8 +5,8 @@ import android.widget.Toast
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.showClintSnackbar
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.showModaFoxSnackbar
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 
 internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -20,7 +20,7 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
     val displayUrl = item.mega?.link?.takeIf { it.isNotBlank() } ?: item.url
 
     overlayContent = {
-        ClintComposeTheme(theme = theme) {
+        ModaFoxComposeTheme(theme = theme) {
             DownloadRequestDialog(
                 hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                 url = displayUrl,
@@ -59,7 +59,7 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
                         categorizeEnabled = submission.categorizeEnabled,
                         startPaused = submission.startPaused,
                         onDismiss = {
-                            this@showRedownloadDialog.showClintSnackbar(
+                            this@showRedownloadDialog.showModaFoxSnackbar(
                                 message = getString(
                                     if (submission.startPaused) R.string.download_added_paused else R.string.toast_downloading,
                                     submission.filename
@@ -68,7 +68,7 @@ internal fun DownloadsActivity.showRedownloadDialog(item: DownloadItem) {
                                 onAction = { DownloadsActivity.open(this@showRedownloadDialog) }
                             )
                             dismiss()
-                            ClintDownloadManager.remove(this@showRedownloadDialog, item.id, true)
+                            ModaFoxDownloadManager.remove(this@showRedownloadDialog, item.id, true)
                             lastRefreshMs = 0L
                         }
                     )
@@ -103,19 +103,19 @@ private fun DownloadsActivity.performRedownload(
     fun startRedownload(effectiveUnmeteredOnly: Boolean) {
         if (DownloadFileHelper.isCustomLocationAccessible(this, locationMode, customLocationUri)) onDismiss()
         if (item.isStream) {
-            ClintDownloadManager.enqueueStreamFromItem(this, item, filename, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled, startPaused)
+            ModaFoxDownloadManager.enqueueStreamFromItem(this, item, filename, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled, startPaused)
             return
         }
         val mega = item.mega
         if (mega != null) {
-            ClintDownloadManager.enqueueMega(
+            ModaFoxDownloadManager.enqueueMega(
                 this, listOf(MegaDownloadEntry(mega, filename, item.totalBytes, item.url)), item.userAgent,
                 retryEnabled, effectiveUnmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec,
                 locationMode, customLocationUri, categorizeEnabled = categorizeEnabled, startPaused = startPaused
             )
             return
         }
-        ClintDownloadManager.enqueue(this, item.url, filename, item.userAgent, item.referer, item.cookies, retryEnabled, effectiveUnmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled = categorizeEnabled, pageUrl = item.pageUrl, startPaused = startPaused)
+        ModaFoxDownloadManager.enqueue(this, item.url, filename, item.userAgent, item.referer, item.cookies, retryEnabled, effectiveUnmeteredOnly, splitParts, multithreadingParts, speedLimitBytesPerSec, locationMode, customLocationUri, categorizeEnabled = categorizeEnabled, pageUrl = item.pageUrl, startPaused = startPaused)
     }
     if (startPaused) {
         startRedownload(unmeteredOnly)

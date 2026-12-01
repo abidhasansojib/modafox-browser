@@ -16,8 +16,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 class HttpsOnlyRequest(
     val host: String,
@@ -41,11 +41,11 @@ class HttpsOnlyRequest(
 
 @Composable
 internal fun HttpsOnlyDialog(request: HttpsOnlyRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     DisposableEffect(request) { onDispose { request.cancel() } }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.https_only_blocked_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = { request.cancel(); onDismiss() },

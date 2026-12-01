@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintRadioButton
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxRadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,8 +22,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun AddSiteDialog(
@@ -33,11 +33,11 @@ fun AddSiteDialog(
     onConfirm: (origin: String, allowed: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var origin by remember { mutableStateOf("") }
     var allowed by remember { mutableStateOf(true) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -52,7 +52,7 @@ fun AddSiteDialog(
             }
         }
     ) {
-        ClintOutlinedTextField(
+        ModaFoxOutlinedTextField(
             value = origin,
             onValueChange = { origin = it },
             label = { Text(stringResource(R.string.site_permission_website_hint)) },
@@ -65,7 +65,7 @@ fun AddSiteDialog(
                     Modifier.fillMaxWidth().clickable { allowed = true }.padding(vertical = 10.dp, horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ClintRadioButton(selected = allowed)
+                    ModaFoxRadioButton(selected = allowed)
                     Text(
                         stringResource(R.string.site_permission_state_allowed),
                         color = colors.onSurface, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp)
@@ -75,7 +75,7 @@ fun AddSiteDialog(
                     Modifier.fillMaxWidth().clickable { allowed = false }.padding(vertical = 10.dp, horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ClintRadioButton(selected = !allowed)
+                    ModaFoxRadioButton(selected = !allowed)
                     Text(
                         stringResource(R.string.site_permission_state_denied),
                         color = colors.onSurface, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp)
@@ -94,11 +94,11 @@ fun AddSiteModeDialog(
     onConfirm: (origin: String, state: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var origin by remember { mutableStateOf("") }
     var selected by remember { mutableStateOf(options.first().first) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -113,7 +113,7 @@ fun AddSiteModeDialog(
             }
         }
     ) {
-        ClintOutlinedTextField(
+        ModaFoxOutlinedTextField(
             value = origin,
             onValueChange = { origin = it },
             label = { Text(stringResource(R.string.site_permission_website_hint)) },
@@ -126,7 +126,7 @@ fun AddSiteModeDialog(
                     Modifier.fillMaxWidth().clickable { selected = value }.padding(vertical = 10.dp, horizontal = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ClintRadioButton(selected = selected == value)
+                    ModaFoxRadioButton(selected = selected == value)
                     Text(
                         stringResource(labelRes),
                         color = colors.onSurface, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp)
@@ -145,8 +145,8 @@ fun SiteListDeleteConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,

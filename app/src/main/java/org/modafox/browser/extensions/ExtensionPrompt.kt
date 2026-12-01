@@ -1,5 +1,8 @@
 package org.modafox.browser.extensions
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
@@ -51,7 +54,9 @@ class ExtensionPopup(
     val title: String,
     val session: GeckoSession,
     val fullScreen: Boolean
-)
+) {
+    var canGoBack by mutableStateOf(false)
+}
 
 class ExtensionFileRequest(
     val mimeTypes: Array<String>,

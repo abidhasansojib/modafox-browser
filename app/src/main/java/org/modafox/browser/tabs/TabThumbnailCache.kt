@@ -8,14 +8,14 @@ import android.graphics.Paint
 import android.graphics.PaintFlagsDrawFilter
 import android.os.Build
 import android.util.LruCache
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 
 object TabThumbnailCache {
-    private const val MAX_DIMENSION_PX = 1024
+    private const val MAX_DIMENSION_PX = 512
     const val DIR_NAME = "tab_thumbnails"
     private const val WEBP_QUALITY = 85
 
@@ -31,7 +31,7 @@ object TabThumbnailCache {
 
     private val incognitoCache = ConcurrentHashMap<String, Bitmap>()
 
-    fun capture(tabId: String, webView: ClintWebView, isIncognito: Boolean = false) {
+    fun capture(tabId: String, webView: ModaFoxWebView, isIncognito: Boolean = false) {
         if (webView.width <= 0 || webView.height <= 0) return
         val context = webView.context.applicationContext
         webView.captureBitmap { bitmap ->

@@ -10,5 +10,6 @@ data class TabPreview(
     val profileId: String = "default",
     val audio: TabAudioState? = null,
     val groupId: String? = null,
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    val isSuspended: Boolean = false
 )

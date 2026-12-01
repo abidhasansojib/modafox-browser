@@ -42,10 +42,10 @@ internal object DownloadFileHelper {
     }
 
     fun tempDownloadDir(context: Context?): File {
-        return context?.getExternalFilesDir("clint_downloads_temp")
+        return context?.getExternalFilesDir("modafox_downloads_temp")
             ?: File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                ".clint_temp"
+                ".modafox_temp"
             )
     }
 

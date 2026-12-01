@@ -19,9 +19,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintRadioButton
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 enum class LibraryViewMode(val key: String, val label: Int) {
     GRID("grid", R.string.downloads_view_mode_grid),
@@ -64,8 +64,8 @@ internal fun LibraryViewModeDialog(
     onDismiss: () -> Unit,
     onSelect: (LibraryViewMode) -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = stringResource(R.string.downloads_view_mode),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
@@ -82,7 +82,7 @@ internal fun LibraryViewModeDialog(
                     .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ClintRadioButton(selected = selected)
+                ModaFoxRadioButton(selected = selected)
                 Text(
                     stringResource(mode.label),
                     color = colors.onSurface,

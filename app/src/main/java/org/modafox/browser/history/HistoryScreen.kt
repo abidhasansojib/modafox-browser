@@ -65,8 +65,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.ui.AdaptiveWidthContainer
-import org.modafox.browser.ui.rememberClintFavicon
-import org.modafox.browser.ui.listscreen.ClintSearchField
+import org.modafox.browser.ui.rememberModaFoxFavicon
+import org.modafox.browser.ui.listscreen.ModaFoxSearchField
 import org.modafox.browser.ui.listscreen.ListFastScroller
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.ListSortKey
@@ -74,7 +74,7 @@ import org.modafox.browser.ui.listscreen.ListSortOrder
 import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.listscreen.SelectionOptionsMenu
 import org.modafox.browser.ui.listscreen.SortMenu
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -116,7 +116,7 @@ fun HistoryScreen(
     onClearAllClick: () -> Unit,
     onDeleteBrowsingDataClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val displayed = remember(state.items, state.searchQuery, state.sortKey, state.sortOrder) {
         filterAndSortHistory(state.items, state.searchQuery, state.sortKey, state.sortOrder)
     }
@@ -226,7 +226,7 @@ private fun HistoryToolbar(
     onClearAllClick: () -> Unit,
     onDeleteBrowsingDataClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val showToolbarIcons = !state.isInSelectionMode && !state.isSearchMode
     val toolbarColor by animateColorAsState(
         if (state.isInSelectionMode) lerp(colors.background, colors.primary, 0.14f) else colors.background,
@@ -244,7 +244,7 @@ private fun HistoryToolbar(
             }
 
             if (state.isSearchMode) {
-                ClintSearchField(
+                ModaFoxSearchField(
                     query = state.searchQuery,
                     onQueryChange = { state.searchQuery = it },
                     hint = stringResource(R.string.history_search_hint),
@@ -309,7 +309,7 @@ private fun HistoryToolbar(
 
 @Composable
 private fun HistoryActionsMenu(expanded: Boolean, onDismiss: () -> Unit, onClearAllClick: () -> Unit, onDeleteBrowsingDataClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -328,7 +328,7 @@ private fun HistoryActionsMenu(expanded: Boolean, onDismiss: () -> Unit, onClear
 
 @Composable
 private fun HistorySectionHeader(label: HistorySectionLabel, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val text = when (label) {
         is HistorySectionLabel.Letter -> label.letter
         is HistorySectionLabel.Bucket -> stringResource(
@@ -363,7 +363,7 @@ private fun HistoryRow(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val isUrl = isHistoryUrl(item)
@@ -392,7 +392,7 @@ private fun HistoryRow(
             .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val favicon = if (isUrl) rememberClintFavicon(item.query) else null
+        val favicon = if (isUrl) rememberModaFoxFavicon(item.query) else null
         Box(
             Modifier
                 .size(40.dp)
@@ -446,7 +446,7 @@ private fun HistoryRow(
 
 @Composable
 private fun HistoryEmptyState(query: String, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val isSearching = query.isNotEmpty()
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,

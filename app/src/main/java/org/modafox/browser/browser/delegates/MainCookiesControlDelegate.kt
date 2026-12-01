@@ -3,19 +3,19 @@ package org.modafox.browser.browser.delegates
 import android.net.Uri
 import androidx.lifecycle.lifecycleScope
 import org.modafox.browser.R
-import org.modafox.browser.backup.AuthGateResult
-import org.modafox.browser.backup.BackupAuthGate
+import org.modafox.browser.privacy.AuthGateResult
+import org.modafox.browser.privacy.DeviceAuthGate
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.cookiescontrol.CookiesControlStore
 import org.modafox.browser.browser.dialogs.CookiesControlExportRequest
 import org.modafox.browser.browser.dialogs.CookiesControlImportRequest
 import org.modafox.browser.browser.dialogs.CookiesControlRequest
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
-import org.modafox.browser.ui.showClintSnackbar
+import org.modafox.browser.ui.showModaFoxSnackbar
 import kotlinx.coroutines.launch
 
-internal data class CookiesControlTarget(val webView: ClintWebView, val url: String, val host: String) {
+internal data class CookiesControlTarget(val webView: ModaFoxWebView, val url: String, val host: String) {
     val storeId: String? get() = webView.cookieStoreId
 }
 
@@ -52,7 +52,7 @@ private fun MainActivity.confirmDeleteCookies(target: CookiesControlTarget) {
                 } else {
                     getString(R.string.cookies_control_delete_done, target.host)
                 }
-                showClintSnackbar(message)
+                showModaFoxSnackbar(message)
                 target.webView.reload()
             }
         },
@@ -62,7 +62,7 @@ private fun MainActivity.confirmDeleteCookies(target: CookiesControlTarget) {
 
 private fun MainActivity.requireCookiesControlAuth(subtitleRes: Int, onSuccess: () -> Unit) {
     lifecycleScope.launch {
-        val result = BackupAuthGate.authenticate(
+        val result = DeviceAuthGate.authenticate(
             this@requireCookiesControlAuth,
             getString(R.string.backup_auth_title),
             getString(subtitleRes)
@@ -84,19 +84,19 @@ private fun MainActivity.requireCookiesControlAuth(subtitleRes: Int, onSuccess: 
 private fun MainActivity.startCookiesControlExport(target: CookiesControlTarget) {
     lifecycleScope.launch {
         if (CookiesControlStore.count(target.url, target.storeId) == 0) {
-            showClintSnackbar(getString(R.string.cookies_control_export_none))
+            showModaFoxSnackbar(getString(R.string.cookies_control_export_none))
             return@launch
         }
         requireCookiesControlAuth(R.string.cookies_control_auth_subtitle_export) {
             lifecycleScope.launch {
                 val content = CookiesControlStore.buildExport(target.url, target.storeId)
                 if (content == null) {
-                    showClintSnackbar(getString(R.string.cookies_control_export_none))
+                    showModaFoxSnackbar(getString(R.string.cookies_control_export_none))
                 } else {
                     uiState.cookiesControlExportRequest = CookiesControlExportRequest(
                         host = target.host,
                         cookies = content,
-                        onCopied = { showClintSnackbar(getString(R.string.cookies_control_export_copied)) }
+                        onCopied = { showModaFoxSnackbar(getString(R.string.cookies_control_export_copied)) }
                     )
                 }
             }
@@ -117,15 +117,15 @@ private fun MainActivity.importCookies(target: CookiesControlTarget, text: Strin
     lifecycleScope.launch {
         val result = runCatching { CookiesControlStore.import(target.url, target.storeId, text) }.getOrNull()
         when {
-            result == null -> showClintSnackbar(getString(R.string.cookies_control_import_failed))
-            result.imported == 0 -> showClintSnackbar(getString(R.string.cookies_control_import_none))
+            result == null -> showModaFoxSnackbar(getString(R.string.cookies_control_import_failed))
+            result.imported == 0 -> showModaFoxSnackbar(getString(R.string.cookies_control_import_none))
             else -> {
                 val message = if (result.skipped > 0) {
                     getString(R.string.cookies_control_import_done_skipped, result.imported, result.skipped)
                 } else {
                     getString(R.string.cookies_control_import_done, result.imported)
                 }
-                showClintSnackbar(message)
+                showModaFoxSnackbar(message)
                 target.webView.reload()
             }
         }

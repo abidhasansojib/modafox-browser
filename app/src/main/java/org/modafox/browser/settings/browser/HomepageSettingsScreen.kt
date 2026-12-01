@@ -80,7 +80,7 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.home.HOMEPAGE_ALL_ACTIONS
 import org.modafox.browser.browser.home.HOMEPAGE_ALL_WIDGETS
-import org.modafox.browser.browser.home.HOMEPAGE_CLINT
+import org.modafox.browser.browser.home.HOMEPAGE_MODAFOX
 import org.modafox.browser.browser.home.HOMEPAGE_COLUMN_CHOICES
 import org.modafox.browser.browser.home.HOMEPAGE_CUSTOM
 import org.modafox.browser.browser.home.HOMEPAGE_DESIGN_CUSTOM_GRADIENT
@@ -152,9 +152,9 @@ import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.ui.ClintColorPickerDialog
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxColorPickerDialog
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -172,10 +172,10 @@ private fun HomepageSwitchRow(
         icon = icon,
         title = title,
         summary = summary,
-        colors = LocalClintColors.current,
+        colors = LocalModaFoxColors.current,
         enabled = enabled,
         onClick = { if (enabled) onToggle() },
-        trailing = { ClintSwitch(checked = checked && enabled) }
+        trailing = { ModaFoxSwitch(checked = checked && enabled) }
     )
 }
 
@@ -188,7 +188,7 @@ private fun HomepageValueRow(
     swatch: Color? = null,
     onClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     SettingsRow(
         icon = icon,
         title = title,
@@ -212,7 +212,7 @@ private fun HomepageValueRow(
 
 @Composable
 private fun HomepagePreviewCard(layout: HomepageLayout, profileId: String?, enabled: Boolean, onExpand: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Surface(
         color = colors.cardBackground,
         shape = RoundedCornerShape(24.dp),
@@ -264,11 +264,11 @@ private fun HomepagePreviewOverlay(layout: HomepageLayout, profileId: String?, o
 
 @Composable
 fun HomepageSettingsPane(activity: SettingsActivity) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
-    var homepage by remember { mutableStateOf(prefs.getString(PREF_HOMEPAGE, HOMEPAGE_CLINT) ?: HOMEPAGE_CLINT) }
+    var homepage by remember { mutableStateOf(prefs.getString(PREF_HOMEPAGE, HOMEPAGE_MODAFOX) ?: HOMEPAGE_MODAFOX) }
     var customUrl by remember { mutableStateOf(prefs.getString(PREF_HOMEPAGE_CUSTOM_URL, "") ?: "") }
     var homepageDialogOpen by remember { mutableStateOf(false) }
     var designDialogOpen by remember { mutableStateOf(false) }
@@ -499,19 +499,19 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                     onConfirm = { picked -> save { putInt(key(PREF_HOMEPAGE_GRADIENT_ANGLE), picked) } },
                     onDismiss = dismiss
                 )
-                "bgColor" -> ClintColorPickerDialog(
+                "bgColor" -> ModaFoxColorPickerDialog(
                     initial = layout.solidColor(colors),
                     hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onDismiss = dismiss,
                     onPicked = { picked -> save { putInt(key(PREF_HOMEPAGE_BG_COLOR), picked.toArgb()) } }
                 )
-                "gradStart" -> ClintColorPickerDialog(
+                "gradStart" -> ModaFoxColorPickerDialog(
                     initial = layout.gradientStartColor(colors),
                     hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onDismiss = dismiss,
                     onPicked = { picked -> save { putInt(key(PREF_HOMEPAGE_GRADIENT_START), picked.toArgb()) } }
                 )
-                "gradEnd" -> ClintColorPickerDialog(
+                "gradEnd" -> ModaFoxColorPickerDialog(
                     initial = layout.gradientEndColor(colors),
                     hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onDismiss = dismiss,
@@ -714,7 +714,7 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
 private fun homepageSummaryText(homepage: String, customUrl: String): String = when (homepage) {
     HOMEPAGE_SEARCH_ENGINE -> stringResource(R.string.homepage_search_engine)
     HOMEPAGE_CUSTOM -> customUrl.ifBlank { stringResource(R.string.homepage_custom) }
-    else -> stringResource(R.string.homepage_clint)
+    else -> stringResource(R.string.homepage_modafox)
 }
 
 @Composable

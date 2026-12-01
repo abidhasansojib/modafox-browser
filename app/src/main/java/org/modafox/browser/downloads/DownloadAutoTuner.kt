@@ -25,7 +25,7 @@ internal object DownloadAutoTuner {
     private const val START_CONNECTIONS = 3
     private const val START_SEGMENTS = 4
 
-    private const val PREFS_NAME = "clint_download_auto"
+    private const val PREFS_NAME = "modafox_download_auto"
     private const val KIND_CONNECTIONS = "c"
     private const val KIND_SEGMENTS = "s"
     private const val KIND_MANUAL_CONNECTIONS = "m"

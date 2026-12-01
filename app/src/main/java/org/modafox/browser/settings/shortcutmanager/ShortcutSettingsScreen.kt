@@ -57,9 +57,9 @@ import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.shortcuts.ShortcutIconStore
 import org.modafox.browser.ui.AdaptiveWidthContainer
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -73,7 +73,7 @@ fun ShortcutSettingsScreen(
     onPickIcon: () -> Unit,
     onSave: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val storedIcon by produceState<Bitmap?>(initialValue = null, state.shortcut.iconPath) {
         value = withContext(Dispatchers.IO) { ShortcutIconStore.load(state.shortcut.iconPath) }
@@ -158,7 +158,7 @@ fun ShortcutSettingsScreen(
                                         )
                                     }
                                 }
-                                ClintOutlinedTextField(
+                                ModaFoxOutlinedTextField(
                                     value = state.name,
                                     onValueChange = { state.name = it },
                                     modifier = Modifier.weight(1f).padding(start = 16.dp),
@@ -167,7 +167,7 @@ fun ShortcutSettingsScreen(
                                     isError = state.name.isBlank()
                                 )
                             }
-                            ClintOutlinedTextField(
+                            ModaFoxOutlinedTextField(
                                 value = state.url,
                                 onValueChange = { state.url = it },
                                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
@@ -187,7 +187,7 @@ fun ShortcutSettingsScreen(
                                 summary = stringResource(R.string.frameless_shortcut_summary),
                                 colors = colors,
                                 onClick = { state.frameless = !state.frameless },
-                                trailing = { ClintSwitch(checked = state.frameless) }
+                                trailing = { ModaFoxSwitch(checked = state.frameless) }
                             )
                         }
                         if (shortcutProfileFieldVisible(context, state.profileId)) {

@@ -30,11 +30,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintCheckbox
-import org.modafox.browser.ui.ClintTitlelessDialog
-import org.modafox.browser.ui.ClintDialogCancelFooter
-import org.modafox.browser.ui.ClintRadioButton
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxTitlelessDialog
+import org.modafox.browser.ui.ModaFoxDialogCancelFooter
+import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 data class SelectPickerOption(
     val value: String,
@@ -49,14 +49,14 @@ data class SelectPickerRequest(
     val title: String,
     val options: List<SelectPickerOption>,
     val multiple: Boolean,
-    val webView: java.lang.ref.WeakReference<org.modafox.browser.browser.webview.ClintWebView>,
+    val webView: java.lang.ref.WeakReference<org.modafox.browser.browser.webview.ModaFoxWebView>,
     val onApply: ((List<String>) -> Unit)? = null,
     val onCancel: (() -> Unit)? = null
 )
 
 @Composable
 internal fun SelectPickerDialog(request: SelectPickerRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val selectedValues = remember(request.id) {
         mutableStateListOf<String>().apply { addAll(request.options.filter { it.selected }.map { it.value }) }
     }
@@ -76,10 +76,10 @@ internal fun SelectPickerDialog(request: SelectPickerRequest, hideStatusBar: Boo
         val safeId = request.id.replace("'", "")
         val json = org.json.JSONArray(values).toString()
         val quotedJson = org.json.JSONObject.quote(json)
-        webView.evaluateJavascript("window.__clintApplySelect && window.__clintApplySelect('$safeId', $quotedJson)", null)
+        webView.evaluateJavascript("window.__modafoxApplySelect && window.__modafoxApplySelect('$safeId', $quotedJson)", null)
     }
 
-    ClintTitlelessDialog(
+    ModaFoxTitlelessDialog(
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         scrollState = scrollState,
@@ -94,7 +94,7 @@ internal fun SelectPickerDialog(request: SelectPickerRequest, hideStatusBar: Boo
                     }
                 }
             } else {
-                ClintDialogCancelFooter(onDismiss)
+                ModaFoxDialogCancelFooter(onDismiss)
             }
         }
     ) {
@@ -123,7 +123,7 @@ internal fun SelectPickerDialog(request: SelectPickerRequest, hideStatusBar: Boo
 
 @Composable
 private fun SelectPickerGroupHeader(label: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Text(
         label,
         color = colors.secondaryText,
@@ -135,7 +135,7 @@ private fun SelectPickerGroupHeader(label: String) {
 
 @Composable
 private fun SelectPickerOptionRow(option: SelectPickerOption, selected: Boolean, multiple: Boolean, modifier: Modifier = Modifier, onToggle: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         modifier
             .fillMaxWidth()
@@ -147,9 +147,9 @@ private fun SelectPickerOptionRow(option: SelectPickerOption, selected: Boolean,
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (multiple) {
-            ClintCheckbox(checked = selected, onCheckedChange = { if (!option.disabled) onToggle() })
+            ModaFoxCheckbox(checked = selected, onCheckedChange = { if (!option.disabled) onToggle() })
         } else {
-            ClintRadioButton(selected = selected)
+            ModaFoxRadioButton(selected = selected)
         }
         Text(
             option.label,

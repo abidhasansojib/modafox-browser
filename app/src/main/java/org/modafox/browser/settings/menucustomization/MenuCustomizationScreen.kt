@@ -90,9 +90,9 @@ import org.modafox.browser.browser.menu.descriptionRes
 import org.modafox.browser.browser.menu.icon
 import org.modafox.browser.browser.menu.titleRes
 import org.modafox.browser.ui.AdaptiveWidthContainer
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun MenuCustomizationScreen(
@@ -102,7 +102,7 @@ fun MenuCustomizationScreen(
     onChanged: () -> Unit,
     onResetClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val listState = rememberLazyListState()
     val dragState = remember { MenuCustomizeDragState(listState) }
     var previewExpanded by remember { mutableStateOf(false) }
@@ -237,7 +237,7 @@ fun MenuCustomizationScreen(
 
 @Composable
 private fun MenuCustomizationToolbar(onBack: () -> Unit, onResetClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -263,7 +263,7 @@ private fun MenuCustomizationToolbar(onBack: () -> Unit, onResetClick: () -> Uni
 private fun MenuCardLabel(text: String) {
     Text(
         text,
-        color = LocalClintColors.current.secondaryText,
+        color = LocalModaFoxColors.current.secondaryText,
         fontSize = 13.sp,
         fontWeight = FontWeight.Medium,
         modifier = Modifier.padding(start = 8.dp, top = 16.dp, bottom = 8.dp)
@@ -275,12 +275,11 @@ private const val MENU_PREVIEW_RATIO = 680f / MENU_PREVIEW_WIDTH
 
 @Composable
 private fun MenuPreviewFrame(state: MenuCustomizationUiState, width: Dp, scrollable: Boolean) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val baseDensity = LocalDensity.current
     val scale = width.value / MENU_PREVIEW_WIDTH
     val scaledDensity = remember(baseDensity, scale) { Density(baseDensity.density * scale, baseDensity.fontScale) }
     val shape = RoundedCornerShape(width * 0.08f)
-    val popup = state.menuStyle != "bottom_sheet"
     val layout = state.toLayout()
     Box(
         Modifier
@@ -292,28 +291,24 @@ private fun MenuPreviewFrame(state: MenuCustomizationUiState, width: Dp, scrolla
     ) {
         CompositionLocalProvider(LocalDensity provides scaledDensity) {
             val scroll = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
-            Box(Modifier.fillMaxSize(), contentAlignment = if (popup) Alignment.TopEnd else Alignment.BottomCenter) {
-                if (popup) {
-                    BrowserMenuPreview(layout, popup = true, modifier = scroll.padding(12.dp))
-                } else {
-                    Column(
-                        scroll
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                            .background(colors.popupBackground)
-                            .padding(top = 10.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Box(
-                            Modifier
-                                .padding(bottom = 12.dp)
-                                .width(32.dp)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(colors.divider)
-                        )
-                        BrowserMenuPreview(layout, popup = false, modifier = Modifier.fillMaxWidth())
-                    }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                Column(
+                    scroll
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                        .background(colors.popupBackground)
+                        .padding(top = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        Modifier
+                            .padding(bottom = 12.dp)
+                            .width(32.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(colors.divider)
+                    )
+                    BrowserMenuPreview(layout, modifier = Modifier.fillMaxWidth())
                 }
             }
         }
@@ -322,7 +317,7 @@ private fun MenuPreviewFrame(state: MenuCustomizationUiState, width: Dp, scrolla
 
 @Composable
 private fun MenuPreviewCard(state: MenuCustomizationUiState, onExpand: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Surface(
         color = colors.cardBackground,
         shape = RoundedCornerShape(24.dp),
@@ -374,7 +369,7 @@ private fun MenuPreviewOverlay(state: MenuCustomizationUiState, onClose: () -> U
 
 @Composable
 private fun MenuLayoutCard(state: MenuCustomizationUiState, onChanged: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column {
         MenuCardLabel(stringResource(R.string.menu_customization_layout))
         Column(
@@ -385,16 +380,6 @@ private fun MenuLayoutCard(state: MenuCustomizationUiState, onChanged: () -> Uni
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            MenuOptionGroup(stringResource(R.string.pref_menu_style_title)) {
-                MenuSegmented(
-                    options = listOf(
-                        "bottom_sheet" to stringResource(R.string.menu_style_bottom_sheet),
-                        "popup" to stringResource(R.string.menu_style_popup)
-                    ),
-                    selected = if (state.menuStyle == "bottom_sheet") "bottom_sheet" else "popup",
-                    onSelect = { state.menuStyle = it; onChanged() }
-                )
-            }
             MenuOptionGroup(stringResource(R.string.menu_customization_grid_columns)) {
                 MenuSegmented(
                     options = BrowserMenuCustomizationStore.GRID_COLUMN_OPTIONS.map { it to it.toString() },
@@ -431,14 +416,14 @@ private fun MenuLayoutCard(state: MenuCustomizationUiState, onChanged: () -> Uni
 @Composable
 private fun MenuOptionGroup(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, color = LocalClintColors.current.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(title, color = LocalModaFoxColors.current.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         content()
     }
 }
 
 @Composable
 private fun <T> MenuSegmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val shape = RoundedCornerShape(50)
     Row(
         Modifier
@@ -476,7 +461,7 @@ private fun <T> MenuSegmented(options: List<Pair<T, String>>, selected: T, onSel
 
 @Composable
 private fun MenuSwitchRow(title: String, summary: String, checked: Boolean, onToggle: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -489,13 +474,13 @@ private fun MenuSwitchRow(title: String, summary: String, checked: Boolean, onTo
             Text(title, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Text(summary, color = colors.secondaryText, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
         }
-        ClintSwitch(checked = checked)
+        ModaFoxSwitch(checked = checked)
     }
 }
 
 @Composable
 private fun MenuNavSlotsCard(state: MenuCustomizationUiState, onChanged: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column {
         MenuCardLabel(stringResource(R.string.menu_customization_nav_bar))
         Column(
@@ -542,7 +527,7 @@ private fun MenuNavSlotsCard(state: MenuCustomizationUiState, onChanged: () -> U
 
 @Composable
 private fun MenuNavSlotButton(slot: MenuNavSlot, current: List<MenuNavSlot>, modifier: Modifier, onPick: (MenuNavSlot) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var open by remember { mutableStateOf(false) }
     val label = stringResource(slot.titleRes())
     Box(modifier) {
@@ -587,7 +572,7 @@ private fun <T> MenuOptionsDropdown(
     isMarked: (T) -> Boolean,
     onPick: (T) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -617,7 +602,7 @@ private fun <T> MenuOptionsDropdown(
 
 @Composable
 private fun MenuSectionHeader(section: MenuSection, count: Int, isEmpty: Boolean) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 18.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -666,7 +651,7 @@ private fun MenuCustomizeItemRow(
     onMove: (MenuSection) -> Unit,
     dragHandleModifier: Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val visible = section != MenuSection.HIDDEN
     val label = stringResource(item.titleRes())
     var open by remember { mutableStateOf(false) }
@@ -753,7 +738,7 @@ private fun sectionIcon(section: MenuSection): ImageVector = when (section) {
 
 @Composable
 private fun PinnedSettingsNote() {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier
             .fillMaxWidth()

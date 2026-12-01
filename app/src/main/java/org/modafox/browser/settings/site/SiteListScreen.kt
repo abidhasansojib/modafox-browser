@@ -8,7 +8,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
-import org.modafox.browser.ui.listscreen.ClintSearchField
+import org.modafox.browser.ui.listscreen.ModaFoxSearchField
 import org.modafox.browser.ui.listscreen.ListFastScroller
 import org.modafox.browser.ui.listscreen.ListSortKey
 import org.modafox.browser.ui.listscreen.ListSortOrder
@@ -63,8 +63,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.AdaptiveWidthContainer
-import org.modafox.browser.ui.rememberClintFavicon
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.rememberModaFoxFavicon
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun SiteListScreen(
@@ -79,7 +79,7 @@ fun SiteListScreen(
     onDeleteClick: () -> Unit,
     header: (@Composable ColumnScope.() -> Unit)? = null
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val displayed = remember(state.allItems, state.searchQuery, state.sortKey, state.sortOrder) {
         filterAndSortSites(state.allItems, state.searchQuery, state.sortKey, state.sortOrder)
     }
@@ -190,7 +190,7 @@ private fun SiteListToolbar(
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
         Row(
@@ -205,7 +205,7 @@ private fun SiteListToolbar(
             }
 
             if (state.isSearchMode) {
-                ClintSearchField(
+                ModaFoxSearchField(
                     query = state.searchQuery,
                     onQueryChange = { state.searchQuery = it },
                     hint = searchHint,
@@ -272,8 +272,8 @@ private fun SiteListRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    val favicon = rememberClintFavicon("https://${entry.origin}")
+    val colors = LocalModaFoxColors.current
+    val favicon = rememberModaFoxFavicon("https://${entry.origin}")
     val (label, labelColor) = stateLabel(entry.state)
     val cardColor = if (isSelected) lerp(colors.cardBackground, colors.primary, 0.22f) else colors.cardBackground
 

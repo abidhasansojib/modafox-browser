@@ -11,16 +11,16 @@ import androidx.activity.compose.setContent
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class BookmarksActivity : ClintActivity() {
+class BookmarksActivity : ModaFoxActivity() {
 
     private lateinit var uiState: BookmarksUiState
 
@@ -46,7 +46,7 @@ class BookmarksActivity : ClintActivity() {
         loadBookmarks()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 val maxContentWidth = rememberMaxContentWidth(this)
 
                 BookmarksScreen(

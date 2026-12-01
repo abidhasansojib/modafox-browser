@@ -30,18 +30,18 @@ import org.modafox.browser.R
 import org.modafox.browser.settings.common.SettingsPickerOptionBottomSpacing
 import org.modafox.browser.settings.common.SettingsPickerOptionContentPadding
 import org.modafox.browser.setup.SelectableCard
-import org.modafox.browser.ui.ClintCheckbox
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintRadioButton
-import org.modafox.browser.ui.ClintSlider
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.ModaFoxSlider
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private const val TITLE_MAX_LENGTH = 24
 
 @Composable
 private fun HomepageDialogFooter(onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
         TextButton(onClick = onDismiss) {
             Text(stringResource(android.R.string.cancel), color = colors.primary, fontWeight = FontWeight.Medium)
@@ -61,10 +61,10 @@ fun HomepageChoiceDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var selected by remember(current) { mutableStateOf(current) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -77,7 +77,7 @@ fun HomepageChoiceDialog(
                 cardBackground = colors.surfaceVariant, primary = colors.primary,
                 contentPadding = SettingsPickerOptionContentPadding, bottomSpacing = SettingsPickerOptionBottomSpacing
             ) {
-                ClintRadioButton(selected = sel)
+                ModaFoxRadioButton(selected = sel)
                 Text(
                     label, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium,
                     modifier = Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)
@@ -98,7 +98,7 @@ fun HomepageOrderDialog(
     onConfirm: (List<String>, Set<String>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var order by remember(keys) { mutableStateOf(keys) }
     var checked by remember(enabled) { mutableStateOf(enabled ?: keys.toSet()) }
 
@@ -108,7 +108,7 @@ fun HomepageOrderDialog(
         order = order.toMutableList().apply { add(target, removeAt(index)) }
     }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -123,7 +123,7 @@ fun HomepageOrderDialog(
                 contentPadding = SettingsPickerOptionContentPadding, bottomSpacing = SettingsPickerOptionBottomSpacing
             ) {
                 if (enabled != null) {
-                    ClintCheckbox(
+                    ModaFoxCheckbox(
                         checked = isChecked,
                         onCheckedChange = { checked = if (isChecked) checked - key else checked + key }
                     )
@@ -157,10 +157,10 @@ fun HomepageSliderDialog(
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var current by remember(value) { mutableIntStateOf(value.coerceIn(range.first, range.last)) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -171,7 +171,7 @@ fun HomepageSliderDialog(
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
         )
-        ClintSlider(
+        ModaFoxSlider(
             value = current.toFloat(),
             onValueChange = { raw ->
                 current = (Math.round(raw / step) * step).coerceIn(range.first, range.last)
@@ -191,8 +191,8 @@ fun HomepageConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -209,16 +209,16 @@ fun HomepageTitleDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var text by remember(current) { mutableStateOf(current) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.homepage_title_text_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = { HomepageDialogFooter(onDismiss) { onConfirm(text.trim()) } }
     ) {
-        ClintOutlinedTextField(
+        ModaFoxOutlinedTextField(
             value = text,
             onValueChange = { text = it.take(TITLE_MAX_LENGTH) },
             label = { Text(stringResource(R.string.homepage_title_text_hint)) },

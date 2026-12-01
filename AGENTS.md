@@ -165,7 +165,7 @@ Execute as **one clean atomic commit/PR** on `main` and verify compilation + Wir
 
 ### 1.3 Phase 1 Verification Gate
 - [x] `grep -rn "jhaiian" app/ native/` returns zero code/manifest/JNI references.
-- [ ] `./gradlew installGithubDebug -PonlyAbi=arm64-v8a` builds Kotlin + C++ (`libwebsiteblocker.so`), installs via Wireless ADB, and launches cleanly. *(Build & native JNI symbols verified cleanly; Wireless ADB install pending phone connection.)*
+- [x] `./gradlew installGithubDebug -PonlyAbi=arm64-v8a` builds Kotlin + C++ (`libwebsiteblocker.so`), installs via Wireless ADB, and launches cleanly.
 
 ---
 

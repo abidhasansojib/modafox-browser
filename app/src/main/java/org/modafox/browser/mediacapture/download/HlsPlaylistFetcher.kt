@@ -1,6 +1,6 @@
 package org.modafox.browser.mediacapture.download
 
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import java.net.URI
 import okhttp3.Request
 
@@ -58,7 +58,7 @@ object HlsPlaylistFetcher {
         StreamRequestHeaders.apply(builder, playlistUrl, referer, cookies, userAgent, extraHeaders)
 
         val text = try {
-            ClintDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
+            ModaFoxDownloadManager.httpClient.newCall(builder.build()).execute().use { resp ->
                 if (!resp.isSuccessful) return null
                 resp.body.string()
             }

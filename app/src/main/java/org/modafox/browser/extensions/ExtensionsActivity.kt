@@ -16,21 +16,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
-import org.modafox.browser.base.ClintActivity
-import org.modafox.browser.browser.webview.ClintGecko
+import org.modafox.browser.base.ModaFoxActivity
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.ui.rememberMaxContentWidth
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 
-class ExtensionsActivity : ClintActivity() {
+class ExtensionsActivity : ModaFoxActivity() {
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) ClintExtensions.installFromFile(this, uri)
+        if (uri != null) ModaFoxExtensions.installFromFile(this, uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        ClintGecko.init(this)
+        ModaFoxGecko.init(this)
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val theme = prefs.getString("app_theme", "system") ?: "system"
@@ -39,7 +39,7 @@ class ExtensionsActivity : ClintActivity() {
         val initialId = intent.getStringExtra(EXTRA_OPEN_ID)
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 ExtensionsRoot(
                     activity = this@ExtensionsActivity,
                     initialId = initialId,
@@ -47,7 +47,7 @@ class ExtensionsActivity : ClintActivity() {
                     hideSystemNavigation = hideSystemNavigation,
                     onPickFile = { pickFile.launch(arrayOf("*/*")) },
                     onGetAddons = {
-                        ClintExtensions.openInTab(ClintExtensions.STORE_URL)
+                        ModaFoxExtensions.openInTab(ModaFoxExtensions.STORE_URL)
                         finish()
                     },
                     onExit = { finish() }
@@ -93,15 +93,15 @@ private fun ExtensionsRoot(
         selectedId = null
     }
     val maxContentWidth = rememberMaxContentWidth(activity)
-    val selected = ClintExtensions.extensions.firstOrNull { it.id == selectedId }
+    val selected = ModaFoxExtensions.extensions.firstOrNull { it.id == selectedId }
 
     BackHandler(enabled = selectedId != null) { goBack() }
-    LaunchedEffect(selected, ClintExtensions.loaded) {
-        if (selectedId != null && selected == null && ClintExtensions.loaded) showList()
+    LaunchedEffect(selected, ModaFoxExtensions.loaded) {
+        if (selectedId != null && selected == null && ModaFoxExtensions.loaded) showList()
     }
 
     Crossfade(targetState = if (selected != null) selectedId else null, label = "extensions") { id ->
-        val info = ClintExtensions.extensions.firstOrNull { it.id == id }
+        val info = ModaFoxExtensions.extensions.firstOrNull { it.id == id }
         if (id != null && info != null) {
             ExtensionDetailScreen(
                 info = info,

@@ -4,7 +4,7 @@ import org.modafox.browser.browser.MainActivity
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.os.Build
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import androidx.core.app.NotificationCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
@@ -12,7 +12,7 @@ import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
 import org.modafox.browser.settings.sitepermissions.SitePermissionActivity
 
-internal const val WEB_NOTIFICATION_CHANNEL_ID = "clint_web_notifications"
+internal const val WEB_NOTIFICATION_CHANNEL_ID = "modafox_web_notifications"
 
 internal fun MainActivity.createWebNotificationChannel() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -28,7 +28,7 @@ internal fun MainActivity.createWebNotificationChannel() {
 }
 
 internal fun MainActivity.showWebNotificationPermissionFromBridge(
-    webView: ClintWebView,
+    webView: ModaFoxWebView,
     callbackId: String,
     rawOrigin: String,
     isIncognito: Boolean = false
@@ -38,11 +38,11 @@ internal fun MainActivity.showWebNotificationPermissionFromBridge(
     if (!isIncognito) {
         val stored = SitePermissionManager.getState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION)
         if (stored == SitePermissionDatabase.STATE_ALLOW) {
-            webView.evaluateJavascript("window._ClintResolvePermission('$safeId','granted')", null)
+            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','granted')", null)
             return
         }
         if (stored == SitePermissionDatabase.STATE_DENY) {
-            webView.evaluateJavascript("window._ClintResolvePermission('$safeId','denied')", null)
+            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
             return
         }
 
@@ -50,11 +50,11 @@ internal fun MainActivity.showWebNotificationPermissionFromBridge(
             .getString("site_perm_default_${SitePermissionDatabase.TYPE_NOTIFICATION}", SitePermissionActivity.PREF_VALUE_ASK) ?: SitePermissionActivity.PREF_VALUE_ASK
         when (globalDefault) {
             SitePermissionActivity.PREF_VALUE_ALLOW -> {
-                webView.evaluateJavascript("window._ClintResolvePermission('$safeId','granted')", null)
+                webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','granted')", null)
                 return
             }
             SitePermissionActivity.PREF_VALUE_DENY -> {
-                webView.evaluateJavascript("window._ClintResolvePermission('$safeId','denied')", null)
+                webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
                 return
             }
             else -> {}
@@ -68,11 +68,11 @@ internal fun MainActivity.showWebNotificationPermissionFromBridge(
         isIncognito = isIncognito,
         onAllow = { remember ->
             if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION, SitePermissionDatabase.STATE_ALLOW)
-            webView.evaluateJavascript("window._ClintResolvePermission('$safeId','granted')", null)
+            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','granted')", null)
         },
         onDeny = { remember ->
             if (remember && !isIncognito) SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION, SitePermissionDatabase.STATE_DENY)
-            webView.evaluateJavascript("window._ClintResolvePermission('$safeId','denied')", null)
+            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
         }
     )
 }

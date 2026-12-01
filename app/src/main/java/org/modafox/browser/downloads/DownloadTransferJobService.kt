@@ -33,7 +33,7 @@ class DownloadTransferJobService : JobService() {
             val scheduler = context.getSystemService(JobScheduler::class.java) ?: return false
             if (scheduler.getPendingJob(JOB_ID) != null) return true
             if (!isAppVisible()) return false
-            val remainingBytes = ClintDownloadManager.downloadsFlow.value
+            val remainingBytes = ModaFoxDownloadManager.downloadsFlow.value
                 .filter { it.status in DownloadStatus.NOT_FINISHED && it.totalBytes > 0L }
                 .sumOf { (it.totalBytes - it.bytesDownloaded).coerceAtLeast(0L) }
             val builder = JobInfo.Builder(JOB_ID, ComponentName(context, DownloadTransferJobService::class.java))
@@ -60,8 +60,8 @@ class DownloadTransferJobService : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
         running = true
-        ClintDownloadManager.createNotificationChannel(this)
-        val initialCount = ClintDownloadManager.downloadsFlow.value.count { it.status in DownloadStatus.ACTIVELY_WORKING }
+        ModaFoxDownloadManager.createNotificationChannel(this)
+        val initialCount = ModaFoxDownloadManager.downloadsFlow.value.count { it.status in DownloadStatus.ACTIVELY_WORKING }
         setNotification(
             params,
             DownloadForegroundService.FOREGROUND_ID,
@@ -70,8 +70,8 @@ class DownloadTransferJobService : JobService() {
         )
         val nm = getSystemService(NotificationManager::class.java)
         scope.launch {
-            ClintDownloadManager.init(applicationContext).join()
-            ClintDownloadManager.downloadsFlow
+            ModaFoxDownloadManager.init(applicationContext).join()
+            ModaFoxDownloadManager.downloadsFlow
                 .map { list -> list.count { it.status in DownloadStatus.ACTIVELY_WORKING } }
                 .distinctUntilChanged()
                 .collectLatest { count ->
@@ -97,11 +97,11 @@ class DownloadTransferJobService : JobService() {
         }
         val stoppedByUser = reason == JobParameters.STOP_REASON_USER
         DownloadLog.w(DownloadLog.GLOBAL_ID, "SYSTEM") { "Data transfer job stopped (reason $reason); pausing resumable downloads" }
-        val paused = ClintDownloadManager.downloadsFlow.value
+        val paused = ModaFoxDownloadManager.downloadsFlow.value
             .filter { it.status in DownloadStatus.ACTIVELY_WORKING && it.resumable }
         paused.forEach {
-            if (!stoppedByUser) ClintDownloadManager.timeoutPausedIds.add(it.id)
-            ClintDownloadManager.pause(applicationContext, it.id)
+            if (!stoppedByUser) ModaFoxDownloadManager.timeoutPausedIds.add(it.id)
+            ModaFoxDownloadManager.pause(applicationContext, it.id)
         }
         val keepUnresumable = !stoppedByUser && DownloadForegroundService.hasUnresumableTransfer()
         if (keepUnresumable) {

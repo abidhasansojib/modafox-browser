@@ -1,18 +1,18 @@
 package org.modafox.browser.browser.dialogs
 
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import org.modafox.browser.ui.ClintColorPickerDialog
+import org.modafox.browser.ui.ModaFoxColorPickerDialog
 import java.lang.ref.WeakReference
 import java.util.Locale
 
 class ColorPickerRequest(
     val id: String,
     val value: String,
-    val webView: WeakReference<ClintWebView>
+    val webView: WeakReference<ModaFoxWebView>
 )
 
 private fun parseColorValue(value: String): Color {
@@ -32,10 +32,10 @@ internal fun ColorPickerDialog(request: ColorPickerRequest, hideStatusBar: Boole
         val webView = request.webView.get() ?: return
         val safeId = request.id.replace("'", "")
         val quoted = org.json.JSONObject.quote(value)
-        webView.evaluateJavascript("window.__clintApplyColor && window.__clintApplyColor('$safeId', $quoted)", null)
+        webView.evaluateJavascript("window.__modafoxApplyColor && window.__modafoxApplyColor('$safeId', $quoted)", null)
     }
 
-    ClintColorPickerDialog(
+    ModaFoxColorPickerDialog(
         initial = initial,
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,

@@ -1,10 +1,9 @@
 package org.modafox.browser.browser.delegates
 import androidx.compose.ui.graphics.toArgb
 import org.modafox.browser.browser.find.findSuggestionFor
-import org.modafox.browser.browser.webview.ClintWebView
-import org.modafox.browser.browser.webview.ClintGecko
-import org.modafox.browser.browser.home.isClintHomeUrl
-import org.modafox.browser.browser.longshot.LongShot
+import org.modafox.browser.browser.webview.ModaFoxWebView
+import org.modafox.browser.browser.webview.ModaFoxGecko
+import org.modafox.browser.browser.home.isModaFoxHomeUrl
 import org.modafox.browser.ui.theme.ThemeMode
 import org.modafox.browser.browser.*
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_BOOKMARKS
@@ -15,7 +14,6 @@ import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_TABS
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_HISTORY_LIMIT_DEFAULT
 import org.modafox.browser.browser.suggestions.SUGGESTIONS_BOOKMARK_LIMIT_DEFAULT
 import org.modafox.browser.browser.suggestions.SuggestionFetcher
-import org.modafox.browser.settings.datasaver.DataSaverMode
 import org.modafox.browser.browser.webview.loadJsAsset
 import android.content.Context
 import android.Manifest
@@ -31,12 +29,12 @@ import org.modafox.browser.history.SearchHistoryManager
 private const val SUGGESTION_TAB_LIMIT = 3
 
 internal fun MainActivity.applyAddressBarPosition() {
-    val position = prefs.getString("address_bar_position", "top") ?: "top"
-    uiState.addressBarPosition = when (position) {
-        "top" -> AddressBarPosition.TOP
-        "bottom" -> AddressBarPosition.BOTTOM
-        else -> AddressBarPosition.SPLIT
+    val raw = prefs.getString("address_bar_position", "top") ?: "top"
+    val position = if (raw == "bottom") "bottom" else "top"
+    if (raw != position) {
+        prefs.edit().putString("address_bar_position", position).apply()
     }
+    uiState.addressBarPosition = if (position == "bottom") AddressBarPosition.BOTTOM else AddressBarPosition.TOP
     uiState.topBarFraction = 0f
     uiState.bottomBarFraction = 0f
     uiState.topBarFullHeightPx = 0
@@ -46,17 +44,10 @@ internal fun MainActivity.applyAddressBarPosition() {
 
 internal fun MainActivity.setupAddressBar() {
     suggestionFetcher = SuggestionFetcher()
-    val bgThread = android.os.HandlerThread("ClintSuggestions").also { it.start() }
+    val bgThread = android.os.HandlerThread("ModaFoxSuggestions").also { it.start() }
     suggestionsBgThread = bgThread
     suggestionsBgHandler = android.os.Handler(bgThread.looper)
 }
-
-private fun MainActivity.clintPageSuggestions(query: String): List<SuggestionItem> =
-    if (LongShot.matchesSuggestion(query)) {
-        listOf(SuggestionItem(LongShot.URL, getString(R.string.long_shot_title), SuggestionType.CLINT_PAGE))
-    } else {
-        emptyList()
-    }
 
 private fun suggestionHost(url: String): String =
     runCatching { android.net.Uri.parse(url).host.orEmpty().removePrefix("www.") }.getOrDefault("")
@@ -83,7 +74,6 @@ private fun matchingTabs(tabs: List<SuggestionItem>, query: String): List<Sugges
 }
 
 private fun combineSuggestions(
-    pages: List<SuggestionItem>,
     tabs: List<SuggestionItem>,
     bookmarks: List<Bookmark>,
     history: List<HistoryItem>,
@@ -91,10 +81,6 @@ private fun combineSuggestions(
 ): List<SuggestionItem> {
     val seenUrls = mutableSetOf<String>()
     val items = mutableListOf<SuggestionItem>()
-    pages.forEach {
-        seenUrls.add(it.query)
-        items.add(it)
-    }
     tabs.forEach {
         if (seenUrls.add(it.query)) items.add(it)
     }
@@ -118,7 +104,7 @@ private fun combineSuggestions(
 internal fun MainActivity.openSearchOverlay(isBottom: Boolean) {
     uiState.find.voicePending = false
     uiState.searchOverlayIsBottom = isBottom
-    val current = tabManager.activeTab?.webView?.url?.takeUnless { isClintHomeUrl(it) } ?: ""
+    val current = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: ""
     uiState.searchOverlayOpen = true
     onSearchQueryChanged(current)
 }
@@ -186,41 +172,40 @@ internal fun MainActivity.onSearchQueryChanged(query: String) {
             lastOnlineSuggestions = emptyList()
             val history = if (historyAllowed) cleanHistory(SearchHistoryManager.getRecent(this), query, historyLimit) else emptyList()
             val bookmarks = if (bookmarksAllowed) BookmarkManager.getAll(this).take(bookmarkLimit) else emptyList()
-            runOnUiThread { uiState.suggestions = combineSuggestions(emptyList(), emptyList(), bookmarks, history, emptyList()) }
+            runOnUiThread { uiState.suggestions = combineSuggestions(emptyList(), bookmarks, history, emptyList()) }
             return@post
         }
         val suggestionsApi = org.modafox.browser.browser.searchSuggestionsApiFor(prefs, isIncognito)
-        val onlineBlocked = suggestionsApi == "off" || (DataSaverMode.isActive(prefs) && prefs.getBoolean("data_saver_disable_suggestions", true))
+        val onlineBlocked = suggestionsApi == "off"
         if (onlineBlocked) {
             suggestionFetcher?.cancel()
             lastOnlineSuggestions = emptyList()
         }
         val history = if (historyAllowed) cleanHistory(SearchHistoryManager.search(this, query), query, historyLimit) else emptyList()
         val bookmarks = if (bookmarksAllowed) BookmarkManager.search(this, query).take(bookmarkLimit) else emptyList()
-        val pages = clintPageSuggestions(query)
         val tabs = matchingTabs(openTabs, query)
-        runOnUiThread { uiState.suggestions = findItems + combineSuggestions(pages, tabs, bookmarks, history, lastOnlineSuggestions) }
+        runOnUiThread { uiState.suggestions = findItems + combineSuggestions(tabs, bookmarks, history, lastOnlineSuggestions) }
         if (onlineBlocked) return@post
         val customSuggestionsUrl = if (isCustomEngineKey(suggestionsApi)) {
             suggestionsQueryUrlFor(prefs, suggestionsApi, android.net.Uri.encode(query))
         } else null
+        if (isCustomEngineKey(suggestionsApi) && customSuggestionsUrl == null) {
+            suggestionFetcher?.cancel()
+            if (lastOnlineSuggestions.isNotEmpty()) {
+                lastOnlineSuggestions = emptyList()
+                runOnUiThread { uiState.suggestions = findItems + combineSuggestions(tabs, bookmarks, history, emptyList()) }
+            }
+            return@post
+        }
         suggestionFetcher?.fetch(query, suggestionsApi, customSuggestionsUrl) { suggestions ->
             lastOnlineSuggestions = suggestions
-            runOnUiThread { uiState.suggestions = findItems + combineSuggestions(pages, tabs, bookmarks, history, suggestions) }
+            runOnUiThread { uiState.suggestions = findItems + combineSuggestions(tabs, bookmarks, history, suggestions) }
         }
     }
 }
 
 internal fun MainActivity.onSuggestionHistoryDelete(query: String) {
-    org.modafox.browser.parental.ParentalControls.gate(
-        context = this,
-        area = org.modafox.browser.parental.ParentalControls.AREA_HISTORY,
-        title = getString(R.string.parental_history_title),
-        message = getString(R.string.parental_history_message),
-        positiveLabel = getString(R.string.history_delete_selected),
-        show = { uiState.parentalGate = it },
-        action = { deleteSuggestionHistory(query) }
-    )
+    deleteSuggestionHistory(query)
 }
 
 private fun MainActivity.deleteSuggestionHistory(query: String) {
@@ -265,8 +250,7 @@ internal fun MainActivity.onSuggestionChosen(query: String) {
     loadUrl(query)
 }
 
-private fun isSecureAddress(url: String): Boolean =
-    url.startsWith("https://") || LongShot.isLongShotUrl(url)
+private fun isSecureAddress(url: String): Boolean = url.startsWith("https://")
 
 private fun MainActivity.setAddressBarText(formatted: String, isBottom: Boolean) {
     val secure = isSecureAddress(formatted)
@@ -288,7 +272,7 @@ internal fun MainActivity.navRefreshOrStop() {
     }
 }
 internal fun MainActivity.navToggleBookmark() {
-    val url = tabManager.activeTab?.webView?.url?.takeUnless { isClintHomeUrl(it) } ?: return
+    val url = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: return
     val title = tabManager.activeTab?.title ?: url
     if (BookmarkManager.isBookmarked(this, url)) {
         BookmarkManager.remove(this, url)
@@ -325,7 +309,7 @@ internal fun MainActivity.loadUrl(input: String) {
     val url = formatUrl(input)
     val wv = tabManager.activeTab?.webView ?: return
     tabManager.activeTab?.url = url
-    uiState.isHomePage = isClintHomeUrl(url)
+    uiState.isHomePage = isModaFoxHomeUrl(url)
     val headers = buildRequestHeaders(url)
     if (headers != null) wv.loadUrl(url, headers) else wv.loadUrl(url)
     hideKeyboardOnly()
@@ -334,7 +318,6 @@ internal fun MainActivity.loadUrl(input: String) {
 internal fun MainActivity.formatUrl(input: String): String {
     val t = input.trim()
     return when {
-        LongShot.isLongShotUrl(t) -> LongShot.URL
         t.equals("about:config", ignoreCase = true) && prefs.getBoolean("about_config_enabled", false) -> "about:config"
         t.startsWith("http://") || t.startsWith("https://") || t.startsWith("moz-extension://") -> t
         t.contains(".") && !t.contains(" ") -> {
@@ -347,7 +330,7 @@ internal fun MainActivity.formatUrl(input: String): String {
 }
 
 internal fun MainActivity.updateAddressBar(url: String) {
-    val isHome = isClintHomeUrl(url)
+    val isHome = isModaFoxHomeUrl(url)
     uiState.isHomePage = isHome
     if (uiState.searchOverlayOpen) return
     val shown = if (isHome) "" else url
@@ -358,7 +341,7 @@ internal fun MainActivity.updateAddressBar(url: String) {
     uiState.addressBarSecureBottom = secure
 }
 
-internal fun MainActivity.onTabUrlUpdated(webView: ClintWebView, url: String) {
+internal fun MainActivity.onTabUrlUpdated(webView: ModaFoxWebView, url: String) {
     tabManager.tabs.find { it.webView === webView }?.url = url
     if (tabManager.activeTab?.webView === webView && !uiState.searchOverlayOpen) {
         updateAddressBar(url)
@@ -379,7 +362,7 @@ internal fun MainActivity.onPageStarted(url: String) {
     }
 
 
-    if (url.startsWith("http") && !isClintHomeUrl(url)) {
+    if (url.startsWith("http") && !isModaFoxHomeUrl(url)) {
         if (url == autoDesktopPendingReload) {
             autoDesktopPendingReload = null
         } else {
@@ -388,7 +371,7 @@ internal fun MainActivity.onPageStarted(url: String) {
                 tabManager.activeTab?.webView?.let { wv ->
                     autoDesktopPendingReload = url
                     wv.stopLoading()
-                    ClintGecko.syncThen {
+                    ModaFoxGecko.syncThen {
                         if (tabManager.activeTab?.webView === wv && autoDesktopPendingReload == url) wv.loadUrl(url)
                     }
                 }
@@ -417,7 +400,7 @@ internal fun MainActivity.onPageFinished(url: String) {
     }
 
     val activeTab = tabManager.activeTab
-    if (activeTab?.isIncognito != true && url.startsWith("http") && !isClintHomeUrl(url) && !SearchHistoryManager.isSearchEngineUrl(applicationContext, url)) {
+    if (activeTab?.isIncognito != true && url.startsWith("http") && !isModaFoxHomeUrl(url) && !SearchHistoryManager.isSearchEngineUrl(applicationContext, url)) {
         val title = activeTab?.webView?.title ?: ""
         Thread {
             SearchHistoryManager.add(applicationContext, url, title)
@@ -439,7 +422,7 @@ internal fun MainActivity.resetProgressBar() {
 }
 
 internal fun MainActivity.updateBookmarkIcon() {
-    val url = tabManager.activeTab?.webView?.url?.takeUnless { isClintHomeUrl(it) } ?: ""
+    val url = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: ""
     uiState.hasActiveUrl = url.isNotEmpty()
     uiState.isBookmarked = url.isNotEmpty() && BookmarkManager.isBookmarked(this, url)
 }
@@ -492,7 +475,7 @@ internal fun MainActivity.updateStripUrlSchemeState() {
 }
 
 internal fun MainActivity.updateSwipeRefreshColors(isIncognito: Boolean) {
-    val chrome = org.modafox.browser.customtheme.resolveThemeChrome(
+    val chrome = org.modafox.browser.ui.theme.resolveThemeChrome(
         this,
         if (org.modafox.browser.ui.theme.ThemeMode.isLight(prefs.getString("app_theme", "system") ?: "system")) "light" else "dark",
         prefs.getString("accent_color", "material_you") ?: "material_you",
@@ -502,20 +485,10 @@ internal fun MainActivity.updateSwipeRefreshColors(isIncognito: Boolean) {
     swipeRefreshView.setColorSchemeColors(chrome.primary)
 }
 
-internal fun MainActivity.hideKeyboard() {
-    hideKeyboardOnly()
-}
-
 private fun MainActivity.hideKeyboardOnly() {
     if (uiState.searchOverlayOpen) closeSearchOverlay()
     val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
     imm.hideSoftInputFromWindow(window.decorView.windowToken, 0)
-}
-
-internal fun MainActivity.getThemeColor(attrId: Int): Int {
-    val typedValue = TypedValue()
-    theme.resolveAttribute(attrId, typedValue, true)
-    return typedValue.data
 }
 
 internal fun MainActivity.handleVoiceSearchTap() {

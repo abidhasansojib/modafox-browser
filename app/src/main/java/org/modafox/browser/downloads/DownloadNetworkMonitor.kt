@@ -53,7 +53,7 @@ internal object DownloadNetworkMonitor {
         if (monitoringStarted) return
         monitoringStarted = true
         val appContext = context.applicationContext
-        ClintDownloadManager.applicationScope.launch {
+        ModaFoxDownloadManager.applicationScope.launch {
             networkEvents(appContext).collect { event ->
                 when (event) {
                     is NetworkEvent.Available -> handleAvailable(appContext)
@@ -70,28 +70,28 @@ internal object DownloadNetworkMonitor {
     private fun handleAvailable(context: Context) {
         val toResume = networkWaitingIds.toList()
         networkWaitingIds.clear()
-        val current = ClintDownloadManager.downloadsFlow.value
+        val current = ModaFoxDownloadManager.downloadsFlow.value
         toResume.forEach { id ->
             val item = current.find { it.id == id } ?: return@forEach
             if (item.status == DownloadStatus.PAUSED && item.waitingForNetwork) {
-                ClintDownloadManager.resume(context, id)
+                ModaFoxDownloadManager.resume(context, id)
             }
         }
-        ClintDownloadManager.tryDequeueNext(context)
+        ModaFoxDownloadManager.tryDequeueNext(context)
     }
 
     private fun handleCapabilitiesChanged(context: Context, unmetered: Boolean) {
         if (unmetered) {
             val toResume = unmeteredPausedIds.toList()
             unmeteredPausedIds.clear()
-            val current = ClintDownloadManager.downloadsFlow.value
+            val current = ModaFoxDownloadManager.downloadsFlow.value
             toResume.forEach { id ->
                 val item = current.find { it.id == id } ?: return@forEach
                 if (item.status == DownloadStatus.PAUSED) {
-                    ClintDownloadManager.resume(context, id)
+                    ModaFoxDownloadManager.resume(context, id)
                 }
             }
-            ClintDownloadManager.tryDequeueNext(context)
+            ModaFoxDownloadManager.tryDequeueNext(context)
         } else {
             pauseActiveForMetered(context)
         }
@@ -104,14 +104,6 @@ internal object DownloadNetworkMonitor {
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
-    fun isUnmeteredOnlyEnabled(context: Context): Boolean {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return prefs.getBoolean(
-            DownloadSettingsKeys.PREF_UNMETERED_ONLY,
-            DownloadSettingsKeys.DEFAULT_UNMETERED_ONLY
-        )
-    }
-
     fun isNetworkUnmetered(context: Context): Boolean {
         val cm = context.getSystemService(ConnectivityManager::class.java)
         val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
@@ -119,7 +111,7 @@ internal object DownloadNetworkMonitor {
     }
 
     fun pauseActiveForMetered(context: Context) {
-        val active = ClintDownloadManager.downloadsFlow.value.filter {
+        val active = ModaFoxDownloadManager.downloadsFlow.value.filter {
             it.unmeteredOnly && (
                 it.status == DownloadStatus.DOWNLOADING ||
                 it.status == DownloadStatus.CONNECTING ||
@@ -129,7 +121,7 @@ internal object DownloadNetworkMonitor {
         }
         active.forEach { item ->
             unmeteredPausedIds.add(item.id)
-            ClintDownloadManager.pauseForUnmeteredWait(context, item.id)
+            ModaFoxDownloadManager.pauseForUnmeteredWait(context, item.id)
         }
     }
 
@@ -138,14 +130,14 @@ internal object DownloadNetworkMonitor {
         if (!enabled) {
             val toResume = unmeteredPausedIds.toList()
             unmeteredPausedIds.clear()
-            val current = ClintDownloadManager.downloadsFlow.value
+            val current = ModaFoxDownloadManager.downloadsFlow.value
             toResume.forEach { id ->
                 val item = current.find { it.id == id } ?: return@forEach
                 if (item.status == DownloadStatus.PAUSED) {
-                    ClintDownloadManager.resume(ctx, id)
+                    ModaFoxDownloadManager.resume(ctx, id)
                 }
             }
-            ClintDownloadManager.tryDequeueNext(ctx)
+            ModaFoxDownloadManager.tryDequeueNext(ctx)
         } else {
             if (!isNetworkUnmetered(ctx)) {
                 pauseActiveForMetered(ctx)

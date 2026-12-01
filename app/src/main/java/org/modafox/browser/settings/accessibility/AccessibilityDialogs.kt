@@ -14,9 +14,9 @@ import org.modafox.browser.R
 import org.modafox.browser.settings.common.SettingsPickerOptionBottomSpacing
 import org.modafox.browser.settings.common.SettingsPickerOptionContentPadding
 import org.modafox.browser.setup.SelectableCard
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintRadioButton
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @StringRes
 fun colorFilterLabelRes(value: String): Int = when (value) {
@@ -44,8 +44,8 @@ fun WebsiteColorFilterDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = stringResource(R.string.accessibility_color_filter_title),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
@@ -61,7 +61,7 @@ fun WebsiteColorFilterDialog(
                 contentPadding = SettingsPickerOptionContentPadding,
                 bottomSpacing = SettingsPickerOptionBottomSpacing
             ) {
-                ClintRadioButton(selected = selected)
+                ModaFoxRadioButton(selected = selected)
                 Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                     Text(
                         stringResource(colorFilterLabelRes(value)),

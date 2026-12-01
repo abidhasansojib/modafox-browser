@@ -1,6 +1,6 @@
 (function() {
-    if (window.__clintBackgroundPlayback) return;
-    window.__clintBackgroundPlayback = true;
+    if (window.__modafoxBackgroundPlayback) return;
+    window.__modafoxBackgroundPlayback = true;
 
     function define(target, name, value) {
         try {

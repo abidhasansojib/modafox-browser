@@ -30,12 +30,12 @@ import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun FindSettingsPane(activity: SettingsActivity) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     var barTop by remember { mutableStateOf(prefs.getBoolean(PREF_FIND_BAR_TOP, false)) }
     var dimPage by remember { mutableStateOf(prefs.getBoolean(PREF_FIND_DIM_PAGE, false)) }
@@ -57,7 +57,7 @@ fun FindSettingsPane(activity: SettingsActivity) {
                     barTop = !barTop
                     prefs.edit().putBoolean(PREF_FIND_BAR_TOP, barTop).apply()
                 },
-                trailing = { ClintSwitch(checked = barTop) }
+                trailing = { ModaFoxSwitch(checked = barTop) }
             )
             RowDivider(colors.divider)
             SettingsRow(
@@ -69,7 +69,7 @@ fun FindSettingsPane(activity: SettingsActivity) {
                     dimPage = !dimPage
                     prefs.edit().putBoolean(PREF_FIND_DIM_PAGE, dimPage).apply()
                 },
-                trailing = { ClintSwitch(checked = dimPage) }
+                trailing = { ModaFoxSwitch(checked = dimPage) }
             )
             RowDivider(colors.divider)
             SettingsRow(
@@ -81,7 +81,7 @@ fun FindSettingsPane(activity: SettingsActivity) {
                     scrollMarkers = !scrollMarkers
                     prefs.edit().putBoolean(PREF_FIND_SCROLL_MARKERS, scrollMarkers).apply()
                 },
-                trailing = { ClintSwitch(checked = scrollMarkers) }
+                trailing = { ModaFoxSwitch(checked = scrollMarkers) }
             )
         }
 
@@ -96,7 +96,7 @@ fun FindSettingsPane(activity: SettingsActivity) {
                     rememberOptions = !rememberOptions
                     prefs.edit().putBoolean(PREF_FIND_REMEMBER_OPTIONS, rememberOptions).apply()
                 },
-                trailing = { ClintSwitch(checked = rememberOptions) }
+                trailing = { ModaFoxSwitch(checked = rememberOptions) }
             )
             RowDivider(colors.divider)
             SettingsRow(
@@ -108,7 +108,7 @@ fun FindSettingsPane(activity: SettingsActivity) {
                     addressBarSuggestion = !addressBarSuggestion
                     prefs.edit().putBoolean(PREF_FIND_ADDRESS_BAR_SUGGESTION, addressBarSuggestion).apply()
                 },
-                trailing = { ClintSwitch(checked = addressBarSuggestion) }
+                trailing = { ModaFoxSwitch(checked = addressBarSuggestion) }
             )
         }
 
@@ -123,7 +123,7 @@ fun FindSettingsPane(activity: SettingsActivity) {
                     saveRecent = !saveRecent
                     prefs.edit().putBoolean(PREF_FIND_SAVE_RECENT, saveRecent).apply()
                 },
-                trailing = { ClintSwitch(checked = saveRecent) }
+                trailing = { ModaFoxSwitch(checked = saveRecent) }
             )
             RowDivider(colors.divider)
             SettingsRow(

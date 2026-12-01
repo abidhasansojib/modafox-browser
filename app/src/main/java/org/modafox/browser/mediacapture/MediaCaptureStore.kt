@@ -31,8 +31,6 @@ object MediaCaptureStore {
 
     fun observe(tabId: String): StateFlow<List<DetectedMedia>> = stateFor(tabId).items.asStateFlow()
 
-    fun countForTab(tabId: String?): Int = if (tabId == null) 0 else tabs[tabId]?.items?.value?.size ?: 0
-
     fun markSeen(tabId: String, url: String): Boolean {
         val seen = stateFor(tabId).seenUrls
         return synchronized(seen) {

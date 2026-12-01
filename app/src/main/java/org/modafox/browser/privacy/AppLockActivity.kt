@@ -33,14 +33,12 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.backup.AuthGateResult
-import org.modafox.browser.backup.BackupAuthGate
-import org.modafox.browser.base.ClintActivity
-import org.modafox.browser.ui.theme.ClintComposeTheme
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.base.ModaFoxActivity
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.launch
 
-class AppLockActivity : ClintActivity() {
+class AppLockActivity : ModaFoxActivity() {
 
     private var authInProgress = false
 
@@ -53,7 +51,7 @@ class AppLockActivity : ClintActivity() {
         onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 AppLockScreen(onUnlock = { startAuthentication() })
             }
         }
@@ -68,7 +66,7 @@ class AppLockActivity : ClintActivity() {
         if (authInProgress) return
         authInProgress = true
         lifecycleScope.launch {
-            val result = BackupAuthGate.authenticate(
+            val result = DeviceAuthGate.authenticate(
                 this@AppLockActivity,
                 getString(R.string.app_lock_prompt_title, getString(R.string.app_name)),
                 getString(R.string.app_lock_prompt_subtitle)
@@ -93,7 +91,7 @@ class AppLockActivity : ClintActivity() {
 
 @Composable
 private fun AppLockScreen(onUnlock: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Box(
         Modifier.fillMaxSize().background(colors.background).safeDrawingPadding(),
         contentAlignment = Alignment.Center

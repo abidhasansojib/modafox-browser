@@ -25,16 +25,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.dialogSectionBackground
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.launch
 
 @Composable
 fun DownloadRenameDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val scope = rememberCoroutineScope()
 
     val dot = item.filename.lastIndexOf('.')
@@ -49,29 +49,29 @@ fun DownloadRenameDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemN
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.download_menu_rename),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.download_rename_positive),
                 positiveEnabled = canSubmit,
                 onPositive = {
                     busy = true
                     scope.launch {
-                        when (ClintDownloadManager.renameFile(context, item.id, resolvedName)) {
-                            ClintDownloadManager.RenameResult.SUCCESS -> onDismiss()
-                            ClintDownloadManager.RenameResult.EXISTS -> {
+                        when (ModaFoxDownloadManager.renameFile(context, item.id, resolvedName)) {
+                            ModaFoxDownloadManager.RenameResult.SUCCESS -> onDismiss()
+                            ModaFoxDownloadManager.RenameResult.EXISTS -> {
                                 errorText = context.getString(R.string.download_rename_exists)
                                 busy = false
                             }
-                            ClintDownloadManager.RenameResult.MISSING -> {
+                            ModaFoxDownloadManager.RenameResult.MISSING -> {
                                 android.widget.Toast.makeText(context, R.string.download_file_missing, android.widget.Toast.LENGTH_SHORT).show()
                                 onDismiss()
                             }
-                            ClintDownloadManager.RenameResult.FAILED -> {
+                            ModaFoxDownloadManager.RenameResult.FAILED -> {
                                 errorText = context.getString(R.string.download_rename_failed)
                                 busy = false
                             }
@@ -85,7 +85,7 @@ fun DownloadRenameDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemN
             SettingsSection(colors.dialogSectionBackground) {
                 Column(Modifier.padding(16.dp)) {
                     Row(Modifier.fillMaxWidth()) {
-                        ClintOutlinedTextField(
+                        ModaFoxOutlinedTextField(
                             value = filename,
                             onValueChange = { filename = it; errorText = null },
                             modifier = Modifier.weight(1f).focusRequester(focusRequester),
@@ -93,7 +93,7 @@ fun DownloadRenameDialog(item: DownloadItem, hideStatusBar: Boolean, hideSystemN
                             singleLine = true,
                             isError = errorText != null
                         )
-                        ClintOutlinedTextField(
+                        ModaFoxOutlinedTextField(
                             value = extension,
                             onValueChange = { extension = it; errorText = null },
                             modifier = Modifier.width(96.dp).padding(start = 8.dp),

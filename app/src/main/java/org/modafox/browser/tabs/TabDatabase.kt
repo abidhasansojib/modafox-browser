@@ -90,7 +90,7 @@ internal class TabDatabase(context: Context) :
     }
 
     companion object {
-        const val DB_NAME    = "clint_tabs.db"
+        const val DB_NAME    = "modafox_tabs.db"
         const val DB_VERSION = 9
         const val TABLE      = "tabs"
         const val COL_ID       = "id"

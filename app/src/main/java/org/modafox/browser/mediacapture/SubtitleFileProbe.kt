@@ -1,6 +1,6 @@
 package org.modafox.browser.mediacapture
 
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.mediacapture.download.HlsSubtitleResolver
 import org.modafox.browser.mediacapture.download.StreamRequestHeaders
 import java.io.ByteArrayOutputStream
@@ -25,7 +25,7 @@ object SubtitleFileProbe {
     )
 
     private val httpClient by lazy {
-        ClintDownloadManager.httpClient.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
+        ModaFoxDownloadManager.httpClient.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
     }
 
     fun probe(media: DetectedMedia, pageUrl: String): Info? {

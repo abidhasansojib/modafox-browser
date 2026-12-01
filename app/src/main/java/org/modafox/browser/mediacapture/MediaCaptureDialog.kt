@@ -91,15 +91,15 @@ import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.downloads.formatElapsed
-import org.modafox.browser.ui.ClintCheckbox
-import org.modafox.browser.ui.ClintDialogStatusBarEffect
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintSheetWindowInsets
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxSheetWindowInsets
+import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.rememberSheetFlingConnection
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import java.util.Locale
 
@@ -127,7 +127,7 @@ fun MediaCaptureDialog(
     isYouTube: Boolean = false,
     onGetYtdlnis: () -> Unit = {}
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val detectedItems by MediaCaptureStore.observe(tabId).collectAsState()
@@ -208,11 +208,11 @@ fun MediaCaptureDialog(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
+        contentWindowInsets = { ModaFoxSheetWindowInsets },
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -443,7 +443,7 @@ private fun MediaCaptureHeader(
     filterActive: Boolean,
     onToggleSettings: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var sortMenuOpen by remember { mutableStateOf(false) }
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 8.dp),
@@ -542,7 +542,7 @@ private fun MediaCaptureSettingsPanel(
     onFilterChange: (MediaCaptureSizeFilter) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var amountText by remember { mutableStateOf(filter.amount.toString()) }
     val kbLabel = stringResource(R.string.media_capture_unit_kb)
     val mbLabel = stringResource(R.string.media_capture_unit_mb)
@@ -554,7 +554,7 @@ private fun MediaCaptureSettingsPanel(
         ) { onFilterChange(filter.copy(enabled = !filter.enabled)) }
         if (filter.enabled) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ClintOutlinedTextField(
+                ModaFoxOutlinedTextField(
                     value = amountText,
                     onValueChange = { raw ->
                         val digits = raw.filter { it.isDigit() }.take(5)
@@ -631,7 +631,7 @@ private fun MediaCaptureSettingsPanel(
 
 @Composable
 private fun MediaCaptureToggleRow(title: String, summary: String?, checked: Boolean, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -646,7 +646,7 @@ private fun MediaCaptureToggleRow(title: String, summary: String?, checked: Bool
                 Text(summary, color = colors.secondaryText, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
             }
         }
-        ClintSwitch(checked = checked)
+        ModaFoxSwitch(checked = checked)
     }
 }
 
@@ -662,7 +662,7 @@ private fun MediaCaptureFlowRow(modifier: Modifier = Modifier, spacing: Int = 4,
 
 @Composable
 private fun MediaCaptureFilterBanner(filter: MediaCaptureSizeFilter, onShowAll: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -689,7 +689,7 @@ private fun MediaCaptureFilterBanner(filter: MediaCaptureSizeFilter, onShowAll: 
 
 @Composable
 private fun MediaCaptureEmptyState() {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         Modifier.fillMaxWidth().padding(vertical = 48.dp, horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -712,7 +712,7 @@ private fun MediaCaptureEmptyState() {
 
 @Composable
 private fun MediaCaptureAllHiddenState(modifier: Modifier, filter: MediaCaptureSizeFilter, onShowAll: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         modifier
             .fillMaxWidth()
@@ -741,7 +741,7 @@ private fun MediaCaptureAllHiddenState(modifier: Modifier, filter: MediaCaptureS
 
 @Composable
 private fun MediaCaptureYouTubeState(modifier: Modifier, onGetYtdlnis: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         modifier
             .fillMaxWidth()
@@ -790,7 +790,7 @@ private fun MediaCaptureYouTubeState(modifier: Modifier, onGetYtdlnis: () -> Uni
 private fun MediaCaptureSectionHeader(text: String) {
     Text(
         text,
-        color = LocalClintColors.current.secondaryText,
+        color = LocalModaFoxColors.current.secondaryText,
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         letterSpacing = 0.5.sp,
@@ -924,7 +924,7 @@ private fun mediaCaptureOptionDetails(video: DetectedMedia, audio: DetectedMedia
 
 @Composable
 private fun MediaInfoChipView(chip: MediaInfoChip) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val accent = when (chip.kind) {
         MediaInfoChipKind.SIZE -> colors.primary
         MediaInfoChipKind.ALERT -> colors.colorError
@@ -978,7 +978,7 @@ private fun MediaCaptureRow(
     onPreview: (() -> Unit)? = null,
     onDownload: (Long?, String?) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val estimate = media.estimate
     val optionBytes = if (audio != null) optionEstimatedBytes(MediaCaptureOption(media, audio)) else estimate?.estimatedBytes
@@ -1001,7 +1001,7 @@ private fun MediaCaptureRow(
         verticalAlignment = Alignment.Top
     ) {
         if (selectionMode) {
-            ClintCheckbox(checked = selected, onCheckedChange = { onToggleSelect() })
+            ModaFoxCheckbox(checked = selected, onCheckedChange = { onToggleSelect() })
         }
         Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
             Icon(

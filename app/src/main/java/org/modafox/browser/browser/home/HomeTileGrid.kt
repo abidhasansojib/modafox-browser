@@ -68,7 +68,7 @@ import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import org.modafox.browser.R
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.launch
 
 private const val REORDER_DELAY_MS = 180L
@@ -159,7 +159,7 @@ internal fun HomeTileGrid(
                         slot.right - slot.width * 0.25f,
                         slot.top + slot.height * 0.62f
                     )
-                    if (currentAllowMerge && working[from] is HomeSiteTile && center.contains(pointer)) {
+                    if (currentAllowMerge && working[from] is HomeSiteTile && working[over] !is HomeActionTile && center.contains(pointer)) {
                         val target = working[over].id
                         if (mergeId != target) {
                             mergeId = target
@@ -287,10 +287,11 @@ internal fun HomeTileCell(
     onLongClick: () -> Unit,
     menuSlot: @Composable () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val cardAlpha = LocalHomeCardAlpha.current
     val label = when (tile) {
         is HomeSiteTile -> tile.label()
+        is HomeActionTile -> stringResource(homepageActionLabel(tile.actionKey))
         is HomeFolderTile -> tile.name.ifBlank { stringResource(R.string.home_folder_default_name) }
     }
     val style = LocalHomeTileStyle.current
@@ -328,7 +329,7 @@ internal fun HomeTileCell(
             }
         }
     } else {
-        val size = 56.dp * style.scale
+        val size = 58.dp * style.scale
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -344,12 +345,13 @@ internal fun HomeTileCell(
             if (style.showLabels) {
                 Text(
                     text = label,
-                    color = colors.onSurface,
+                    color = colors.onSurface.copy(alpha = 0.92f),
                     fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(top = 6.dp, start = 4.dp, end = 4.dp)
+                    modifier = Modifier.padding(top = 7.dp, start = 4.dp, end = 4.dp)
                 )
             }
         }
@@ -366,12 +368,12 @@ internal fun HomeTileVisual(
     highlighted: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val shape = RoundedCornerShape(corner)
     val outline = when {
         highlighted -> Modifier.border(2.dp, colors.primary, shape)
-        tile is HomeFolderTile -> Modifier.border(1.dp, colors.primary.copy(alpha = 0.25f), shape)
-        else -> Modifier
+        tile is HomeFolderTile -> Modifier.border(1.dp, colors.primary.copy(alpha = 0.30f), shape)
+        else -> Modifier.border(1.dp, colors.divider.copy(alpha = 0.45f), shape)
     }
     Box(
         modifier = modifier
@@ -383,6 +385,12 @@ internal fun HomeTileVisual(
     ) {
         when (tile) {
             is HomeSiteTile -> HomeSiteIcon(tile, size, iconVersion)
+            is HomeActionTile -> Icon(
+                imageVector = homepageActionIcon(tile.actionKey),
+                contentDescription = null,
+                tint = colors.onSurface.copy(alpha = 0.88f),
+                modifier = Modifier.size(size * 0.43f)
+            )
             is HomeFolderTile -> if (LocalHomeTileStyle.current.folderPlain) {
                 Icon(
                     imageVector = Icons.Filled.Folder,
@@ -417,7 +425,7 @@ internal fun HomeTileVisual(
 
 @Composable
 private fun HomeSiteIcon(site: HomeSiteTile, size: Dp, iconVersion: Int) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val icon = rememberHomeTileIcon(site, iconVersion)
     when {
         icon == null -> Text(
@@ -426,7 +434,7 @@ private fun HomeSiteIcon(site: HomeSiteTile, size: Dp, iconVersion: Int) {
             fontSize = (size.value * 0.36f).sp,
             fontWeight = FontWeight.SemiBold
         )
-        icon.fill -> Image(
+        site.customIcon && icon.fill -> Image(
             bitmap = icon.bitmap,
             contentDescription = null,
             contentScale = ContentScale.Crop,
@@ -436,18 +444,19 @@ private fun HomeSiteIcon(site: HomeSiteTile, size: Dp, iconVersion: Int) {
         else -> Image(
             bitmap = icon.bitmap,
             contentDescription = null,
+            contentScale = ContentScale.Fit,
             filterQuality = FilterQuality.High,
-            modifier = Modifier.size(size * 0.5f).clip(RoundedCornerShape(size * 0.1f))
+            modifier = Modifier.size(size * 0.52f).clip(RoundedCornerShape(size * 0.14f))
         )
     }
 }
 
 @Composable
 private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val cardAlpha = LocalHomeCardAlpha.current
     val style = LocalHomeTileStyle.current
-    val iconSize = (if (desktop) 52.dp else 56.dp) * style.scale
+    val iconSize = (if (desktop) 52.dp else 58.dp) * style.scale
     val shape = RoundedCornerShape(homeTileCorner(style.shape, iconSize))
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -461,26 +470,27 @@ private fun HomeAddCell(desktop: Boolean, onClick: () -> Unit) {
             modifier = Modifier
                 .size(iconSize)
                 .clip(shape)
-                .background(colors.cardBackground.copy(alpha = cardAlpha * 0.6f))
-                .border(1.dp, colors.primary.copy(alpha = 0.35f), shape),
+                .background(colors.cardBackground.copy(alpha = cardAlpha))
+                .border(1.dp, colors.divider.copy(alpha = 0.45f), shape),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Filled.Add,
-                contentDescription = null,
-                tint = colors.primary,
+                contentDescription = stringResource(R.string.home_add_shortcut),
+                tint = colors.onSurface.copy(alpha = 0.85f),
                 modifier = Modifier.size(26.dp)
             )
         }
         if (style.showLabels) {
             Text(
-                text = stringResource(R.string.action_add),
-                color = colors.secondaryText,
+                text = stringResource(R.string.home_add_shortcut),
+                color = colors.onSurface.copy(alpha = 0.90f),
                 fontSize = if (desktop) 13.sp else 12.sp,
+                fontWeight = FontWeight.Medium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = if (desktop) 10.dp else 6.dp)
+                modifier = Modifier.padding(top = if (desktop) 10.dp else 7.dp, start = 2.dp, end = 2.dp)
             )
         }
     }

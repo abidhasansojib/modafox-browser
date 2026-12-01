@@ -14,7 +14,7 @@ import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.delegates.onVideoCandidates
 import org.modafox.browser.browser.delegates.onVideoDetached
 import org.modafox.browser.browser.delegates.onVideoState
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 
 object VideoPlayerSettings {
     const val PREF_ENABLED = "video_player_enabled"
@@ -183,7 +183,7 @@ internal class VideoUiState {
     }
 }
 
-internal class VideoTakeoverBridge(private val activity: MainActivity, private val webView: ClintWebView) {
+internal class VideoTakeoverBridge(private val activity: MainActivity, private val webView: ModaFoxWebView) {
     @JavascriptInterface
     fun candidates(json: String?) {
         activity.runOnUiThread { activity.onVideoCandidates(webView, json) }

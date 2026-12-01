@@ -10,7 +10,7 @@ import java.io.File
 
 object BookmarkManager {
 
-    private const val LEGACY_PREFS_NAME = "clint_bookmarks"
+    private const val LEGACY_PREFS_NAME = "modafox_bookmarks"
     private const val LEGACY_KEY = "bookmarks"
 
     private val BOOKMARK_COLUMNS = arrayOf(

@@ -5,18 +5,18 @@ import android.net.Uri
 import androidx.lifecycle.lifecycleScope
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.browser.home.isClintHomeUrl
+import org.modafox.browser.browser.home.isModaFoxHomeUrl
 import org.modafox.browser.browser.siteinfo.SiteInfoCertificate
 import org.modafox.browser.browser.siteinfo.SiteInfoPermission
 import org.modafox.browser.browser.siteinfo.SiteInfoRequest
 import org.modafox.browser.browser.siteinfo.SiteInfoTrackerCategory
 import org.modafox.browser.browser.siteinfo.SiteInfoTrackerGroup
 import org.modafox.browser.browser.siteinfo.SiteInfoTrackers
-import org.modafox.browser.browser.webview.ClintGecko
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.settings.SettingsActivity
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
-import org.modafox.browser.ui.showClintSnackbar
+import org.modafox.browser.ui.showModaFoxSnackbar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -35,7 +35,7 @@ private val SiteInfoPermissionTypes = listOf(
 internal fun MainActivity.openSiteInfo(): Boolean {
     val tab = tabManager.activeTab ?: return false
     val webView = tab.webView
-    val url = webView.url?.takeUnless { isClintHomeUrl(it) } ?: return false
+    val url = webView.url?.takeUnless { isModaFoxHomeUrl(it) } ?: return false
     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase()
     if (scheme != "http" && scheme != "https") return false
@@ -44,7 +44,7 @@ internal fun MainActivity.openSiteInfo(): Boolean {
     val isSecure = scheme == "https" && (security?.isSecure ?: true)
     val certificate = if (scheme == "https") security?.certificate?.let(::siteInfoCertificate) else null
     val canManageCookies = !tab.isIncognito
-    val trackingProtection = if (ClintGecko.isTrackingProtectionEnabled && webView.trackingPermission != null) {
+    val trackingProtection = if (ModaFoxGecko.isTrackingProtectionEnabled && webView.trackingPermission != null) {
         !webView.hasTrackingProtectionException
     } else {
         null
@@ -92,7 +92,7 @@ internal fun MainActivity.resetSiteInfoPermissions(host: String) {
             SiteInfoPermissionTypes.forEach { SitePermissionManager.deleteEntry(this@resetSiteInfoPermissions, host, it) }
         }
         uiState.siteInfoRequest?.takeIf { it.host == host }?.let { uiState.siteInfoRequest = it.copy(permissions = emptyList()) }
-        showClintSnackbar(getString(R.string.site_info_permissions_reset, host.removePrefix("www.")))
+        showModaFoxSnackbar(getString(R.string.site_info_permissions_reset, host.removePrefix("www.")))
     }
 }
 

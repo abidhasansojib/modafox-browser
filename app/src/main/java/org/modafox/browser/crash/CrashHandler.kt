@@ -40,28 +40,6 @@ class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandl
             File(report.parentFile, report.nameWithoutExtension + ".dmp").delete()
         }
 
-        fun deleteOldReports(context: Context) {
-            val sevenDaysMs = 7L * 24 * 60 * 60 * 1000
-            val cutoff = System.currentTimeMillis() - sevenDaysMs
-            getCrashFiles(context).forEach { file ->
-                if (file.lastModified() < cutoff) deleteReportFiles(file)
-            }
-            purgeOrphanDumps(context)
-        }
-
-        fun clearAllReports(context: Context) {
-            getCrashFiles(context).forEach { deleteReportFiles(it) }
-            purgeOrphanDumps(context)
-        }
-
-        private fun purgeOrphanDumps(context: Context) {
-            getCrashDir(context)
-                .listFiles { f -> f.name.endsWith(".dmp") }
-                ?.forEach { dump ->
-                    if (!File(dump.parentFile, dump.nameWithoutExtension + ".txt").exists()) dump.delete()
-                }
-        }
-
         private fun pruneExcess(context: Context) {
             val files = getCrashFiles(context)
             if (files.size > MAX_REPORTS) {
@@ -97,7 +75,7 @@ class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandl
                 val version = pInfo?.versionName ?: "unknown"
                 val build = pInfo?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0L
                 val arch = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
-                val webViewInfo = "GeckoView v${org.modafox.browser.browser.webview.ClintGecko.geckoVersion}"
+                val webViewInfo = "GeckoView v${org.modafox.browser.browser.webview.ModaFoxGecko.geckoVersion}"
                 buildString {
                     appendLine("App Version   : $version (build $build)")
                     appendLine("Architecture  : $arch")
@@ -122,7 +100,7 @@ class CrashHandler(private val context: Context) : Thread.UncaughtExceptionHandl
 
             val report = buildString {
                 appendLine("============================")
-                appendLine("CLINT GECKO CRASH REPORT")
+                appendLine("MODAFOX CRASH REPORT")
                 appendLine("============================")
                 appendLine("Time          : $timestamp")
                 appendLine()

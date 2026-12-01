@@ -5,7 +5,6 @@ import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,14 +28,14 @@ import androidx.compose.ui.unit.sp
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 data class PreviewLinkLongPressRequest(val url: String, val linkText: String)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PreviewLinkLongPressSheet(request: PreviewLinkLongPressRequest, activity: MainActivity, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
@@ -49,7 +48,7 @@ internal fun PreviewLinkLongPressSheet(request: PreviewLinkLongPressRequest, act
     val hasLinkText = request.linkText.isNotEmpty() && request.linkText != request.url
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.popupBackground) {
-        org.modafox.browser.ui.ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        org.modafox.browser.ui.ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
             Row(
                 Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
@@ -74,7 +73,7 @@ internal fun PreviewLinkLongPressSheet(request: PreviewLinkLongPressRequest, act
                     dismissAnd { activity.onPreviewLinkOpenInNormalTab(request.url) }
                 }
             } else {
-                ActionSheetRow(androidx.compose.material.icons.Icons.Filled.VisibilityOff, stringResource(R.string.link_open_incognito)) {
+                ActionSheetRow(org.modafox.browser.ui.IncognitoIcon, stringResource(R.string.link_open_incognito)) {
                     dismissAnd { activity.onPreviewLinkOpenIncognito(request.url) }
                 }
             }

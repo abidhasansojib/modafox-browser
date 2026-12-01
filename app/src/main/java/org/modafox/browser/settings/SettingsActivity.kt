@@ -41,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,8 +49,7 @@ import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.BuildConfig
 import org.modafox.browser.R
-import org.modafox.browser.base.ClintActivity
-import org.modafox.browser.settings.backuprestore.BackupRestorePane
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.settings.common.LocalSettingsSearchTarget
 import org.modafox.browser.settings.common.SettingsSearchTarget
 import org.modafox.browser.settings.main.MainSettingsEntry
@@ -60,31 +58,27 @@ import org.modafox.browser.settings.search.SettingsSearchResults
 import org.modafox.browser.settings.search.SettingsSearchToolbar
 import org.modafox.browser.ui.DocumentViewer
 import org.modafox.browser.ui.OverlayHostActivity
-import org.modafox.browser.ui.theme.ClintComposeTheme
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 internal const val DEST_LOOK_AND_FEEL = "look_and_feel"
 internal const val DEST_BROWSER = "browser"
+internal const val DEST_SEARCH = "search"
+internal const val DEST_TABS_NAV = "tabs_nav"
 internal const val DEST_PRIVACY = "privacy"
 internal const val DEST_SITE_SETTINGS = "site_settings"
-internal const val DEST_PARENTAL_CONTROLS = "parental_controls"
-internal const val DEST_DATA_SAVER = "data_saver"
-internal const val DEST_PERFORMANCE = "performance"
 internal const val DEST_ACCESSIBILITY = "accessibility"
 internal const val DEST_DOWNLOADS = "downloads"
-internal const val DEST_DOWNLOAD_APPEARANCE = "download_appearance"
-internal const val DEST_BACKUP_RESTORE = "backup_restore"
+internal const val DEST_DOWNLOAD_ENGINE = "download_engine"
 internal const val DEST_UPDATES = "updates"
-internal const val DEST_MISC = "misc"
 internal const val DEST_TRANSLATIONS = "translations"
 internal const val DEST_FIND_IN_PAGE = "find_in_page"
 internal const val DEST_HOMEPAGE = "homepage"
 internal const val DEST_SUGGESTIONS = "suggestions"
 internal const val DEST_VIDEO_PLAYER = "video_player"
-internal const val DEST_DEBUG = "debug"
 internal const val DEST_ABOUT = "about"
 
-class SettingsActivity : ClintActivity(), OverlayHostActivity {
+class SettingsActivity : ModaFoxActivity(), OverlayHostActivity {
 
     override var overlayContent by mutableStateOf<(@Composable () -> Unit)?>(null)
 
@@ -104,11 +98,11 @@ class SettingsActivity : ClintActivity(), OverlayHostActivity {
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         hideStatusBarAtLaunch = prefs.getBoolean("hide_status_bar", false)
         hideSystemNavigationAtLaunch = prefs.getBoolean("hide_system_navigation", false)
-        addressBarPositionAtLaunch = prefs.getString("address_bar_position", "top") ?: "top"
+        addressBarPositionAtLaunch = if (prefs.getString("address_bar_position", "top") == "bottom") "bottom" else "top"
         val theme = prefs.getString("app_theme", "system") ?: "system"
 
         val initialDestination = when (intent.getStringExtra(EXTRA_OPEN_FRAGMENT)) {
-            "data_saver" -> DEST_DATA_SAVER
+            "privacy" -> DEST_PRIVACY
             "download_settings" -> DEST_DOWNLOADS
             "site_settings" -> DEST_SITE_SETTINGS
             "translations" -> DEST_TRANSLATIONS
@@ -116,7 +110,7 @@ class SettingsActivity : ClintActivity(), OverlayHostActivity {
         }
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 SettingsNavHost(activity = this, initialDestination = initialDestination)
                 overlayContent?.invoke()
             }
@@ -129,7 +123,7 @@ class SettingsActivity : ClintActivity(), OverlayHostActivity {
         val effectiveHideSystemNavigation = pendingHideSystemNavigation ?: prefs.getBoolean("hide_system_navigation", false)
         val statusBarChanged = effectiveHideStatusBar != hideStatusBarAtLaunch
         val navigationChanged = effectiveHideSystemNavigation != hideSystemNavigationAtLaunch
-        val positionChanged = (prefs.getString("address_bar_position", "top") ?: "top") != addressBarPositionAtLaunch
+        val positionChanged = (if (prefs.getString("address_bar_position", "top") == "bottom") "bottom" else "top") != addressBarPositionAtLaunch
         pendingRestart = statusBarChanged || navigationChanged || positionChanged
     }
 
@@ -213,7 +207,7 @@ private fun SettingsNavHost(activity: SettingsActivity, initialDestination: Stri
             Box(Modifier.width(360.dp).fillMaxHeight()) {
                 listPane(navigate)
             }
-            Box(Modifier.width(1.dp).fillMaxHeight().background(LocalClintColors.current.divider))
+            Box(Modifier.width(1.dp).fillMaxHeight().background(LocalModaFoxColors.current.divider))
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 SettingsDetailPane(
                     activity = activity,
@@ -290,19 +284,15 @@ private fun SettingsListPane(
                     versionName = versionName,
                     selectedEntry = selectedDestination?.let(::mainEntryFor),
                     onSearchClick = { onSearchActiveChange(true) },
-                    onLookAndFeelClick = { onNavigate(DEST_LOOK_AND_FEEL, null) },
+                    onGeneralClick = { onNavigate(DEST_BROWSER, null) },
+                    onSearchSettingsClick = { onNavigate(DEST_SEARCH, null) },
+                    onTabsNavClick = { onNavigate(DEST_TABS_NAV, null) },
+                    onAppearanceClick = { onNavigate(DEST_LOOK_AND_FEEL, null) },
                     onAccessibilityClick = { onNavigate(DEST_ACCESSIBILITY, null) },
-                    onBrowserClick = { onNavigate(DEST_BROWSER, null) },
                     onPrivacyClick = { onNavigate(DEST_PRIVACY, null) },
                     onSiteSettingsClick = { onNavigate(DEST_SITE_SETTINGS, null) },
-                    onParentalControlsClick = { onNavigate(DEST_PARENTAL_CONTROLS, null) },
-                    onDataSaverClick = { onNavigate(DEST_DATA_SAVER, null) },
                     onDownloadsClick = { onNavigate(DEST_DOWNLOADS, null) },
-                    onBackupRestoreClick = { onNavigate(DEST_BACKUP_RESTORE, null) },
                     onUpdatesClick = { onNavigate(DEST_UPDATES, null) },
-                    onPerformanceClick = { onNavigate(DEST_PERFORMANCE, null) },
-                    onMiscClick = { onNavigate(DEST_MISC, null) },
-                    onDebugClick = { onNavigate(DEST_DEBUG, null) },
                     onAboutClick = { onNavigate(DEST_ABOUT, null) }
                 )
             }
@@ -329,23 +319,19 @@ private fun SettingsDetailPane(
                 when (destination) {
                     DEST_LOOK_AND_FEEL -> LookAndFeelPane(activity)
                     DEST_ACCESSIBILITY -> AccessibilityPane(activity)
-                    DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) }, onHomepageClick = { onNavigate(DEST_HOMEPAGE) }, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) }, onVideoPlayerClick = { onNavigate(DEST_VIDEO_PLAYER) })
+                    DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) }, onHomepageClick = { onNavigate(DEST_HOMEPAGE) }, onVideoPlayerClick = { onNavigate(DEST_VIDEO_PLAYER) })
+                    DEST_SEARCH -> org.modafox.browser.settings.browser.SearchSettingsPane(activity, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) })
+                    DEST_TABS_NAV -> org.modafox.browser.settings.browser.TabsNavigationPane(activity)
                     DEST_PRIVACY -> PrivacySettingsPane(activity)
                     DEST_SITE_SETTINGS -> SiteSettingsPane(activity)
-                    DEST_PARENTAL_CONTROLS -> org.modafox.browser.settings.parental.ParentalControlsPane(activity)
-                    DEST_DATA_SAVER -> DataSaverPane(activity)
-                    DEST_DOWNLOADS -> DownloadSettingsPane(activity, onCustomizeClick = { onNavigate(DEST_DOWNLOAD_APPEARANCE) })
-                    DEST_DOWNLOAD_APPEARANCE -> org.modafox.browser.settings.downloads.DownloadAppearancePane(activity)
-                    DEST_BACKUP_RESTORE -> BackupRestorePane(activity)
+                    DEST_DOWNLOADS -> DownloadSettingsPane(activity, onEngineClick = { onNavigate(DEST_DOWNLOAD_ENGINE) })
+                    DEST_DOWNLOAD_ENGINE -> DownloadEnginePane(activity)
                     DEST_UPDATES -> UpdateSettingsPane(activity)
-                    DEST_PERFORMANCE -> org.modafox.browser.settings.performance.PerformanceBoostPane(activity)
-                    DEST_MISC -> MiscPane(activity)
                     DEST_TRANSLATIONS -> org.modafox.browser.settings.translations.TranslationsSettingsPane(activity)
                     DEST_FIND_IN_PAGE -> org.modafox.browser.settings.find.FindSettingsPane(activity)
                     DEST_HOMEPAGE -> org.modafox.browser.settings.browser.HomepageSettingsPane(activity)
                     DEST_SUGGESTIONS -> org.modafox.browser.settings.browser.SuggestionsSettingsPane(activity)
                     DEST_VIDEO_PLAYER -> org.modafox.browser.settings.browser.VideoPlayerSettingsPane(activity)
-                    DEST_DEBUG -> DebugPane(activity)
                     DEST_ABOUT -> AboutPane(activity)
                 }
             }
@@ -354,58 +340,49 @@ private fun SettingsDetailPane(
 }
 
 private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destination) {
-    DEST_LOOK_AND_FEEL -> MainSettingsEntry.LOOK_AND_FEEL
+    DEST_BROWSER, DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_VIDEO_PLAYER -> MainSettingsEntry.GENERAL
+    DEST_SEARCH, DEST_SUGGESTIONS -> MainSettingsEntry.SEARCH
+    DEST_TABS_NAV -> MainSettingsEntry.TABS_NAV
+    DEST_LOOK_AND_FEEL -> MainSettingsEntry.APPEARANCE
     DEST_ACCESSIBILITY -> MainSettingsEntry.ACCESSIBILITY
-    DEST_BROWSER -> MainSettingsEntry.BROWSER
     DEST_PRIVACY -> MainSettingsEntry.PRIVACY
     DEST_SITE_SETTINGS -> MainSettingsEntry.SITE_SETTINGS
-    DEST_PARENTAL_CONTROLS -> MainSettingsEntry.PARENTAL_CONTROLS
-    DEST_DATA_SAVER -> MainSettingsEntry.DATA_SAVER
-    DEST_DOWNLOADS, DEST_DOWNLOAD_APPEARANCE -> MainSettingsEntry.DOWNLOADS
-    DEST_BACKUP_RESTORE -> MainSettingsEntry.BACKUP_RESTORE
+    DEST_DOWNLOADS, DEST_DOWNLOAD_ENGINE -> MainSettingsEntry.DOWNLOADS
     DEST_UPDATES -> MainSettingsEntry.UPDATES
-    DEST_PERFORMANCE -> MainSettingsEntry.PERFORMANCE
-    DEST_MISC -> MainSettingsEntry.MISC
-    DEST_TRANSLATIONS -> MainSettingsEntry.BROWSER
-    DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER -> MainSettingsEntry.BROWSER
-    DEST_DEBUG -> MainSettingsEntry.DEBUG
     DEST_ABOUT -> MainSettingsEntry.ABOUT
     else -> null
 }
 
 private fun parentDestination(destination: String): String? = when (destination) {
-    DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_SUGGESTIONS, DEST_VIDEO_PLAYER -> DEST_BROWSER
-    DEST_DOWNLOAD_APPEARANCE -> DEST_DOWNLOADS
+    DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_VIDEO_PLAYER -> DEST_BROWSER
+    DEST_SUGGESTIONS -> DEST_SEARCH
+    DEST_DOWNLOAD_ENGINE -> DEST_DOWNLOADS
     else -> null
 }
 
 private fun destinationTitleRes(destination: String): Int = when (destination) {
-    DEST_LOOK_AND_FEEL -> R.string.look_and_feel
+    DEST_LOOK_AND_FEEL -> R.string.pref_category_appearance
     DEST_ACCESSIBILITY -> R.string.accessibility_title
-    DEST_BROWSER -> R.string.browser_settings
+    DEST_BROWSER -> R.string.settings_general_title
+    DEST_SEARCH -> R.string.pref_category_search
+    DEST_TABS_NAV -> R.string.settings_tabs_nav_title
     DEST_PRIVACY -> R.string.privacy_settings
     DEST_SITE_SETTINGS -> R.string.site_settings
-    DEST_PARENTAL_CONTROLS -> R.string.parental_controls_title
-    DEST_DATA_SAVER -> R.string.data_saver_title
     DEST_DOWNLOADS -> R.string.download_settings_title
-    DEST_DOWNLOAD_APPEARANCE -> R.string.download_appearance_title
-    DEST_BACKUP_RESTORE -> R.string.backup_restore_title
+    DEST_DOWNLOAD_ENGINE -> R.string.download_engine_title
     DEST_UPDATES -> R.string.pref_updates_title
-    DEST_PERFORMANCE -> R.string.perf_boost_title
-    DEST_MISC -> R.string.pref_misc_title
     DEST_TRANSLATIONS -> R.string.translation_settings_title
     DEST_FIND_IN_PAGE -> R.string.find_settings_title
     DEST_HOMEPAGE -> R.string.homepage_title
     DEST_SUGGESTIONS -> R.string.pref_category_suggestions
     DEST_VIDEO_PLAYER -> R.string.video_player_title
-    DEST_DEBUG -> R.string.debug_title
     DEST_ABOUT -> R.string.about
     else -> R.string.settings
 }
 
 @Composable
 private fun SettingsToolbar(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Surface(color = colors.background, modifier = Modifier.statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
@@ -427,7 +404,7 @@ private fun SettingsToolbar(title: String, onBack: () -> Unit, actions: @Composa
 
 @Composable
 private fun SettingsEmptyDetailPane() {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(horizontal = 32.dp)) {

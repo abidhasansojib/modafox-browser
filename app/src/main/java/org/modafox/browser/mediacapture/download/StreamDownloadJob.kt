@@ -1,7 +1,7 @@
 package org.modafox.browser.mediacapture.download
 
 import android.content.Context
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadAutoTuner
 import org.modafox.browser.downloads.DownloadCategories
 import org.modafox.browser.downloads.DownloadFileHelper
@@ -92,14 +92,14 @@ object StreamDownloadJob {
         val workDir = File(context.filesDir, "stream_downloads/${current.id}")
 
         fun isCancelled(): Boolean =
-            current.id in ClintDownloadManager.removedIds || current.id in ClintDownloadManager.pauseRequested
+            current.id in ModaFoxDownloadManager.removedIds || current.id in ModaFoxDownloadManager.pauseRequested
 
         var lastPublishAt = 0L
 
         fun publishProgress(transform: (DownloadItem) -> DownloadItem) {
             current = transform(current)
             lastPublishAt = System.currentTimeMillis()
-            ClintDownloadManager.publish(current)
+            ModaFoxDownloadManager.publish(current)
         }
 
         fun publishProgressThrottled(transform: (DownloadItem) -> DownloadItem) {
@@ -107,7 +107,7 @@ object StreamDownloadJob {
             val now = System.currentTimeMillis()
             if (now - lastPublishAt >= PUBLISH_INTERVAL_MS) {
                 lastPublishAt = now
-                ClintDownloadManager.publish(current)
+                ModaFoxDownloadManager.publish(current)
             }
         }
 
@@ -337,7 +337,7 @@ object StreamDownloadJob {
                     track, segmentsDir, current.streamPageUrl, current.userAgent, current.streamHeaders, ::isCancelled,
                     { resolveNow() },
                     initialDownloaded = existing,
-                    speedLimiter = ClintDownloadManager.activeSpeedLimiters[current.id],
+                    speedLimiter = ModaFoxDownloadManager.activeSpeedLimiters[current.id],
                     concurrentSegments = current.streamConcurrentSegments,
                     logId = current.id,
                     onSegmentMap = { map -> publishProgressThrottled { it.copy(partProgress = map) } }
@@ -417,7 +417,7 @@ object StreamDownloadJob {
                             context, format, current.streamVideoUrl, current.streamPageUrl, current.userAgent, current.streamHeaders,
                             videoWorkDir, primaryKind, current.streamVideoWidth, current.streamVideoHeight,
                             current.streamVideoBandwidth, current.streamVideoRepresentationId,
-                            ::isCancelled, ClintDownloadManager.activeSpeedLimiters[current.id],
+                            ::isCancelled, ModaFoxDownloadManager.activeSpeedLimiters[current.id],
                             current.streamConcurrentSegments, ::onLiveRestored, ::onLiveSegment, logId = current.id
                         )
                     }
@@ -427,7 +427,7 @@ object StreamDownloadJob {
                                 context, format, companionAudioUrl, current.streamPageUrl, current.userAgent, current.streamHeaders,
                                 audioWorkDir, TrackKind.AUDIO, null, null,
                                 current.streamAudioBandwidth, current.streamAudioRepresentationId,
-                                ::isCancelled, ClintDownloadManager.activeSpeedLimiters[current.id],
+                                ::isCancelled, ModaFoxDownloadManager.activeSpeedLimiters[current.id],
                                 current.streamConcurrentSegments, ::onLiveRestored, ::onLiveSegment, logId = current.id
                             )
                         }
@@ -601,22 +601,22 @@ object StreamDownloadJob {
                 DownloadWorker.moveTempToSaf(context, current)
             } else {
                 current = current.copy(status = DownloadStatus.COMPLETE, completedAt = System.currentTimeMillis())
-                ClintDownloadManager.persistDownload(current)
-                ClintDownloadManager.publish(current)
-                ClintDownloadManager.onDownloadCompleted(context, current)
-                ClintDownloadManager.tryDequeueNext(context)
+                ModaFoxDownloadManager.persistDownload(current)
+                ModaFoxDownloadManager.publish(current)
+                ModaFoxDownloadManager.onDownloadCompleted(context, current)
+                ModaFoxDownloadManager.tryDequeueNext(context)
             }
         } catch (_: StreamCancelledException) {
-            if (current.id in ClintDownloadManager.removedIds) {
+            if (current.id in ModaFoxDownloadManager.removedIds) {
                 workDir.deleteRecursively()
                 return
             }
-            if (current.id in ClintDownloadManager.pauseRequested) {
-                ClintDownloadManager.pauseRequested.remove(current.id)
-                val updated = current.withClockStopped().copy(status = ClintDownloadManager.stoppedStatusFor(current.id), speedBytesPerSec = 0L)
-                ClintDownloadManager.publish(updated)
-                ClintDownloadManager.persistDownload(updated)
-                ClintDownloadManager.tryDequeueNext(context)
+            if (current.id in ModaFoxDownloadManager.pauseRequested) {
+                ModaFoxDownloadManager.pauseRequested.remove(current.id)
+                val updated = current.withClockStopped().copy(status = ModaFoxDownloadManager.stoppedStatusFor(current.id), speedBytesPerSec = 0L)
+                ModaFoxDownloadManager.publish(updated)
+                ModaFoxDownloadManager.persistDownload(updated)
+                ModaFoxDownloadManager.tryDequeueNext(context)
             }
         } catch (e: CancellationException) {
             throw e
@@ -955,11 +955,11 @@ object StreamDownloadJob {
         var current = initialItem
 
         fun isCancelled(): Boolean =
-            current.id in ClintDownloadManager.removedIds || current.id in ClintDownloadManager.pauseRequested
+            current.id in ModaFoxDownloadManager.removedIds || current.id in ModaFoxDownloadManager.pauseRequested
 
         fun publishProgress(transform: (DownloadItem) -> DownloadItem) {
             current = transform(current)
-            ClintDownloadManager.publish(current)
+            ModaFoxDownloadManager.publish(current)
         }
 
         try {
@@ -1018,19 +1018,19 @@ object StreamDownloadJob {
                 DownloadWorker.moveTempToSaf(context, current)
             } else {
                 current = current.copy(status = DownloadStatus.COMPLETE, completedAt = System.currentTimeMillis())
-                ClintDownloadManager.persistDownload(current)
-                ClintDownloadManager.publish(current)
-                ClintDownloadManager.onDownloadCompleted(context, current)
-                ClintDownloadManager.tryDequeueNext(context)
+                ModaFoxDownloadManager.persistDownload(current)
+                ModaFoxDownloadManager.publish(current)
+                ModaFoxDownloadManager.onDownloadCompleted(context, current)
+                ModaFoxDownloadManager.tryDequeueNext(context)
             }
         } catch (_: StreamCancelledException) {
-            if (current.id in ClintDownloadManager.removedIds) return
-            if (current.id in ClintDownloadManager.pauseRequested) {
-                ClintDownloadManager.pauseRequested.remove(current.id)
-                val updated = current.withClockStopped().copy(status = ClintDownloadManager.stoppedStatusFor(current.id), speedBytesPerSec = 0L)
-                ClintDownloadManager.publish(updated)
-                ClintDownloadManager.persistDownload(updated)
-                ClintDownloadManager.tryDequeueNext(context)
+            if (current.id in ModaFoxDownloadManager.removedIds) return
+            if (current.id in ModaFoxDownloadManager.pauseRequested) {
+                ModaFoxDownloadManager.pauseRequested.remove(current.id)
+                val updated = current.withClockStopped().copy(status = ModaFoxDownloadManager.stoppedStatusFor(current.id), speedBytesPerSec = 0L)
+                ModaFoxDownloadManager.publish(updated)
+                ModaFoxDownloadManager.persistDownload(updated)
+                ModaFoxDownloadManager.tryDequeueNext(context)
             }
         } catch (e: CancellationException) {
             throw e

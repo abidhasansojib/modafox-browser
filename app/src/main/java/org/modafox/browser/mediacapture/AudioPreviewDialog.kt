@@ -37,9 +37,9 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintSlider
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxSlider
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.delay
 
 @Composable
@@ -49,7 +49,7 @@ fun AudioPreviewDialog(
     hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
 
     var playbackState by remember(media.id) { mutableStateOf(Player.STATE_IDLE) }
@@ -117,7 +117,7 @@ fun AudioPreviewDialog(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.media_capture_audio_preview_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -167,7 +167,7 @@ fun AudioPreviewDialog(
                                 tint = colors.primary
                             )
                         }
-                        ClintSlider(
+                        ModaFoxSlider(
                             value = if (isDragging) dragValue else if (durationMs > 0) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f,
                             onValueChange = { isDragging = true; dragValue = it },
                             onValueChangeFinished = {

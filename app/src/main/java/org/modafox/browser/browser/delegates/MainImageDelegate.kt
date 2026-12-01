@@ -7,7 +7,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.webkit.MimeTypeMap
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import org.modafox.browser.R
@@ -36,7 +36,7 @@ private fun dataUriMimeType(dataUri: String): String {
     return if (end > 0) after.substring(0, end).trim().lowercase() else "image/jpeg"
 }
 
-internal fun MainActivity.setupImageLongPress(webView: ClintWebView) {
+internal fun MainActivity.setupImageLongPress(webView: ModaFoxWebView) {
     setupLinkLongPress(webView)
 }
 
@@ -73,7 +73,7 @@ internal fun MainActivity.handleImageDownload(imageUrl: String, altText: String)
         val mimeType = dataUriMimeType(imageUrl)
         val filename = resolveImageFilename(imageUrl, altText)
         val appContext = applicationContext
-        org.modafox.browser.browser.webview.ClintGecko.io.execute {
+        org.modafox.browser.browser.webview.ModaFoxGecko.io.execute {
             val blob = if (header.contains(";base64")) {
                 org.modafox.browser.downloads.DownloadBlobStore.fromBase64(appContext, content)
             } else {
@@ -84,7 +84,7 @@ internal fun MainActivity.handleImageDownload(imageUrl: String, altText: String)
                 if (blob == null) {
                     Toast.makeText(appContext, R.string.download_response_failed, Toast.LENGTH_SHORT).show()
                 } else if (isFinishing || isDestroyed) {
-                    org.modafox.browser.downloads.ClintDownloadManager.enqueueBlob(appContext, blob, filename, mimeType)
+                    org.modafox.browser.downloads.ModaFoxDownloadManager.enqueueBlob(appContext, blob, filename, mimeType)
                 } else {
                     showDownloadDialogForBlob(blob, filename, mimeType, quickImages)
                 }

@@ -21,7 +21,7 @@ internal class SuggestionFetcher {
     private val handler = Handler(Looper.getMainLooper())
     private var pendingCall: Call? = null
 
-    fun fetch(query: String, provider: String = "duckduckgo", customUrl: String? = null, onResult: (List<String>) -> Unit) {
+    fun fetch(query: String, provider: String = "brave", customUrl: String? = null, onResult: (List<String>) -> Unit) {
         pendingCall?.cancel()
         pendingCall = null
 
@@ -34,7 +34,9 @@ internal class SuggestionFetcher {
         val url = when {
             !customUrl.isNullOrBlank() -> customUrl
             provider == "google" -> "https://www.google.com/complete/search?client=firefox&q=$encodedQuery"
-            else -> "https://duckduckgo.com/ac/?q=$encodedQuery&type=list"
+            provider == "duckduckgo" -> "https://duckduckgo.com/ac/?q=$encodedQuery&type=list"
+            provider == "ecosia" -> "https://ac.ecosia.org/autocomplete?q=$encodedQuery&type=list"
+            else -> "https://search.brave.com/api/suggest?q=$encodedQuery"
         }
         val request = Request.Builder()
             .url(url)
@@ -48,19 +50,26 @@ internal class SuggestionFetcher {
             }
 
             override fun onResponse(call: Call, response: Response) {
-                if (call != pendingCall) return
+                if (call != pendingCall) {
+                    response.close()
+                    return
+                }
                 val results = mutableListOf<String>()
-                try {
-                    val body = response.body.string()
-                    val root = JSONArray(body)
-                    if (root.length() >= 2) {
-                        val suggestions = root.getJSONArray(1)
-                        val limit = minOf(suggestions.length(), MAX_SUGGESTIONS)
-                        for (i in 0 until limit) {
-                            results.add(suggestions.getString(i))
-                        }
+                response.use { res ->
+                    if (res.isSuccessful) {
+                        try {
+                            val body = res.body.string()
+                            val root = JSONArray(body)
+                            if (root.length() >= 2) {
+                                val suggestions = root.getJSONArray(1)
+                                val limit = minOf(suggestions.length(), MAX_SUGGESTIONS)
+                                for (i in 0 until limit) {
+                                    results.add(suggestions.getString(i))
+                                }
+                            }
+                        } catch (_: Exception) {}
                     }
-                } catch (_: Exception) {}
+                }
                 handler.post { onResult(results) }
             }
         })

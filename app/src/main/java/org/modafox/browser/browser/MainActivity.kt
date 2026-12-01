@@ -1,7 +1,6 @@
 package org.modafox.browser.browser
-import org.modafox.browser.settings.datasaver.DataSaverMode
-import org.modafox.browser.browser.home.CLINT_HOME_HOST
-import org.modafox.browser.browser.home.isClintHomeUrl
+import org.modafox.browser.browser.home.MODAFOX_HOME_HOST
+import org.modafox.browser.browser.home.isModaFoxHomeUrl
 import org.modafox.browser.browser.delegates.*
 import org.modafox.browser.browser.find.*
 import org.modafox.browser.browser.sheets.*
@@ -32,22 +31,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
-import org.modafox.browser.base.ClintActivity
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.R
 import org.modafox.browser.BuildConfig
 import org.modafox.browser.crash.CrashHandler
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.tabs.TabManager
-import org.modafox.browser.ui.ClintSnackbarHost
+import org.modafox.browser.ui.ModaFoxSnackbarHost
 import org.modafox.browser.ui.ConfirmDialogHostActivity
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.SnackbarHostActivity
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.ThemeMode
 import org.modafox.browser.update.UpdateChecker
 
-class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
+class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
 
     companion object {
         private const val TRIM_MEMORY_BACKGROUND_LEVEL = 40
@@ -83,7 +85,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     override val snackbarHostState = SnackbarHostState()
 
     internal lateinit var webContainer: FrameLayout
-    internal lateinit var swipeRefreshView: ClintSwipeRefreshLayout
+    internal lateinit var swipeRefreshView: ModaFoxSwipeRefreshLayout
 
     internal lateinit var prefs: SharedPreferences
     internal val tabManager = TabManager()
@@ -134,13 +136,13 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
 
     internal var pendingDownload: PendingDownload? = null
     internal var downloadDialogFolderPickerCallback: ((android.net.Uri) -> Unit)? = null
-    internal var pendingWebPermissionRequest: org.modafox.browser.browser.webview.ClintPermissionRequest? = null
-    internal var pendingWebMicPermissionRequest: org.modafox.browser.browser.webview.ClintPermissionRequest? = null
+    internal var pendingWebPermissionRequest: org.modafox.browser.browser.webview.ModaFoxPermissionRequest? = null
+    internal var pendingWebMicPermissionRequest: org.modafox.browser.browser.webview.ModaFoxPermissionRequest? = null
     internal var pendingWebGeoOrigin: String? = null
     internal var pendingWebGeoCallback: org.modafox.browser.browser.webview.GeolocationCallback? = null
     internal var pendingBridgeNotifCallbackId: String? = null
     internal var pendingBridgeNotifOrigin: String? = null
-    internal var pendingBridgeNotifWebView: org.modafox.browser.browser.webview.ClintWebView? = null
+    internal var pendingBridgeNotifWebView: org.modafox.browser.browser.webview.ModaFoxWebView? = null
 
     internal val storagePermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -148,7 +150,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         val pending = pendingDownload
         pendingDownload = null
         if (granted && pending != null) {
-            ClintDownloadManager.enqueue(this, pending.url, pending.filename, pending.userAgent, pending.referer, pending.cookies, pageUrl = pending.pageUrl, startPaused = pending.startPaused)
+            ModaFoxDownloadManager.enqueue(this, pending.url, pending.filename, pending.userAgent, pending.referer, pending.cookies, pageUrl = pending.pageUrl, startPaused = pending.startPaused)
             if (pending.startPaused) showDownloadAddedSnackbar(pending.filename)
             else showDownloadStartedSnackbar(pending.filename, org.modafox.browser.settings.downloads.DownloadSettingsKeys.MODE_DEFAULT, null)
         }
@@ -233,7 +235,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         if (granted && origin != null) {
             showWebNotificationPermissionFromBridge(wv, safeId, origin)
         } else {
-            wv.evaluateJavascript("window._ClintResolvePermission('$safeId','denied')", null)
+            wv.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
         }
     }
 
@@ -307,7 +309,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
             org.modafox.browser.privacy.PrivacyPrefs.COOKIE_POLICY -> applyCookiePolicy()
             org.modafox.browser.privacy.PrivacyPrefs.ETP_LEVEL, org.modafox.browser.privacy.PrivacyPrefs.FINGERPRINTING_PROTECTION -> applyTrackingProtectionSettings()
             "do_not_track" -> applyDoNotTrackSettings()
-            org.modafox.browser.browser.webview.ClintAutofill.PREF_AUTOFILL_ENABLED -> applyAutofillSettings()
+            org.modafox.browser.browser.webview.ModaFoxAutofill.PREF_AUTOFILL_ENABLED -> applyAutofillSettings()
             "custom_user_agent" -> applyUserAgent()
             org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF -> updateMediaCaptureEnabledState()
             "show_home_button" -> updateHomeButtonState()
@@ -315,7 +317,6 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
             org.modafox.browser.tabs.TabGroupPrefs.PREF_SHOW_GROUP_BAR, org.modafox.browser.tabs.TabStripPrefs.PREF_SHOW_TAB_STRIP -> updateTabCount()
             org.modafox.browser.tabs.TabGroupPrefs.PREF_TAB_GROUPS_ENABLED -> applyTabGroupsSetting()
             org.modafox.browser.tabs.TabBarPlacement.PREF_TAB_STRIP_POSITION, org.modafox.browser.tabs.TabBarPlacement.PREF_TAB_GROUP_BAR_POSITION -> updateTabBarPositions()
-            "data_saver_enabled", "data_saver_metered_only", "data_saver_disable_images", "data_saver_disable_autoplay", "data_saver_send_header", "data_saver_block_fonts", "data_saver_block_frames", "data_saver_block_preload", "data_saver_block_video", "data_saver_block_scripts", "data_saver_block_css", "data_saver_cache_first" -> applyDataSaverSettings()
             "hide_bars_on_scroll" -> {
                 if (!prefs.getBoolean("hide_bars_on_scroll", true)) {
                     animateBottomBarTo(0f, animated = false)
@@ -325,7 +326,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         }
         if (org.modafox.browser.browser.toolbar.ToolbarCustomizationStore.isLayoutKey(key)) updateToolbarLayout()
         onTranslationPrefChanged(key)
-        org.modafox.browser.browser.webview.ClintGecko.pushConfig()
+        org.modafox.browser.browser.webview.ModaFoxGecko.pushConfig()
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -335,7 +336,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         webContainer = FrameLayout(this)
-        swipeRefreshView = ClintSwipeRefreshLayout(this).apply {
+        swipeRefreshView = ModaFoxSwipeRefreshLayout(this).apply {
             addView(webContainer, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         }
 
@@ -350,15 +351,16 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         org.modafox.browser.media.MediaPlaybackController.tabIdResolver = { view -> tabManager.tabs.firstOrNull { it.webView === view }?.id }
         org.modafox.browser.media.MediaPlaybackController.onPlaybackChanged = { onVideoPlaybackChanged() }
         org.modafox.browser.media.MediaPlaybackController.pauseHandler = { view -> pauseVideoTakeover(view) }
-        org.modafox.browser.browser.webview.ClintGecko.init(this)
-        org.modafox.browser.browser.webview.ClintGecko.configProvider = requestConfigProvider
-        org.modafox.browser.browser.webview.ClintGecko.pushConfig()
-        ClintDownloadManager.incognitoSource = downloadIncognitoSource
+        org.modafox.browser.browser.webview.ModaFoxGecko.init(this)
+        org.modafox.browser.browser.webview.ModaFoxGecko.configProvider = requestConfigProvider
+        org.modafox.browser.browser.webview.ModaFoxGecko.pushConfig()
+        ModaFoxDownloadManager.incognitoSource = downloadIncognitoSource
         setupExtensions()
-        org.modafox.browser.browser.webview.ClintGecko.setCookiePolicy(org.modafox.browser.privacy.PrivacyPrefs.cookiePolicy(prefs))
-        syncBaseScripts()
-        syncGlobalScripts()
-        DataSaverMode.onActiveChanged = { applyDataSaverSettings() }
+        org.modafox.browser.browser.webview.ModaFoxGecko.setCookiePolicy(org.modafox.browser.privacy.PrivacyPrefs.cookiePolicy(prefs))
+        lifecycleScope.launch(Dispatchers.IO) {
+            syncBaseScripts()
+            syncGlobalScripts()
+        }
         updateMediaCaptureEnabledState()
         updateHomeButtonState()
         updateStripUrlSchemeState()
@@ -366,38 +368,18 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         updateTabBarPositions()
         setupTranslations()
         tabManager.framelessShortcutIds = org.modafox.browser.shortcuts.ShortcutStore.framelessIds(this)
-        org.modafox.browser.shortcuts.ShortcutPinner.migrateLaunchIntents(this)
         applySystemUiVisibility()
 
         val startTheme = prefs.getString("app_theme", "system") ?: "system"
         setContent {
-            ClintComposeTheme(theme = startTheme) {
+            ModaFoxComposeTheme(theme = startTheme) {
                 MainScreen(activity = this, state = uiState)
                 overlayContent?.invoke()
                 org.modafox.browser.extensions.ExtensionHost()
-                ClintSnackbarHost(hostState = snackbarHostState)
+                ModaFoxSnackbarHost(hostState = snackbarHostState)
             }
         }
 
-        ClintDownloadManager.createNotificationChannel(this)
-        ClintDownloadManager.init(this)
-        initializeWebsiteBlockerEngine()
-        installServiceWorkerMediaCapture()
-        createWebNotificationChannel()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !prefs.getBoolean(org.modafox.browser.setup.SetupActivity.PREF_NOTIFICATIONS_ASKED, false) &&
-            ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
-                != android.content.pm.PackageManager.PERMISSION_GRANTED
-        ) {
-            notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-        }
-        if (!BuildConfig.IS_FOSS && prefs.getBoolean("check_update_on_launch", true)) {
-            val skipOnMetered = prefs.getBoolean("skip_update_on_metered", true)
-            val isBeta = prefs.getBoolean("beta_channel", false)
-            if (!skipOnMetered || !isNetworkMetered()) {
-                UpdateChecker.check(this, isBeta, silent = true)
-            }
-        }
         migrateScrollHideMode()
         migrateLegacyTabMenuStyle()
         setupSwipeRefresh()
@@ -406,6 +388,26 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         if (savedInstanceState == null && org.modafox.browser.privacy.PrivacyPrefs.closesTabsOnExit(prefs)) discardSavedTabs()
         org.modafox.browser.privacy.IncognitoNotification.closeTabsHandler = closeIncognitoTabsHandler
         if (savedInstanceState == null) org.modafox.browser.profiles.ProfileWiper.purgeTemporary(this, synchronous = true)
+        window.decorView.post {
+            if (isFinishing || isDestroyed) return@post
+            ModaFoxDownloadManager.init(this)
+            createWebNotificationChannel()
+            org.modafox.browser.shortcuts.ShortcutPinner.migrateLaunchIntents(this)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                !prefs.getBoolean(org.modafox.browser.setup.SetupActivity.PREF_NOTIFICATIONS_ASKED, false) &&
+                ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+            if (!BuildConfig.IS_FOSS && prefs.getBoolean("check_update_on_launch", true)) {
+                val skipOnMetered = prefs.getBoolean("skip_update_on_metered", true)
+                val isBeta = prefs.getBoolean("beta_channel", false)
+                if (!skipOnMetered || !isNetworkMetered()) {
+                    UpdateChecker.check(this, isBeta, silent = true)
+                }
+            }
+        }
         val isRefreshLinkMode = intent.getBooleanExtra(EXTRA_REFRESH_LINK_MODE, false)
         val shortcutId = intent.getStringExtra(EXTRA_SHORTCUT_ID)
         applyShortcutFrameless(shortcutId)
@@ -429,21 +431,52 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
             restoreTabs()
             openOrResumeShortcutTab(shortcutId, fallbackUrl)
         } else {
-            val intentUrl = getUrlFromIntent(intent)
-            setIntent(android.content.Intent())
-            if (!intentUrl.isNullOrEmpty()) {
-                restoreTabs()
-                openNewTab(isIncognito = false, url = intentUrl)
-            } else {
+            val xpiUri = extractXpiUri(intent)
+            if (xpiUri != null) {
+                setIntent(android.content.Intent())
                 val restored = restoreTabs()
-                if (shouldReopenInIncognito()) {
-                    openNewTab(isIncognito = true, url = getHomepageUrl(true))
-                } else if (!restored) {
-                    openNewTab(isIncognito = false, url = getHomepageUrl(false))
+                if (!restored) openNewTab(isIncognito = false, url = getHomepageUrl(false))
+                window.decorView.post {
+                    if (!isFinishing && !isDestroyed) {
+                        org.modafox.browser.extensions.ModaFoxExtensions.installFromFile(this, xpiUri)
+                    }
+                }
+            } else {
+                val intentUrl = getUrlFromIntent(intent)
+                setIntent(android.content.Intent())
+                if (!intentUrl.isNullOrEmpty()) {
+                    restoreTabs()
+                    openNewTab(isIncognito = false, url = intentUrl)
+                } else {
+                    val restored = restoreTabs()
+                    if (shouldReopenInIncognito()) {
+                        openNewTab(isIncognito = true, url = getHomepageUrl(true))
+                    } else if (!restored) {
+                        openNewTab(isIncognito = false, url = getHomepageUrl(false))
+                    }
                 }
             }
         }
         setupBackPressedDispatcher()
+    }
+
+    private fun extractXpiUri(intent: android.content.Intent?): android.net.Uri? {
+        if (intent?.action != android.content.Intent.ACTION_VIEW) return null
+        val uri = intent.data ?: return null
+        val scheme = uri.scheme?.lowercase()
+        if (scheme != "content" && scheme != "file") return null
+        if (intent.type.equals("application/x-xpinstall", ignoreCase = true)) return uri
+        val path = uri.lastPathSegment ?: uri.path ?: ""
+        if (path.endsWith(".xpi", ignoreCase = true)) return uri
+        if (scheme == "content") {
+            val name = runCatching {
+                contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                    if (c.moveToFirst()) c.getString(0) else null
+                }
+            }.getOrNull()
+            if (name?.endsWith(".xpi", ignoreCase = true) == true) return uri
+        }
+        return null
     }
 
     private fun refreshLinkStartUrl(pageUrl: String, referer: String, originalUrl: String): String =
@@ -483,6 +516,11 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
             openOrResumeShortcutTab(shortcutId, fallbackUrl)
             return
         }
+        extractXpiUri(intent)?.let { xpiUri ->
+            setIntent(android.content.Intent())
+            org.modafox.browser.extensions.ModaFoxExtensions.installFromFile(this, xpiUri)
+            return
+        }
         val url = getUrlFromIntent(intent)
         setIntent(android.content.Intent())
         if (wasShortcutFrameless) {
@@ -496,14 +534,15 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     override fun onResume() {
         super.onResume()
         if (isFinishing) return
-        ClintDownloadManager.resumeTimeoutPaused(this)
-        org.modafox.browser.extensions.ClintExtensions.reassertActiveSession()
+        ModaFoxDownloadManager.resumeTimeoutPaused(this)
+        org.modafox.browser.extensions.ModaFoxExtensions.reassertActiveSession()
         addBackgroundPlaybackScript()
         addVideoTakeoverScript()
         syncFramelessShortcuts()
         val storedProfile = org.modafox.browser.profiles.ActiveProfile.id(this)
         if (storedProfile != tabManager.activeProfileId) switchProfile(storedProfile)
         closeInactiveTabs()
+        suspendInactiveTabs()
         org.modafox.browser.privacy.BrowsingDataCleaner.consumeCloseTabsRequest()?.let { since ->
             val activeTabId = tabManager.activeTab?.id
             val ids = tabManager.tabs
@@ -587,9 +626,8 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         teardownExtensions()
         teardownTranslations()
         prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
-        DataSaverMode.onActiveChanged = null
-        if (org.modafox.browser.browser.webview.ClintGecko.configProvider === requestConfigProvider) {
-            org.modafox.browser.browser.webview.ClintGecko.configProvider = null
+        if (org.modafox.browser.browser.webview.ModaFoxGecko.configProvider === requestConfigProvider) {
+            org.modafox.browser.browser.webview.ModaFoxGecko.configProvider = null
         }
         org.modafox.browser.media.MediaPlaybackController.tabIdResolver = null
         org.modafox.browser.media.MediaPlaybackController.onPlaybackChanged = null
@@ -598,8 +636,8 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
             cleanupRefreshLinkTabs()
             refreshLinkSession = null
         }
-        if (ClintDownloadManager.incognitoSource === downloadIncognitoSource) {
-            ClintDownloadManager.incognitoSource = null
+        if (ModaFoxDownloadManager.incognitoSource === downloadIncognitoSource) {
+            ModaFoxDownloadManager.incognitoSource = null
         }
         if (org.modafox.browser.privacy.IncognitoNotification.closeTabsHandler === closeIncognitoTabsHandler) {
             org.modafox.browser.privacy.IncognitoNotification.closeTabsHandler = null
@@ -652,10 +690,6 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     private fun setupBackPressedDispatcher() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (uiState.websiteBlockedRequest != null) {
-                    dismissWebsiteBlockedOverlay()
-                    return
-                }
                 if (fullscreenView != null) {
                     exitFullscreen()
                     return
@@ -762,7 +796,6 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         closedProfile?.let { wipeTemporaryIfUnused(it) }
     }
     fun onNewTab() { openNewTab(false) }
-    fun onNewTabInProfile(profileId: String) { openNewTab(isIncognito = false, profileId = profileId) }
     fun onSwitchProfile(profileId: String) { switchProfile(profileId) }
     fun onNewIncognitoTab() { openNewTab(true) }
 
@@ -775,9 +808,6 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     fun onMenuIncognito() { openNewTab(true) }
     fun onMenuOpenDesktopModeSettings() {
         startActivity(android.content.Intent(this, org.modafox.browser.settings.desktopmode.DesktopModeActivity::class.java))
-    }
-    fun onMenuOpenDataSaverSiteSettings() {
-        startActivity(android.content.Intent(this, org.modafox.browser.settings.datasaver.DataSaverExceptionActivity::class.java))
     }
     fun onMenuOpenShortcutManager() {
         startActivity(android.content.Intent(this, org.modafox.browser.settings.shortcutmanager.ShortcutManagerActivity::class.java))
@@ -794,7 +824,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     }
     fun onMenuShare() {
         val shareUrl = tabManager.activeTab?.webView?.url
-        if (isClintHomeUrl(shareUrl)) return
+        if (isModaFoxHomeUrl(shareUrl)) return
         val i = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(android.content.Intent.EXTRA_TEXT, shareUrl)
@@ -802,7 +832,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         startActivity(android.content.Intent.createChooser(i, getString(R.string.share_url)))
     }
     fun onMenuOpenInApp() {
-        val currentUrl = tabManager.activeTab?.webView?.url?.takeUnless { isClintHomeUrl(it) } ?: return
+        val currentUrl = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: return
         val currentUri = runCatching { android.net.Uri.parse(currentUrl) }.getOrNull() ?: return
         val webClient = tabManager.activeTab?.webView?.webViewClient ?: return
         val appMatches = webClient.resolveAppMatches(currentUri, this)
@@ -818,7 +848,7 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     fun onMenuCreateShortcut() {
         val tab = tabManager.activeTab ?: return
         val url = tab.webView.url
-        if (url.isNullOrEmpty() || isClintHomeUrl(url)) return
+        if (url.isNullOrEmpty() || isModaFoxHomeUrl(url)) return
         uiState.createShortcutRequest = org.modafox.browser.browser.dialogs.CreateShortcutRequest(
             pageUrl = url,
             initialName = tab.title.ifBlank { url }
@@ -834,10 +864,10 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         val activeTab = tabManager.activeTab
         val wv = activeTab?.webView
         val currentWebUrl = wv?.url
-        val onHome = isClintHomeUrl(currentWebUrl)
+        val onHome = isModaFoxHomeUrl(currentWebUrl)
         val host = if (onHome) null else currentWebUrl?.let { runCatching { android.net.Uri.parse(it).host }.getOrNull() }?.takeIf { it.isNotEmpty() }
 
-        desktopModeHost = if (isDesktopMode) (if (onHome) CLINT_HOME_HOST else host) else null
+        desktopModeHost = if (isDesktopMode) (if (onHome) MODAFOX_HOME_HOST else host) else null
         autoDesktopPendingReload = null
 
         if (host != null && isDesktopModeSaveStateEnabled()) {
@@ -862,27 +892,19 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
         applyDesktopModeToTabs()
 
         if (wv != null && !onHome) {
-            org.modafox.browser.browser.webview.ClintGecko.syncThen {
+            org.modafox.browser.browser.webview.ModaFoxGecko.syncThen {
                 if (tabManager.activeTab?.webView === wv) wv.reload()
             }
         }
     }
     fun onMenuSettings() { startActivity(android.content.Intent(this, org.modafox.browser.settings.SettingsActivity::class.java)) }
     fun onMenuCustomize() { startActivity(android.content.Intent(this, org.modafox.browser.settings.menucustomization.MenuCustomizationActivity::class.java)) }
-    fun onMenuDataSaver() {
-        val enabled = !prefs.getBoolean("data_saver_enabled", false)
-        prefs.edit().putBoolean("data_saver_enabled", enabled).apply()
-    }
-    fun onMenuOpenDataSaverSettings() {
-        startActivity(android.content.Intent(this, org.modafox.browser.settings.SettingsActivity::class.java)
-            .putExtra(org.modafox.browser.settings.SettingsActivity.EXTRA_OPEN_FRAGMENT, "data_saver"))
-    }
     fun onMenuOpenDownloadSettings() {
         startActivity(android.content.Intent(this, org.modafox.browser.settings.SettingsActivity::class.java)
             .putExtra(org.modafox.browser.settings.SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings"))
     }
     fun onMenuExtensionClick(id: String, actionable: Boolean) {
-        if (actionable) org.modafox.browser.extensions.ClintExtensions.clickAction(id)
+        if (actionable) org.modafox.browser.extensions.ModaFoxExtensions.clickAction(id)
         else org.modafox.browser.extensions.ExtensionsActivity.launch(this, id)
     }
     fun onMenuOpenExtensionSettings(id: String) {
@@ -894,19 +916,6 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     fun onMenuMediaCapture() {
         val enabled = !prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true)
         prefs.edit().putBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, enabled).apply()
-    }
-    fun onMenuDisableDataSaverForSite() {
-        val tab = tabManager.activeTab ?: return
-        val currentUrl = tab.webView.url ?: return
-        if (!currentUrl.startsWith("http://") && !currentUrl.startsWith("https://")) return
-        val host = runCatching { android.net.Uri.parse(currentUrl).host }.getOrNull() ?: return
-        if (tab.isIncognito) return
-        if (org.modafox.browser.settings.datasaver.DataSaverSiteException.isExcepted(this, host)) {
-            org.modafox.browser.settings.datasaver.DataSaverSiteException.remove(this, host)
-        } else {
-            org.modafox.browser.settings.datasaver.DataSaverSiteException.add(this, host)
-        }
-        reloadActiveTabWithHeaders()
     }
     fun onMenuToggleTabMute() {
         val tab = tabManager.activeTab ?: return
@@ -920,19 +929,6 @@ class MainActivity : ClintActivity(), OverlayHostActivity, SnackbarHostActivity,
     }
     fun onMenuOpenTranslationSettings() {
         openTranslationSettings()
-    }
-    fun onMenuWebsiteBlocker() {
-        if (prefs.getBoolean("website_blocker_enabled", false)) {
-            startActivity(
-                android.content.Intent(this, org.modafox.browser.blocker.WebsiteBlockerActivity::class.java)
-                    .putExtra(org.modafox.browser.blocker.WebsiteBlockerActivity.EXTRA_REQUEST_DISABLE, true)
-            )
-        } else {
-            prefs.edit().putBoolean("website_blocker_enabled", true).apply()
-        }
-    }
-    fun onMenuOpenWebsiteBlockerSettings() {
-        startActivity(android.content.Intent(this, org.modafox.browser.blocker.WebsiteBlockerActivity::class.java))
     }
 
     fun onMenuFindInPage() {
@@ -1009,7 +1005,7 @@ td,th{border:1px solid $secondaryColor;padding:6px 8px;}
         }
     }
 
-    inner class NotificationBridge(private val webView: org.modafox.browser.browser.webview.ClintWebView) {
+    inner class NotificationBridge(private val webView: org.modafox.browser.browser.webview.ModaFoxWebView) {
         @android.webkit.JavascriptInterface
         fun getPermissionState(origin: String): String {
             val tab = tabManager.tabs.find { it.webView == webView }
@@ -1031,7 +1027,7 @@ td,th{border:1px solid $secondaryColor;padding:6px 8px;}
                 val tab = tabManager.tabs.find { it.webView == webView }
                 val safeId = callbackId.replace("'", "")
                 if (tab?.isIncognito == true) {
-                    webView.evaluateJavascript("window._ClintResolvePermission('$safeId','denied')", null)
+                    webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
                     return@runOnUiThread
                 }
                 val rawOrigin = origin.trim()
@@ -1049,11 +1045,11 @@ td,th{border:1px solid $secondaryColor;padding:6px 8px;}
                             pendingBridgeNotifWebView = webView
                             webNotificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                         } else {
-                            webView.evaluateJavascript("window._ClintResolvePermission('$safeId','granted')", null)
+                            webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','granted')", null)
                         }
                     }
                     org.modafox.browser.settings.sitepermissions.SitePermissionDatabase.STATE_DENY -> {
-                        webView.evaluateJavascript("window._ClintResolvePermission('$safeId','denied')", null)
+                        webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
                     }
                     else -> {
                         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
@@ -1074,7 +1070,7 @@ td,th{border:1px solid $secondaryColor;padding:6px 8px;}
                                         pendingBridgeNotifCallbackId = null
                                         pendingBridgeNotifOrigin = null
                                         pendingBridgeNotifWebView = null
-                                        webView.evaluateJavascript("window._ClintResolvePermission('$safeId','denied')", null)
+                                        webView.evaluateJavascript("window._ModaFoxResolvePermission('$safeId','denied')", null)
                                     }
                                 )
                             } else {
@@ -1105,13 +1101,13 @@ td,th{border:1px solid $secondaryColor;padding:6px 8px;}
     inner class BlobDownloadBridge {
         @android.webkit.JavascriptInterface
         fun receiveBlob(base64: String, filename: String, mimeType: String) {
-            org.modafox.browser.browser.webview.ClintGecko.io.execute {
+            org.modafox.browser.browser.webview.ModaFoxGecko.io.execute {
                 val blob = org.modafox.browser.downloads.DownloadBlobStore.fromBase64(applicationContext, base64)
                 runOnUiThread {
                     if (blob == null) {
                         Toast.makeText(this@MainActivity, R.string.download_response_failed, Toast.LENGTH_SHORT).show()
                     } else if (isFinishing || isDestroyed) {
-                        ClintDownloadManager.enqueueBlob(applicationContext, blob, filename, mimeType)
+                        ModaFoxDownloadManager.enqueueBlob(applicationContext, blob, filename, mimeType)
                     } else {
                         showDownloadDialogForBlob(blob, filename, mimeType)
                     }
@@ -1133,20 +1129,22 @@ td,th{border:1px solid $secondaryColor;padding:6px 8px;}
     }
 
     private fun migrateScrollHideMode() {
+        val rawPosition = prefs.getString("address_bar_position", "top") ?: "top"
+        if (rawPosition != "top" && rawPosition != "bottom") {
+            prefs.edit().putString("address_bar_position", "top").apply()
+        }
         when (prefs.getString("scroll_hide_mode", "off")) {
-            "top_only" -> prefs.edit().putString("scroll_hide_mode", "search_bar").apply()
-            "bottom_only" -> {
-                val position = prefs.getString("address_bar_position", "top") ?: "top"
-                val newValue = if (position == "bottom") "search_bar" else "navigation_bar"
-                prefs.edit().putString("scroll_hide_mode", newValue).apply()
-            }
+            "top_only", "bottom_only", "navigation_bar", "both" ->
+                prefs.edit().putString("scroll_hide_mode", "search_bar").apply()
         }
     }
 
     private fun migrateLegacyTabMenuStyle() {
-        if (prefs.contains("tab_menu_style")) {
-            prefs.edit().remove("tab_menu_style").apply()
-        }
+        val editor = prefs.edit()
+        var changed = false
+        if (prefs.contains("tab_menu_style")) { editor.remove("tab_menu_style"); changed = true }
+        if (prefs.contains("menu_style")) { editor.remove("menu_style"); changed = true }
+        if (changed) editor.apply()
     }
 
     fun onImageOpenInNewTab(imageUrl: String) { handleImageOpenInNewTab(imageUrl) }

@@ -1,9 +1,13 @@
 package org.modafox.browser.settings.update
+import android.text.format.DateUtils
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Wifi
+import androidx.compose.runtime.remember
+import org.modafox.browser.settings.common.SettingsStatusBanner
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -11,7 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,17 +26,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.settings.common.RowDivider
-import org.modafox.browser.ui.ClintDialog
+import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 private fun BetaEnrolConfirmDialog(hideStatusBar: Boolean, hideSystemNavigation: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = stringResource(R.string.beta_enrol_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -70,7 +74,7 @@ fun UpdateSettingsScreen(
     onBetaChannelClick: () -> Unit,
     onBetaConfirm: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     SettingsScreenScaffold(
         overlay = {
@@ -83,6 +87,32 @@ fun UpdateSettingsScreen(
             }
         }
     ) {
+        val channelText = stringResource(
+            if (state.betaChannel) R.string.update_channel_beta else R.string.update_channel_stable
+        )
+        val neverText = stringResource(R.string.update_last_checked_never)
+        val lastCheckedLabel = remember(state.lastCheckedAt, neverText) {
+            if (state.lastCheckedAt <= 0L) {
+                neverText
+            } else {
+                DateUtils.getRelativeTimeSpanString(
+                    state.lastCheckedAt,
+                    System.currentTimeMillis(),
+                    DateUtils.MINUTE_IN_MILLIS,
+                    DateUtils.FORMAT_ABBREV_RELATIVE
+                ).toString()
+            }
+        }
+        SettingsStatusBanner(
+            icon = Icons.Filled.Update,
+            title = stringResource(R.string.update_status_version, state.versionName, state.archLabel),
+            pills = listOf(
+                channelText,
+                stringResource(R.string.update_last_checked_pill, lastCheckedLabel)
+            ),
+            colors = colors
+        )
+
         SettingsSectionLabel(stringResource(R.string.update_section_updates))
         SettingsSection(colors.cardBackground) {
             SettingsRow(
@@ -92,7 +122,7 @@ fun UpdateSettingsScreen(
                 colors = colors,
                 onClick = onCheckOnLaunchClick,
                 trailing = {
-                    ClintSwitch(checked = state.checkOnLaunch)
+                    ModaFoxSwitch(checked = state.checkOnLaunch)
                 }
             )
             RowDivider(colors.divider)
@@ -104,7 +134,7 @@ fun UpdateSettingsScreen(
                 onClick = onSkipOnMeteredClick,
                 enabled = state.checkOnLaunch,
                 trailing = {
-                    ClintSwitch(checked = state.skipOnMetered)
+                    ModaFoxSwitch(checked = state.skipOnMetered)
                 }
             )
             RowDivider(colors.divider)
@@ -134,7 +164,7 @@ fun UpdateSettingsScreen(
                 colors = colors,
                 onClick = onBetaChannelClick,
                 trailing = {
-                    ClintSwitch(checked = state.betaChannel)
+                    ModaFoxSwitch(checked = state.betaChannel)
                 }
             )
         }

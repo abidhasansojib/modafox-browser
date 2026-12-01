@@ -24,10 +24,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 enum class JsDialogType { Alert, Confirm, Prompt, BeforeUnload }
 
@@ -56,7 +56,7 @@ class JsDialogRequest(
 
 @Composable
 internal fun JsDialog(request: JsDialogRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val origin = remember(request) {
         android.net.Uri.parse(request.url).host?.takeIf { it.isNotEmpty() } ?: request.url
     }
@@ -69,7 +69,7 @@ internal fun JsDialog(request: JsDialogRequest, hideStatusBar: Boolean, hideSyst
         LaunchedEffect(request) { runCatching { focusRequester.requestFocus() } }
     }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = if (request.type == JsDialogType.BeforeUnload) stringResource(R.string.js_before_unload_title) else stringResource(R.string.js_dialog_title, origin),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = { request.cancel(); onDismiss() },
@@ -81,14 +81,14 @@ internal fun JsDialog(request: JsDialogRequest, hideStatusBar: Boolean, hideSyst
                     }
                 }
             } else if (request.type == JsDialogType.BeforeUnload) {
-                ClintDialogActionFooter(
+                ModaFoxDialogActionFooter(
                     onCancel = { request.cancel(); onDismiss() },
                     cancelLabel = stringResource(R.string.js_before_unload_stay),
                     positiveLabel = stringResource(R.string.js_before_unload_leave),
                     onPositive = { request.confirm(); onDismiss() }
                 )
             } else {
-                ClintDialogActionFooter(
+                ModaFoxDialogActionFooter(
                     onCancel = { request.cancel(); onDismiss() },
                     positiveLabel = stringResource(R.string.action_ok),
                     onPositive = { request.confirm(text); onDismiss() }
@@ -105,7 +105,7 @@ internal fun JsDialog(request: JsDialogRequest, hideStatusBar: Boolean, hideSyst
             )
             if (request.type == JsDialogType.Prompt) {
                 Spacer(Modifier.height(16.dp))
-                ClintOutlinedTextField(
+                ModaFoxOutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
                     singleLine = true,

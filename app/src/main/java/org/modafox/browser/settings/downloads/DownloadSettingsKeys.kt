@@ -51,13 +51,11 @@ object DownloadSettingsKeys {
     const val PREF_LIBRARY_GRID            = "download_library_grid"
     const val DEFAULT_LIBRARY_GRID         = true
     const val PREF_LIBRARY_VIEW_MODE       = "download_library_view_mode"
-    const val PREF_DOWNLOAD_LOG            = "download_log_enabled"
-    const val DEFAULT_DOWNLOAD_LOG         = false
     const val PREF_KEEP_SCREEN_ON          = "download_keep_screen_on"
     const val DEFAULT_KEEP_SCREEN_ON       = false
     const val PREF_DOWNLOAD_MANAGER        = "download_manager_app"
     const val PREF_CUSTOM_DOWNLOAD_MANAGER_PACKAGE = "download_manager_custom_package"
-    const val DEFAULT_DOWNLOAD_MANAGER     = org.modafox.browser.downloads.DownloadManagerAppIds.CLINT
+    const val DEFAULT_DOWNLOAD_MANAGER     = org.modafox.browser.downloads.DownloadManagerAppIds.MODAFOX
     const val PREF_CATEGORIZE_DOWNLOADS    = "download_categorize_downloads"
     const val DEFAULT_CATEGORIZE_DOWNLOADS = false
     const val PREF_DOWNLOAD_DIALOG_UI      = "download_dialog_ui"

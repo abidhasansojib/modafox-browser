@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import org.modafox.browser.R
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 fun SelectableCard(
@@ -98,40 +98,8 @@ fun SectionLabel(text: String, primary: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun SetupPrimaryButton(
-    text: String,
-    onClick: () -> Unit,
-    backgroundColor: Color,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-    iconTint: Color = Color.Unspecified,
-    textColor: Color = Color.Unspecified
-) {
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .alpha(if (enabled) 1.0f else 0.5f),
-        shape = RoundedCornerShape(26.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = backgroundColor,
-            disabledContainerColor = backgroundColor
-        )
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-        }
-        Text(text, fontSize = 15.sp, fontWeight = FontWeight.Medium, color = textColor)
-    }
-}
-
-@Composable
 fun DefaultChip(text: String, color: Color, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Box(
         modifier
             .clip(RoundedCornerShape(12.dp))

@@ -9,8 +9,8 @@ import org.modafox.browser.browser.delegates.clipboardText
 import org.modafox.browser.browser.delegates.closeSearchOverlay
 import org.modafox.browser.browser.delegates.handleVoiceSearchTap
 import org.modafox.browser.browser.delegates.updateMainContentInsets
-import org.modafox.browser.browser.home.isClintHomeUrl
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.home.isModaFoxHomeUrl
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoSession
@@ -24,7 +24,7 @@ private class FindScan(val count: Int, val hits: List<FindHit>, val ticks: List<
 
 internal fun MainActivity.canFindInPage(): Boolean {
     val url = tabManager.activeTab?.webView?.url
-    return !url.isNullOrEmpty() && url != "about:blank" && !isClintHomeUrl(url)
+    return !url.isNullOrEmpty() && url != "about:blank" && !isModaFoxHomeUrl(url)
 }
 
 internal fun MainActivity.openFind(initialQuery: String? = null) {
@@ -65,7 +65,7 @@ internal fun MainActivity.closeFind() {
     updateMainContentInsets()
 }
 
-internal fun MainActivity.closeFindForTab(webView: ClintWebView) {
+internal fun MainActivity.closeFindForTab(webView: ModaFoxWebView) {
     val find = uiState.find
     if (find.open && find.target !== webView) closeFind()
 }
@@ -297,7 +297,7 @@ internal fun MainActivity.findJumpTo(index: Int) {
     if (find.regex) selectRegexHit(index) else jumpNative(wv, index + 1)
 }
 
-private fun MainActivity.jumpNative(wv: ClintWebView, target: Int) {
+private fun MainActivity.jumpNative(wv: ModaFoxWebView, target: Int) {
     val find = uiState.find
     val total = find.total
     if (total <= 0) return

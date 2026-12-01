@@ -30,11 +30,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedPasswordField
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedPasswordField
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 class HttpAuthRequest(
     val host: String,
@@ -60,7 +60,7 @@ class HttpAuthRequest(
 
 @Composable
 internal fun HttpAuthDialog(request: HttpAuthRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var username by remember(request) { mutableStateOf("") }
     var password by remember(request) { mutableStateOf("") }
     var passwordVisible by remember(request) { mutableStateOf(false) }
@@ -69,12 +69,12 @@ internal fun HttpAuthDialog(request: HttpAuthRequest, hideStatusBar: Boolean, hi
     DisposableEffect(request) { onDispose { request.cancel() } }
     LaunchedEffect(request) { runCatching { focusRequester.requestFocus() } }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.http_auth_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = { request.cancel(); onDismiss() },
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = { request.cancel(); onDismiss() },
                 positiveLabel = stringResource(R.string.http_auth_sign_in),
                 onPositive = { request.signIn(username, password); onDismiss() }
@@ -111,7 +111,7 @@ internal fun HttpAuthDialog(request: HttpAuthRequest, hideStatusBar: Boolean, hi
                 }
             }
             Spacer(Modifier.height(16.dp))
-            ClintOutlinedTextField(
+            ModaFoxOutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
                 label = { Text(stringResource(R.string.http_auth_username)) },
@@ -120,7 +120,7 @@ internal fun HttpAuthDialog(request: HttpAuthRequest, hideStatusBar: Boolean, hi
                 modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
             )
             Spacer(Modifier.height(12.dp))
-            ClintOutlinedPasswordField(
+            ModaFoxOutlinedPasswordField(
                 value = password,
                 onValueChange = { password = it },
                 passwordVisible = passwordVisible,

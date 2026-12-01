@@ -25,9 +25,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ClintCompactTextField
-import org.modafox.browser.ui.ClintScheduleDateTimeRows
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxCompactTextField
+import org.modafox.browser.ui.ModaFoxScheduleDateTimeRows
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 internal fun CompactManualDownloadContent(
@@ -72,11 +72,11 @@ internal fun CompactManualDownloadContent(
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
 
     Column(Modifier.padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ClintCompactTextField(
+            ModaFoxCompactTextField(
                 value = url, onValueChange = onUrlChange,
                 modifier = Modifier.weight(1f),
                 placeholder = stringResource(R.string.download_manual_url_hint),
@@ -97,12 +97,12 @@ internal fun CompactManualDownloadContent(
         CompactDivider()
 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            ClintCompactTextField(
+            ModaFoxCompactTextField(
                 value = filename, onValueChange = onFilenameChange,
                 modifier = Modifier.weight(1f),
                 placeholder = stringResource(R.string.download_dialog_filename_hint)
             )
-            ClintCompactTextField(
+            ModaFoxCompactTextField(
                 value = extension, onValueChange = onExtensionChange,
                 modifier = Modifier.width(88.dp).padding(start = 8.dp),
                 placeholder = stringResource(R.string.download_dialog_extension_hint)
@@ -157,7 +157,7 @@ internal fun CompactManualDownloadContent(
 
         CompactToggleRow(stringResource(R.string.download_schedule_this_title), scheduleEnabled, onScheduleToggle)
         if (scheduleEnabled) {
-            ClintScheduleDateTimeRows(
+            ModaFoxScheduleDateTimeRows(
                 scheduledMillis = scheduledMillis,
                 onScheduledMillisChange = onScheduledMillisChange,
                 hideStatusBar = hideStatusBar,

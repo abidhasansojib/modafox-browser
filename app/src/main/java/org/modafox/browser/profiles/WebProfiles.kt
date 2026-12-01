@@ -1,8 +1,8 @@
 package org.modafox.browser.profiles
 
 import android.content.Context
-import org.modafox.browser.browser.webview.ClintGecko
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxGecko
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import java.util.concurrent.ConcurrentHashMap
 
 enum class ProfileDeleteResult { DELETED, IN_USE }
@@ -10,7 +10,7 @@ enum class ProfileDeleteResult { DELETED, IN_USE }
 object WebProfiles {
 
     const val DEFAULT_ID = "default"
-    const val PROFILE_HEADER = "X-Clint-Profile"
+    const val PROFILE_HEADER = "X-ModaFox-Profile"
 
     private val tabProfiles = ConcurrentHashMap<String, String>()
 
@@ -21,9 +21,9 @@ object WebProfiles {
         return if (ProfileRepository.get(context, requestedId) != null) requestedId else DEFAULT_ID
     }
 
-    fun bind(webView: ClintWebView, profileId: String) {}
+    fun bind(webView: ModaFoxWebView, profileId: String) {}
 
-    fun profileOf(webView: ClintWebView): String = webView.profileId ?: DEFAULT_ID
+    fun profileOf(webView: ModaFoxWebView): String = webView.profileId ?: DEFAULT_ID
 
     fun registerTab(tabId: String, profileId: String) {
         if (profileId == DEFAULT_ID) tabProfiles.remove(tabId) else tabProfiles[tabId] = profileId
@@ -39,10 +39,10 @@ object WebProfiles {
         if (profileId.isNullOrEmpty() || profileId == DEFAULT_ID) null else profileId
 
     fun cookieFor(profileId: String?, url: String): String =
-        runCatching { ClintGecko.cookiesBlocking(url, storeProfile(profileId)) }.getOrDefault("")
+        runCatching { ModaFoxGecko.cookiesBlocking(url, storeProfile(profileId)) }.getOrDefault("")
 
-    fun cookieForAsync(webView: ClintWebView, url: String, callback: (String) -> Unit) {
-        ClintGecko.cookiesAsync(url, webView.cookieStoreId, callback)
+    fun cookieForAsync(webView: ModaFoxWebView, url: String, callback: (String) -> Unit) {
+        ModaFoxGecko.cookiesAsync(url, webView.cookieStoreId, callback)
     }
 
     fun cookieForHeaders(headers: Map<String, String>?, url: String): String =
@@ -53,16 +53,14 @@ object WebProfiles {
         return if (profileId == DEFAULT_ID) base else base + (PROFILE_HEADER to profileId)
     }
 
-    fun flushAll() {}
-
     fun clearData(profileId: String) {
         if (profileId == DEFAULT_ID) return
-        runCatching { ClintGecko.clearContextData(profileId) }
+        runCatching { ModaFoxGecko.clearContextData(profileId) }
     }
 
     fun deleteProfileData(profileId: String): ProfileDeleteResult {
         if (tabProfiles.containsValue(profileId)) return ProfileDeleteResult.IN_USE
-        runCatching { ClintGecko.clearContextData(profileId) }
+        runCatching { ModaFoxGecko.clearContextData(profileId) }
         return ProfileDeleteResult.DELETED
     }
 }

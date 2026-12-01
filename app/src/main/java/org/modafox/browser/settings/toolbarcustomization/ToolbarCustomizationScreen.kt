@@ -76,9 +76,9 @@ import org.modafox.browser.browser.toolbar.icon
 import org.modafox.browser.browser.toolbar.titleRes
 import org.modafox.browser.translation.PREF_TRANSLATION_SHOW_BUTTON
 import org.modafox.browser.ui.AdaptiveWidthContainer
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlin.math.roundToInt
 
 private val ReorderRowHeight = 56.dp
@@ -141,7 +141,7 @@ fun ToolbarCustomizationScreen(
     onResetClick: () -> Unit,
     onRestartRequired: (revert: () -> Unit) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var showHome by remember { mutableStateOf(prefs.getBoolean("show_home_button", true)) }
     var showTranslate by remember { mutableStateOf(prefs.getBoolean(PREF_TRANSLATION_SHOW_BUTTON, true)) }
     var dialog by remember { mutableStateOf<String?>(null) }
@@ -289,7 +289,7 @@ fun ToolbarCustomizationScreen(
                                                 onChanged()
                                             })
                                             .padding(8.dp)
-                                    ) { ClintSwitch(checked = on) }
+                                    ) { ModaFoxSwitch(checked = on) }
                                 } else {
                                     Text(
                                         stringResource(R.string.toolbar_customization_always_shown),
@@ -322,7 +322,7 @@ fun ToolbarCustomizationScreen(
                                 onRestartRequired { state.showInBottomPosition = !state.showInBottomPosition }
                             }
                             Text(
-                                stringResource(R.string.toolbar_customization_bottom_desc, stringResource(R.string.address_bar_position_split)),
+                                stringResource(R.string.toolbar_customization_bottom_desc, stringResource(R.string.address_bar_position_bottom)),
                                 color = colors.secondaryText,
                                 fontSize = 12.sp,
                                 lineHeight = 16.sp,
@@ -365,7 +365,7 @@ fun ToolbarCustomizationScreen(
 
 @Composable
 private fun ChoiceRow(title: String, value: String, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         Modifier
             .fillMaxWidth()
@@ -382,7 +382,7 @@ private fun ChoiceRow(title: String, value: String, onClick: () -> Unit) {
 
 @Composable
 private fun SectionLabel(text: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Text(
         text,
         color = colors.primary,
@@ -394,7 +394,7 @@ private fun SectionLabel(text: String) {
 
 @Composable
 private fun ToggleRow(title: String, summary: String, checked: Boolean, onToggle: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -408,7 +408,7 @@ private fun ToggleRow(title: String, summary: String, checked: Boolean, onToggle
             Text(title, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Text(summary, color = colors.secondaryText, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 2.dp))
         }
-        ClintSwitch(checked = checked)
+        ModaFoxSwitch(checked = checked)
     }
 }
 
@@ -420,7 +420,7 @@ private fun <T : Any> ReorderableList(
     title: @Composable (T) -> String,
     trailing: @Composable (T) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val rowHeightPx = with(LocalDensity.current) { ReorderRowHeight.toPx() }
     var dragging by remember { mutableStateOf<T?>(null) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
@@ -509,7 +509,7 @@ private fun <T : Any> ReorderableList(
 
 @Composable
 private fun LongPressPicker(action: BottomBarAction, state: ToolbarCustomizationUiState, onChanged: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var open by remember { mutableStateOf(false) }
     val target = state.longPress[action]
     Box {
@@ -559,7 +559,7 @@ private fun LongPressPicker(action: BottomBarAction, state: ToolbarCustomization
 
 @Composable
 private fun AddActionButton(current: List<BottomBarAction>, onPick: (BottomBarAction) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var open by remember { mutableStateOf(false) }
     val available = BottomBarAction.entries.filter { it !in current }
     val enabled = current.size < ToolbarCustomizationStore.MAX_BOTTOM_ACTIONS && available.isNotEmpty()

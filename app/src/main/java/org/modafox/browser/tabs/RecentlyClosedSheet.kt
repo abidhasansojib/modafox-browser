@@ -48,19 +48,19 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.delegates.reopenClosedTab
-import org.modafox.browser.ui.ClintDialogStatusBarEffect
-import org.modafox.browser.ui.ClintSheetWindowInsets
-import org.modafox.browser.ui.rememberClintFavicon
+import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
+import org.modafox.browser.ui.ModaFoxSheetWindowInsets
+import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.rememberMaxContentWidth
 import org.modafox.browser.ui.rememberSheetFlingConnection
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun RecentlyClosedSheet(activity: MainActivity, onDismiss: () -> Unit, onReopened: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
@@ -82,11 +82,11 @@ internal fun RecentlyClosedSheet(activity: MainActivity, onDismiss: () -> Unit, 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
+        contentWindowInsets = { ModaFoxSheetWindowInsets },
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -150,8 +150,8 @@ internal fun RecentlyClosedSheet(activity: MainActivity, onDismiss: () -> Unit, 
 
 @Composable
 private fun RecentlyClosedRow(entry: ClosedTab, onClick: () -> Unit, onRemove: () -> Unit) {
-    val colors = LocalClintColors.current
-    val favicon = rememberClintFavicon(entry.url)
+    val colors = LocalModaFoxColors.current
+    val favicon = rememberModaFoxFavicon(entry.url)
     val host = remember(entry.url) {
         runCatching { android.net.Uri.parse(entry.url).host }.getOrNull()
             ?.removePrefix("www.")

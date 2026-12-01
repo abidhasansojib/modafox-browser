@@ -24,8 +24,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -36,7 +36,7 @@ fun SubtitlePreviewDialog(
     hideSystemNavigation: Boolean,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var isLoading by remember(media.id) { mutableStateOf(true) }
     var content by remember(media.id) { mutableStateOf<String?>(null) }
 
@@ -46,7 +46,7 @@ fun SubtitlePreviewDialog(
         isLoading = false
     }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.media_capture_subtitle_preview_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,

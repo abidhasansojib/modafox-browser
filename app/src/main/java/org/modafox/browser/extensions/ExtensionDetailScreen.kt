@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storefront
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -66,10 +65,10 @@ import org.modafox.browser.R
 import org.modafox.browser.settings.common.RowDivider
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.ui.AdaptiveWidthContainer
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import java.text.DateFormat
 import java.time.Instant
 import java.util.Date
@@ -84,10 +83,10 @@ fun ExtensionDetailScreen(
     onBack: () -> Unit,
     onRemoved: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     var confirmRemove by remember { mutableStateOf(false) }
-    val busy = info.id in ClintExtensions.busyIds
+    val busy = info.id in ModaFoxExtensions.busyIds
     val permissions = ExtensionPermissions.visible(info.grantedPermissions)
     val hasAccess = permissions.isNotEmpty() || ExtensionPermissions.hostAccess(info.grantedOrigins).let { it.allSites || it.domains.isNotEmpty() }
     val risk = ExtensionPermissions.risk(info.grantedPermissions, info.grantedOrigins)
@@ -122,6 +121,40 @@ fun ExtensionDetailScreen(
                     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
                         DetailHeader(info, busy)
                         Spacer(Modifier.height(14.dp))
+
+                        if (info.id in ModaFoxExtensions.pendingUpdatePrompts) {
+                            SettingsSection(colors.primary.copy(alpha = 0.12f), bottomSpacing = 14.dp) {
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clickable { ModaFoxExtensions.reviewPendingUpdate(info.id) }
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(Icons.Filled.Refresh, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+                                    Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                                        Text(
+                                            stringResource(R.string.ext_update_review_badge),
+                                            color = colors.onSurface,
+                                            fontSize = 14.5.sp,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            stringResource(R.string.ext_update_review_summary),
+                                            color = colors.secondaryText,
+                                            fontSize = 12.5.sp,
+                                            modifier = Modifier.padding(top = 2.dp)
+                                        )
+                                    }
+                                    Text(
+                                        stringResource(R.string.ext_update_review_action),
+                                        color = colors.primary,
+                                        fontSize = 13.5.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                        }
 
                         if (info.description.isNotBlank()) {
                             SettingsSection(colors.cardBackground, bottomSpacing = 14.dp) {
@@ -197,9 +230,9 @@ fun ExtensionDetailScreen(
                                         text = permissionText(permission),
                                         risk = spec.risk,
                                         modifier = Modifier.clickable(enabled = !busy) {
-                                            ClintExtensions.setOptionalAccess(info, permission, null, !granted)
+                                            ModaFoxExtensions.setOptionalAccess(info, permission, null, !granted)
                                         },
-                                        trailing = { ClintSwitch(checked = granted) }
+                                        trailing = { ModaFoxSwitch(checked = granted) }
                                     )
                                 }
                                 optionalHosts.forEach { origin ->
@@ -211,9 +244,9 @@ fun ExtensionDetailScreen(
                                         },
                                         risk = if (ExtensionPermissions.hostAccess(listOf(origin)).allSites) ExtensionRisk.HIGH else ExtensionRisk.MEDIUM,
                                         modifier = Modifier.clickable(enabled = !busy) {
-                                            ClintExtensions.setOptionalAccess(info, null, origin, !granted)
+                                            ModaFoxExtensions.setOptionalAccess(info, null, origin, !granted)
                                         },
-                                        trailing = { ClintSwitch(checked = granted) }
+                                        trailing = { ModaFoxSwitch(checked = granted) }
                                     )
                                 }
                             }
@@ -222,22 +255,22 @@ fun ExtensionDetailScreen(
                         SectionTitle(stringResource(R.string.ext_section_settings))
                         SettingsSection(colors.cardBackground, bottomSpacing = 14.dp) {
                             ActionRow(
-                                icon = Icons.Filled.VisibilityOff,
+                                icon = org.modafox.browser.ui.IncognitoIcon,
                                 title = stringResource(R.string.ext_detail_private),
                                 summary = stringResource(R.string.ext_detail_private_summary),
-                                onClick = { ClintExtensions.setAllowedInPrivate(info, !info.allowedInPrivate) },
+                                onClick = { ModaFoxExtensions.setAllowedInPrivate(info, !info.allowedInPrivate) },
                                 enabled = !busy,
-                                trailing = { ClintSwitch(checked = info.allowedInPrivate) }
+                                trailing = { ModaFoxSwitch(checked = info.allowedInPrivate) }
                             )
                             RowDivider(colors.divider)
-                            val pinned = info.id in ClintExtensions.pinnedIds
-                            val pinLimit = ClintExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
+                            val pinned = info.id in ModaFoxExtensions.pinnedIds
+                            val pinLimit = ModaFoxExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
                             ActionRow(
                                 icon = Icons.Filled.PushPin,
                                 title = stringResource(R.string.ext_pin_search_bar),
                                 summary = stringResource(R.string.ext_pin_search_bar_summary),
-                                onClick = { ClintExtensions.setPinned(info.id, !pinned, pinLimit) },
-                                trailing = { ClintSwitch(checked = pinned) }
+                                onClick = { ModaFoxExtensions.setPinned(info.id, !pinned, pinLimit) },
+                                trailing = { ModaFoxSwitch(checked = pinned) }
                             )
                             if (info.optionsUrl != null) {
                                 RowDivider(colors.divider)
@@ -245,7 +278,7 @@ fun ExtensionDetailScreen(
                                     icon = Icons.Filled.Settings,
                                     title = stringResource(R.string.ext_detail_options),
                                     summary = stringResource(R.string.ext_detail_options_summary),
-                                    onClick = { ClintExtensions.showOptions(info) },
+                                    onClick = { ModaFoxExtensions.showOptions(info) },
                                     enabled = info.status == ExtensionStatus.ON
                                 )
                             }
@@ -255,7 +288,7 @@ fun ExtensionDetailScreen(
                                     icon = Icons.Filled.Refresh,
                                     title = stringResource(R.string.ext_detail_update),
                                     summary = stringResource(R.string.ext_detail_update_summary, info.version),
-                                    onClick = { ClintExtensions.checkUpdate(info) },
+                                    onClick = { ModaFoxExtensions.checkUpdate(info) },
                                     enabled = !busy,
                                     trailing = {
                                         if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.5.dp, color = colors.primary)
@@ -325,18 +358,18 @@ fun ExtensionDetailScreen(
     }
 
     if (confirmRemove) {
-        ClintDialog(
+        ModaFoxDialog(
             title = stringResource(R.string.ext_remove_title, info.name),
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
             onDismiss = { confirmRemove = false },
             footer = {
-                ClintDialogActionFooter(
+                ModaFoxDialogActionFooter(
                     onCancel = { confirmRemove = false },
                     positiveLabel = stringResource(R.string.ext_remove_action),
                     onPositive = {
                         confirmRemove = false
-                        ClintExtensions.uninstall(info)
+                        ModaFoxExtensions.uninstall(info)
                         onRemoved()
                     }
                 )
@@ -355,7 +388,7 @@ fun ExtensionDetailScreen(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DetailHeader(info: ExtensionInfo, busy: Boolean) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val tint = riskColor(info.risk)
     Column(
         Modifier
@@ -408,7 +441,7 @@ private fun DetailHeader(info: ExtensionInfo, busy: Boolean) {
                 .padding(top = 16.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(colors.background.copy(alpha = 0.55f))
-                .clickable(enabled = info.canToggle && !busy) { ClintExtensions.setEnabled(info, !info.enabled) }
+                .clickable(enabled = info.canToggle && !busy) { ModaFoxExtensions.setEnabled(info, !info.enabled) }
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -429,7 +462,7 @@ private fun DetailHeader(info: ExtensionInfo, busy: Boolean) {
             if (busy) {
                 CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = colors.primary)
             } else {
-                ClintSwitch(checked = info.enabled)
+                ModaFoxSwitch(checked = info.enabled)
             }
         }
     }
@@ -437,7 +470,7 @@ private fun DetailHeader(info: ExtensionInfo, busy: Boolean) {
 
 @Composable
 private fun SectionTitle(text: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Text(
         text,
         color = colors.primary,
@@ -456,7 +489,7 @@ private fun ActionRow(
     enabled: Boolean = true,
     trailing: @Composable () -> Unit = {}
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -496,14 +529,14 @@ private fun OpenIcon() {
     Icon(
         Icons.AutoMirrored.Filled.OpenInNew,
         contentDescription = null,
-        tint = LocalClintColors.current.secondaryText,
+        tint = LocalModaFoxColors.current.secondaryText,
         modifier = Modifier.size(18.dp)
     )
 }
 
 @Composable
 private fun AboutRow(label: String, value: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp), verticalAlignment = Alignment.Top) {
         Text(label, color = colors.secondaryText, fontSize = 14.sp, modifier = Modifier.padding(end = 16.dp))
         Text(
@@ -537,6 +570,6 @@ private fun formatDate(raw: String?): String? {
 }
 
 private fun openLink(context: Context, url: String) {
-    ClintExtensions.openInTab(url)
+    ModaFoxExtensions.openInTab(url)
     (context as? android.app.Activity)?.finish()
 }

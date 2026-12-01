@@ -7,7 +7,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 const val SearchEngineKey = "search_engine"
-const val DefaultSearchEngine = "duckduckgo"
+const val DefaultSearchEngine = "brave"
 const val CustomSearchEngineNameKey = "custom_search_engine_name"
 const val CustomSearchEngineUrlKey = "custom_search_engine_url"
 const val IncognitoSearchEngineKey = "incognito_search_engine"
@@ -119,23 +119,12 @@ fun saveCustomSearchEngine(prefs: SharedPreferences, engine: CustomSearchEngine)
     }
 }
 
-fun removeCustomSearchEngineRole(prefs: SharedPreferences, engine: CustomSearchEngine, suggestions: Boolean) {
+fun removeCustomSearchEngine(prefs: SharedPreferences, engine: CustomSearchEngine) {
     synchronized(customEngineLock) {
-        val remaining = if (suggestions) engine.copy(suggestUrl = "") else engine.copy(searchUrl = "")
-        val engines = customSearchEngines(prefs).mapNotNull {
-            when {
-                it.id != engine.id -> it
-                remaining.searchUrl.isBlank() && remaining.suggestUrl.isBlank() -> null
-                else -> remaining
-            }
-        }
+        val engines = customSearchEngines(prefs).filterNot { it.id == engine.id }
         val editor = prefs.edit().putString(CustomSearchEnginesKey, serializeCustomSearchEngines(engines))
-        val selections = if (suggestions) {
-            listOf(SearchSuggestionsApiKey to DefaultSearchSuggestionsApi, IncognitoSearchSuggestionsApiKey to SameAsNormalMode)
-        } else {
-            listOf(SearchEngineKey to DefaultSearchEngine, IncognitoSearchEngineKey to SameAsNormalMode)
-        }
-        selections.forEach { (key, fallback) -> if (prefs.getString(key, null) == engine.key) editor.putString(key, fallback) }
+        listOf(SearchEngineKey to DefaultSearchEngine, IncognitoSearchEngineKey to SameAsNormalMode)
+            .forEach { (key, fallback) -> if (prefs.getString(key, null) == engine.key) editor.putString(key, fallback) }
         editor.apply()
     }
 }
@@ -166,21 +155,23 @@ fun isValidCustomSearchEngineUrl(url: String): Boolean {
 
 fun searchQueryUrlFor(prefs: SharedPreferences, engine: String, encodedQuery: String): String = when (engine) {
     "brave" -> "https://search.brave.com/search?q=$encodedQuery"
+    "duckduckgo" -> "https://duckduckgo.com/?q=$encodedQuery"
     "ecosia" -> "https://www.ecosia.org/search?q=$encodedQuery"
     "google" -> "https://www.google.com/search?q=$encodedQuery"
     else -> customSearchEngineFor(prefs, engine)?.takeIf { it.hasSearch }
         ?.searchUrl?.replace(CustomSearchEngineQueryPlaceholder, encodedQuery)
-        ?: "https://duckduckgo.com/?q=$encodedQuery"
+        ?: "https://search.brave.com/search?q=$encodedQuery"
 }
 
 fun searchHomeUrlFor(prefs: SharedPreferences, engine: String): String = when (engine) {
     "brave" -> "https://search.brave.com"
+    "duckduckgo" -> "https://duckduckgo.com"
     "ecosia" -> "https://www.ecosia.org"
     "google" -> "https://www.google.com"
     else -> customSearchEngineFor(prefs, engine)?.let { custom ->
         val uri = Uri.parse(custom.searchUrl.ifBlank { custom.suggestUrl })
         if (uri.scheme.isNullOrBlank() || uri.host.isNullOrBlank()) null else "${uri.scheme}://${uri.host}"
-    } ?: "https://duckduckgo.com"
+    } ?: "https://search.brave.com"
 }
 
 fun customSearchEngineHosts(prefs: SharedPreferences): List<String> =

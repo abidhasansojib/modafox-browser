@@ -41,7 +41,8 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -78,13 +79,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintCheckbox
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedTextField
+import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 object TabGroupPrefs {
     const val PREF_SHOW_GROUP_BAR = "show_tab_group_bar"
@@ -121,7 +122,7 @@ internal fun TabGroupBar(
     onOpenGroup: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val listState = rememberLazyListState()
     val activeIndex = state.tabs.indexOfFirst { it.id == state.activeTabId }
     LaunchedEffect(state.activeTabId, state.tabs.size) {
@@ -185,7 +186,7 @@ internal fun TabGroupBar(
 
 @Composable
 private fun TabGroupBarItem(tab: TabPreview, active: Boolean, groupColor: Int, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val favicon = rememberTabFavicon(tab)
     val shape = RoundedCornerShape(10.dp)
     Box(
@@ -201,87 +202,11 @@ private fun TabGroupBarItem(tab: TabPreview, active: Boolean, groupColor: Int, o
             Image(favicon.asImageBitmap(), contentDescription = tab.title, modifier = Modifier.size(18.dp))
         } else {
             Icon(
-                if (tab.isIncognito) Icons.Filled.VisibilityOff else Icons.Filled.Public,
+                if (tab.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
                 contentDescription = tab.title,
                 tint = colors.secondaryText,
                 modifier = Modifier.size(18.dp)
             )
-        }
-    }
-}
-
-@Composable
-internal fun TabGroupChipsRow(
-    groups: List<TabGroup>,
-    counts: Map<String, Int>,
-    activeGroupId: String?,
-    hoverKey: Any?,
-    onChipClick: (TabGroup) -> Unit,
-    onNewGroup: () -> Unit,
-    onChipBounds: (String, Rect?) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val colors = LocalClintColors.current
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        items(groups, key = { it.id }) { group ->
-            val hovered = hoverKey == groupChipKey(group.id)
-            val highlighted = hovered || group.id == activeGroupId
-            val scale by animateFloatAsState(if (hovered) 1.08f else 1f, tween(140), label = "chipScale")
-            DisposableEffect(group.id) { onDispose { onChipBounds(group.id, null) } }
-            Row(
-                Modifier
-                    .onGloballyPositioned { onChipBounds(group.id, it.boundsInRoot()) }
-                    .widthIn(max = 200.dp)
-                    .height(36.dp)
-                    .graphicsLayer { scaleX = scale; scaleY = scale }
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(tabGroupTint(group.color, colors.isLight, strong = hovered))
-                    .border(1.5.dp, if (highlighted) Color(group.color) else Color.Transparent, RoundedCornerShape(18.dp))
-                    .clickable { onChipClick(group) }
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TabGroupDot(group.color, 10.dp)
-                Text(
-                    tabGroupDisplayName(group),
-                    color = colors.onSurface,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 7.dp).weight(1f, fill = false)
-                )
-                Text(
-                    (counts[group.id] ?: 0).toString(),
-                    color = colors.secondaryText,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(start = 7.dp)
-                )
-            }
-        }
-        item(key = "chip:new") {
-            Row(
-                Modifier
-                    .height(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .border(1.dp, colors.divider, RoundedCornerShape(18.dp))
-                    .clickable(onClick = onNewGroup)
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Filled.Add, contentDescription = null, tint = colors.primary, modifier = Modifier.size(16.dp))
-                Text(
-                    stringResource(R.string.tab_group_new),
-                    color = colors.onSurface,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(start = 6.dp)
-                )
-            }
         }
     }
 }
@@ -306,7 +231,7 @@ internal fun TabGroupHeader(
     dragHandleModifier: Modifier? = null,
     longPressDragModifier: Modifier? = null
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val dragHandle = dragHandleModifier?.takeIf { !selectionMode }
     val shape: Shape = if (group.collapsed) RoundedCornerShape(18.dp) else RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp)
     val chevronRotation by animateFloatAsState(if (group.collapsed) 0f else 180f, tween(200), label = "groupChevron")
@@ -335,7 +260,7 @@ internal fun TabGroupHeader(
             )
         }
         if (selectionMode) {
-            ClintCheckbox(checked = allSelected, onCheckedChange = { onToggleSelection() }, modifier = Modifier.size(20.dp))
+            ModaFoxCheckbox(checked = allSelected, onCheckedChange = { onToggleSelection() }, modifier = Modifier.size(20.dp))
         } else {
             TabGroupDot(group.color, 14.dp)
         }
@@ -406,7 +331,7 @@ internal fun TabGroupHeader(
 
 @Composable
 private fun TabGroupFaviconStack(tabs: List<TabPreview>, modifier: Modifier = Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     if (tabs.isEmpty()) return
     val step = 14.dp
     val itemSize = 24.dp
@@ -427,7 +352,7 @@ private fun TabGroupFaviconStack(tabs: List<TabPreview>, modifier: Modifier = Mo
                     Image(favicon.asImageBitmap(), contentDescription = null, modifier = Modifier.size(16.dp))
                 } else {
                     Icon(
-                        if (tab.isIncognito) Icons.Filled.VisibilityOff else Icons.Filled.Public,
+                        if (tab.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
                         contentDescription = null,
                         tint = colors.secondaryText,
                         modifier = Modifier.size(14.dp)
@@ -439,7 +364,7 @@ private fun TabGroupFaviconStack(tabs: List<TabPreview>, modifier: Modifier = Mo
 }
 
 @Composable
-private fun TabGroupMenu(
+internal fun TabGroupMenu(
     expanded: Boolean,
     collapsed: Boolean,
     onDismiss: () -> Unit,
@@ -448,9 +373,10 @@ private fun TabGroupMenu(
     onToggleCollapsed: () -> Unit,
     onSelectTabs: () -> Unit,
     onUngroup: () -> Unit,
-    onCloseGroup: () -> Unit
+    onCloseGroup: () -> Unit,
+    showCollapseOption: Boolean = true
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
@@ -460,11 +386,13 @@ private fun TabGroupMenu(
     ) {
         ListMenuItem(Icons.Filled.Add, stringResource(R.string.tab_group_new_tab_in_group), checked = false) { onDismiss(); onNewTab() }
         ListMenuItem(Icons.Filled.Edit, stringResource(R.string.tab_group_edit), checked = false) { onDismiss(); onEdit() }
-        ListMenuItem(
-            if (collapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
-            stringResource(if (collapsed) R.string.tab_group_expand else R.string.tab_group_collapse),
-            checked = false
-        ) { onDismiss(); onToggleCollapsed() }
+        if (showCollapseOption) {
+            ListMenuItem(
+                if (collapsed) Icons.Filled.ExpandMore else Icons.Filled.ExpandLess,
+                stringResource(if (collapsed) R.string.tab_group_expand else R.string.tab_group_collapse),
+                checked = false
+            ) { onDismiss(); onToggleCollapsed() }
+        }
         ListMenuItem(Icons.Filled.Checklist, stringResource(R.string.tab_group_select_tabs), checked = false) { onDismiss(); onSelectTabs() }
         ListMenuItem(Icons.Filled.LinkOff, stringResource(R.string.tab_group_ungroup), checked = false) { onDismiss(); onUngroup() }
         ListMenuItem(Icons.Filled.Close, stringResource(R.string.tab_group_close), checked = false) { onDismiss(); onCloseGroup() }
@@ -475,51 +403,62 @@ private fun TabGroupMenu(
 internal fun TabSelectionActionBar(
     hasSelection: Boolean,
     canUngroup: Boolean,
+    allPinned: Boolean,
     groupsEnabled: Boolean,
     onGroup: () -> Unit,
     onMove: () -> Unit,
     onUngroup: () -> Unit,
+    onTogglePin: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(22.dp),
-        color = colors.cardBackground,
-        shadowElevation = 6.dp
-    ) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-            if (groupsEnabled) {
-                SelectionAction(Icons.Filled.CreateNewFolder, stringResource(R.string.tab_selection_group), hasSelection, onGroup)
-                SelectionAction(Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.tab_selection_move), hasSelection, onMove)
-                SelectionAction(Icons.Filled.LinkOff, stringResource(R.string.tab_group_ungroup), hasSelection && canUngroup, onUngroup)
+    val colors = LocalModaFoxColors.current
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Surface(
+            modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = colors.popupBackground,
+            border = BorderStroke(1.dp, colors.divider),
+            shadowElevation = 4.dp
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (groupsEnabled) {
+                    SelectionAction(Icons.Filled.CreateNewFolder, stringResource(R.string.tab_selection_group), hasSelection, onGroup)
+                    SelectionAction(Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.tab_selection_move), hasSelection, onMove)
+                    SelectionAction(Icons.Filled.LinkOff, stringResource(R.string.tab_group_ungroup), hasSelection && canUngroup, onUngroup)
+                }
+                SelectionAction(
+                    if (allPinned) Icons.Outlined.PushPin else Icons.Rounded.PushPin,
+                    stringResource(if (allPinned) R.string.tab_menu_unpin_tab else R.string.tab_menu_pin_tab),
+                    hasSelection,
+                    onTogglePin
+                )
+                SelectionAction(Icons.Filled.Close, stringResource(R.string.action_close), hasSelection, onClose)
             }
-            SelectionAction(Icons.Filled.Close, stringResource(R.string.action_close), hasSelection, onClose)
         }
     }
 }
 
 @Composable
 private fun androidx.compose.foundation.layout.RowScope.SelectionAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         Modifier
             .weight(1f)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.38f)
-            .padding(vertical = 8.dp),
+            .padding(vertical = 7.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
         Text(
             label,
             color = colors.onSurface,
-            fontSize = 12.sp,
+            fontSize = 11.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp, start = 4.dp, end = 4.dp)
+            modifier = Modifier.padding(top = 3.dp, start = 4.dp, end = 4.dp)
         )
     }
 }
@@ -535,16 +474,16 @@ internal fun TabGroupEditorDialog(
     onDismiss: () -> Unit,
     onConfirm: (String, Int) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var name by remember { mutableStateOf(initialName) }
     var color by remember { mutableIntStateOf(initialColor) }
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = positiveLabel,
                 onPositive = { onConfirm(name.trim(), color) }
@@ -570,7 +509,7 @@ internal fun TabGroupEditorDialog(
                     modifier = Modifier.padding(start = 8.dp)
                 )
             }
-            ClintOutlinedTextField(
+            ModaFoxOutlinedTextField(
                 value = name,
                 onValueChange = { if (it.length <= TAB_GROUP_NAME_MAX_LENGTH) name = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
@@ -583,7 +522,7 @@ internal fun TabGroupEditorDialog(
                 fontSize = 13.sp,
                 modifier = Modifier.padding(top = 16.dp, bottom = 10.dp)
             )
-            org.modafox.browser.ui.ClintColorSwatchGrid(
+            org.modafox.browser.ui.ModaFoxColorSwatchGrid(
                 presets = TabGroupColor.entries.map { it.argb },
                 labels = TabGroupColor.entries.map { stringResource(it.labelRes) },
                 selected = color,
@@ -605,8 +544,8 @@ internal fun TabGroupPickerDialog(
     onNewGroup: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
         title = stringResource(R.string.tab_group_move_title),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
@@ -631,7 +570,7 @@ internal fun TabGroupPickerDialog(
                     modifier = Modifier.weight(1f).padding(start = 14.dp)
                 )
                 if (group.isIncognito) {
-                    Icon(Icons.Filled.VisibilityOff, contentDescription = null, tint = colors.secondaryText, modifier = Modifier.padding(start = 8.dp).size(16.dp))
+                    Icon(org.modafox.browser.ui.IncognitoIcon, contentDescription = null, tint = colors.secondaryText, modifier = Modifier.padding(start = 8.dp).size(16.dp))
                 }
                 Text(
                     pluralStringResource(R.plurals.tab_menu_tab_count, counts[group.id] ?: 0, counts[group.id] ?: 0),

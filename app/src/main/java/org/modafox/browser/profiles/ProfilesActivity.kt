@@ -8,11 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.ui.rememberMaxContentWidth
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 
-class ProfilesActivity : ClintActivity() {
+class ProfilesActivity : ModaFoxActivity() {
 
     private val profiles = mutableStateListOf<BrowserProfile>()
     private val activeId = mutableStateOf(WebProfiles.DEFAULT_ID)
@@ -31,7 +31,7 @@ class ProfilesActivity : ClintActivity() {
         reload()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 val maxContentWidth = rememberMaxContentWidth(this@ProfilesActivity)
                 ProfilesScreen(
                     profiles = profiles,

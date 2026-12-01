@@ -50,7 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.modafox.browser.R
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadSavedLocations
 import org.modafox.browser.downloads.DownloadStatus
 import org.modafox.browser.downloads.SavedLocationFolderRow
@@ -60,11 +60,11 @@ import org.modafox.browser.downloads.uriToDisplayPath
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ClintCheckbox
-import org.modafox.browser.ui.ClintDialogStatusBarEffect
-import org.modafox.browser.ui.ClintSwitch
+import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
+import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -131,7 +131,7 @@ internal fun MegaDownloadDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
     var state by remember { mutableStateOf<MegaDialogState>(MegaDialogState.Loading) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -178,7 +178,7 @@ internal fun MegaDownloadDialog(
     fun submit(startPaused: Boolean = false) {
         val current = ready ?: return
         val existing = if (skipExisting) {
-            ClintDownloadManager.downloadsFlow.value
+            ModaFoxDownloadManager.downloadsFlow.value
                 .filter { it.status != DownloadStatus.FAILED }
                 .mapNotNullTo(HashSet()) { it.mega?.handle }
         } else emptySet()
@@ -212,7 +212,7 @@ internal fun MegaDownloadDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = true)
     ) {
-        ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         BoxWithConstraints {
             val maxContentHeight = (maxHeight - 140.dp).coerceIn(120.dp, 560.dp)
             Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
@@ -350,7 +350,7 @@ internal fun MegaDownloadDialog(
                                             stringResource(R.string.mega_select_all), color = colors.onSurface, fontSize = 14.sp,
                                             fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f)
                                         )
-                                        ClintCheckbox(
+                                        ModaFoxCheckbox(
                                             checked = allSelected,
                                             onCheckedChange = { checked -> selected = if (checked) allFiles.mapTo(HashSet()) { it.handle } else emptySet() }
                                         )
@@ -385,7 +385,7 @@ internal fun MegaDownloadDialog(
                                                 color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp)
                                             )
                                         }
-                                        ClintCheckbox(checked = checked, onCheckedChange = { toggle(it) })
+                                        ModaFoxCheckbox(checked = checked, onCheckedChange = { toggle(it) })
                                     }
                                 }
                             }
@@ -434,13 +434,13 @@ internal fun MegaDownloadDialog(
 
 @Composable
 private fun SectionLabel(text: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Text(text, color = colors.primary, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
 }
 
 @Composable
 private fun ToggleRow(title: String, summary: String, checked: Boolean, onToggle: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onToggle).padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -449,6 +449,6 @@ private fun ToggleRow(title: String, summary: String, checked: Boolean, onToggle
             Text(title, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             Text(summary, color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
         }
-        ClintSwitch(checked = checked)
+        ModaFoxSwitch(checked = checked)
     }
 }

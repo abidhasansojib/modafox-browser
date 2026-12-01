@@ -50,7 +50,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
-import org.modafox.browser.base.ClintActivity
+import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.video.VideoFit
 import org.modafox.browser.browser.video.VideoPipAction
 import org.modafox.browser.browser.video.VideoPlayerController
@@ -66,8 +66,8 @@ import org.modafox.browser.browser.video.setVideoBrightness
 import org.modafox.browser.browser.video.toggleVideoRotation
 import org.modafox.browser.browser.video.videoBrightness
 import org.modafox.browser.browser.video.videoPipParams
-import org.modafox.browser.ui.theme.ClintComposeTheme
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.delay
 
 private const val EXTRA_TAB_ID = "tab_id"
@@ -90,7 +90,7 @@ private fun orientationFor(width: Int?, height: Int?): Int = when {
     else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
 }
 
-class VideoPreviewActivity : ClintActivity() {
+class VideoPreviewActivity : ModaFoxActivity() {
 
     companion object {
         fun start(
@@ -383,7 +383,7 @@ class VideoPreviewActivity : ClintActivity() {
         val theme = PreferenceManager.getDefaultSharedPreferences(this).getString("app_theme", "system") ?: "system"
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 PreviewScreen(exo)
             }
         }
@@ -530,7 +530,7 @@ class VideoPreviewActivity : ClintActivity() {
 
     @Composable
     private fun PreviewScreen(exo: ExoPlayer) {
-        val colors = LocalClintColors.current
+        val colors = LocalModaFoxColors.current
         LaunchedEffect(exo) {
             while (true) {
                 video.positionMs = exo.currentPosition.coerceAtLeast(0L)

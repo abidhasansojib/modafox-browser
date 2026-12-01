@@ -1,6 +1,6 @@
 package org.modafox.browser.mediacapture.download
 
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.Locale
@@ -36,7 +36,7 @@ object HlsSubtitleResolver {
         pageUrl: String,
         userAgent: String,
         headers: Map<String, String>,
-        client: OkHttpClient = ClintDownloadManager.httpClient
+        client: OkHttpClient = ModaFoxDownloadManager.httpClient
     ): Boolean {
         val builder = Request.Builder().url(url)
         StreamRequestHeaders.apply(builder, url, pageUrl, "", userAgent, headers)
@@ -64,7 +64,7 @@ object HlsSubtitleResolver {
         userAgent: String,
         headers: Map<String, String>,
         isCancelled: () -> Boolean,
-        client: OkHttpClient = ClintDownloadManager.httpClient,
+        client: OkHttpClient = ModaFoxDownloadManager.httpClient,
         onProgress: ((completed: Int, total: Int, bytes: Long) -> Unit)? = null
     ): Fetched? {
         val first = download(url, pageUrl, userAgent, headers, null, null, client, MAX_PLAIN_BYTES) ?: return null
@@ -83,7 +83,7 @@ object HlsSubtitleResolver {
         userAgent: String,
         headers: Map<String, String>,
         isCancelled: () -> Boolean,
-        client: OkHttpClient = ClintDownloadManager.httpClient,
+        client: OkHttpClient = ModaFoxDownloadManager.httpClient,
         onProgress: ((completed: Int, total: Int, bytes: Long) -> Unit)? = null
     ): String? {
         val specs = track.segments

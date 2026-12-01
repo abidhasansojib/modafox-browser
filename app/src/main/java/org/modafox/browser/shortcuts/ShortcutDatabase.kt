@@ -41,7 +41,7 @@ internal class ShortcutDatabase(context: Context) :
     }
 
     companion object {
-        const val DB_NAME = "clint_shortcuts.db"
+        const val DB_NAME = "modafox_shortcuts.db"
         const val DB_VERSION = 3
         const val TABLE = "shortcuts"
         const val COL_ID = "id"

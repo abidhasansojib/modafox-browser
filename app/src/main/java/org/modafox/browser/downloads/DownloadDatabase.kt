@@ -102,7 +102,7 @@ internal class DownloadDatabase(context: Context) :
     }
 
     companion object {
-        const val DB_NAME                = "clint_downloads.db"
+        const val DB_NAME                = "modafox_downloads.db"
         const val DB_VERSION             = 14
         const val TABLE                  = "downloads"
         const val COL_ID                 = "id"

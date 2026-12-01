@@ -43,7 +43,7 @@ internal class SitePermissionDatabase(context: Context) :
     }
 
     companion object {
-        const val DB_NAME           = "clint_site_permissions.db"
+        const val DB_NAME           = "modafox_site_permissions.db"
         const val DB_VERSION        = 3
         const val DEFAULT_PROFILE   = "default"
         private const val REBUILD_TABLE = "site_permissions_rebuild"
@@ -61,7 +61,6 @@ internal class SitePermissionDatabase(context: Context) :
         const val TYPE_CLIPBOARD     = "clipboard"
         const val TYPE_DESKTOP_MODE            = "desktop_mode"
         const val TYPE_OPEN_IN_APP             = "open_in_app"
-        const val TYPE_DATA_SAVER_EXCEPTION    = "data_saver_exception"
         const val STATE_ALLOW        = "allow"
         const val STATE_DENY         = "deny"
         const val STATE_ASK          = "ask"

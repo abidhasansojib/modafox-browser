@@ -3,7 +3,7 @@ package org.modafox.browser.mediacapture
 import android.media.MediaDataSource
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.mediacapture.download.StreamRequestHeaders
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -21,7 +21,7 @@ object MediaFileMetadataProbe {
     private const val READ_CHUNK_BYTES = 16 * 1024
 
     private val httpClient by lazy {
-        ClintDownloadManager.httpClient.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
+        ModaFoxDownloadManager.httpClient.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
     }
 
     fun probe(media: DetectedMedia, pageUrl: String): Info? {

@@ -15,7 +15,7 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.dialogs.RefreshLinkDialogRequest
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadConflictDialogRequest
 import org.modafox.browser.downloads.DownloadFileHelper
 import org.modafox.browser.downloads.DownloadItem
@@ -39,8 +39,8 @@ import org.modafox.browser.mediacapture.pickSoleSubtitle
 import org.modafox.browser.mediacapture.suggestMediaCaptureFilename
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
-import org.modafox.browser.ui.showClintSnackbar
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.showModaFoxSnackbar
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.util.formatFileSize
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -59,7 +59,7 @@ internal fun MainActivity.mountMediaCaptureDialog() {
     tabManager.activeTab?.webView?.rescanMedia()
 
     overlayContent = {
-        ClintComposeTheme(theme = theme) {
+        ModaFoxComposeTheme(theme = theme) {
             MediaCaptureDialog(
                 tabId = tabId,
                 hideStatusBar = hideStatusBar,
@@ -123,16 +123,16 @@ private fun MainActivity.offerRefreshLinkUpdate(
 ): Boolean {
     val session = refreshLinkSession ?: return false
     if (tabManager.activeTab?.isRefreshLinkTab != true) return false
-    val existing = ClintDownloadManager.downloadsFlow.value.firstOrNull { it.id == session.downloadId } ?: return false
+    val existing = ModaFoxDownloadManager.downloadsFlow.value.firstOrNull { it.id == session.downloadId } ?: return false
     if (existing.isStream != isMediaCaptureManifestBased(media)) return false
     if (!isRelatedToSession(media.url, pageUrl, session)) return false
     uiState.refreshLinkDialogRequest = RefreshLinkDialogRequest(
         existingFilename = session.filename,
         onUpdateExisting = {
             if (existing.isStream) {
-                ClintDownloadManager.updateStreamUrls(existing.id, media.url, audio?.takeIf { media.kind != MediaKind.AUDIO }?.url)
+                ModaFoxDownloadManager.updateStreamUrls(existing.id, media.url, audio?.takeIf { media.kind != MediaKind.AUDIO }?.url)
             } else {
-                ClintDownloadManager.updateDownloadUrl(
+                ModaFoxDownloadManager.updateDownloadUrl(
                     existing.id,
                     media.url,
                     mediaCaptureRequestHeader(media, "Referer"),
@@ -191,7 +191,7 @@ private fun MainActivity.showMediaCaptureBatchDialog(
     pageTitle: String
 ) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val userAgent = org.modafox.browser.browser.webview.ClintGecko.defaultUserAgent()
+    val userAgent = org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent()
     val convertTsToMp4 = prefs.getBoolean(MEDIA_CAPTURE_CONVERT_TS_TO_MP4_PREF, MEDIA_CAPTURE_CONVERT_TS_TO_MP4_DEFAULT)
     val sizes = entries.map { mediaCaptureEntryBytes(it) ?: 0L }
     val totalBytes = sizes.sum()
@@ -327,13 +327,13 @@ private fun MainActivity.announceMediaCaptureBatch(batch: MediaCaptureBatch) {
     if (!DownloadFileHelper.isCustomLocationAccessible(this, submission.locationMode, submission.customLocationUri)) return
     val count = batch.entries.size
     if (submission.startPaused) {
-        showClintSnackbar(
+        showModaFoxSnackbar(
             message = getString(R.string.media_capture_batch_added, count),
             actionLabel = getString(R.string.download_started_view_action),
             onAction = { DownloadsActivity.open(this) }
         )
     } else {
-        showClintSnackbar(
+        showModaFoxSnackbar(
             message = getString(R.string.media_capture_batch_started, count),
             actionLabel = getString(R.string.download_started_view_action),
             onAction = { DownloadsActivity.open(this) }
@@ -364,7 +364,7 @@ private fun MainActivity.resolveMediaCaptureSubtitle(
     onResolved: (DetectedMedia) -> Unit
 ) {
     if (media.kind == MediaKind.SUBTITLE && !media.isHlsPlaylist && media.cueCount == null) {
-        val userAgent = org.modafox.browser.browser.webview.ClintGecko.defaultUserAgent()
+        val userAgent = org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent()
         lifecycleScope.launch {
             val isPlaylist = withContext(Dispatchers.IO) {
                 HlsSubtitleResolver.sniffPlaylist(media.url, pageUrl, userAgent, media.requestHeaders)
@@ -433,7 +433,7 @@ private fun MainActivity.showMediaCaptureDownloadDialogReady(
     onDone: () -> Unit
 ) {
     val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-    val userAgent = org.modafox.browser.browser.webview.ClintGecko.defaultUserAgent()
+    val userAgent = org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent()
     val isManifestBased = isMediaCaptureManifestBased(media)
     val isHlsSubtitle = media.kind == MediaKind.SUBTITLE && media.isHlsPlaylist
     val isStreamJob = isManifestBased || isHlsSubtitle
@@ -521,7 +521,7 @@ private fun MainActivity.submitMediaCaptureDownload(
                 if (submission.startPaused) {
                     showDownloadAddedSnackbar(submission.filename)
                 } else {
-                    showClintSnackbar(
+                    showModaFoxSnackbar(
                         message = getString(R.string.toast_downloading, submission.filename),
                         actionLabel = getString(R.string.download_started_view_action),
                         onAction = { DownloadsActivity.open(this) }
@@ -563,16 +563,16 @@ private fun MainActivity.submitMediaCaptureDownload(
         uiState.conflictDialogRequest = org.modafox.browser.downloads.resolveDownloadConflict(this, !isPending, DownloadConflictDialogRequest(
             onAddDuplicate = { proceed() },
             onOverride = {
-                ClintDownloadManager.remove(this, existing.id, deleteFile = true)
+                ModaFoxDownloadManager.remove(this, existing.id, deleteFile = true)
                 proceed()
             },
             onRename = onRename,
             onUpdateLink = if (isPending) {
                 {
-                    if (existing.isStream) ClintDownloadManager.updateStreamUrls(existing.id, media.url, pairedAudio?.url)
-                    else ClintDownloadManager.updateDownloadUrl(existing.id, media.url, pageUrl = pageUrl)
+                    if (existing.isStream) ModaFoxDownloadManager.updateStreamUrls(existing.id, media.url, pairedAudio?.url)
+                    else ModaFoxDownloadManager.updateDownloadUrl(existing.id, media.url, pageUrl = pageUrl)
                     dismiss()
-                    showClintSnackbar(message = getString(R.string.media_capture_duplicate_link_updated))
+                    showModaFoxSnackbar(message = getString(R.string.media_capture_duplicate_link_updated))
                 }
             } else null
         ))
@@ -582,7 +582,7 @@ private fun MainActivity.submitMediaCaptureDownload(
 }
 
 private fun MainActivity.findExistingMediaCaptureDownload(media: DetectedMedia, audio: DetectedMedia?): DownloadItem? =
-    ClintDownloadManager.downloadsFlow.value.firstOrNull { item ->
+    ModaFoxDownloadManager.downloadsFlow.value.firstOrNull { item ->
         if (item.status == DownloadStatus.FAILED) return@firstOrNull false
         if (!item.isStream) return@firstOrNull item.url == media.url
         val primaryRepresentation = if (media.kind == MediaKind.AUDIO) item.streamVideoRepresentationId ?: item.streamAudioRepresentationId else item.streamVideoRepresentationId
@@ -626,7 +626,7 @@ private fun MainActivity.enqueueMediaCaptureStream(
         isLive = media.isLive,
         convertTsToMp4 = convertTsToMp4
     )
-    ClintDownloadManager.enqueueStream(
+    ModaFoxDownloadManager.enqueueStream(
         context = this,
         request = request,
         videoWidth = if (!isAudioPrimary) media.width else null,
@@ -666,7 +666,7 @@ private fun MainActivity.enqueueMediaCaptureHlsSubtitle(
         concurrentSegments = submission.concurrentSegments,
         subtitleOnly = true
     )
-    ClintDownloadManager.enqueueStream(
+    ModaFoxDownloadManager.enqueueStream(
         context = this,
         request = request,
         videoWidth = null,

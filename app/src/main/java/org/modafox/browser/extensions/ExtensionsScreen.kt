@@ -65,11 +65,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintDialogActionFooter
-import org.modafox.browser.ui.ClintOutlinedTextField
-import org.modafox.browser.ui.ClintSwitch
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
+import org.modafox.browser.ui.ModaFoxSwitch
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,8 +81,8 @@ fun ExtensionsScreen(
     onPickFile: () -> Unit,
     onGetAddons: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    val extensions = ClintExtensions.extensions
+    val colors = LocalModaFoxColors.current
+    val extensions = ModaFoxExtensions.extensions
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var showLink by remember { mutableStateOf(false) }
     val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -114,14 +114,14 @@ fun ExtensionsScreen(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(start = 4.dp)
                     )
-                    if (ClintExtensions.checkingAll) {
+                    if (ModaFoxExtensions.checkingAll) {
                         CircularProgressIndicator(
                             modifier = Modifier.padding(end = 14.dp).size(22.dp),
                             strokeWidth = 2.5.dp,
                             color = colors.primary
                         )
                     } else {
-                        IconButton(onClick = { ClintExtensions.checkAllUpdates() }, enabled = extensions.isNotEmpty()) {
+                        IconButton(onClick = { ModaFoxExtensions.checkAllUpdates() }, enabled = extensions.isNotEmpty()) {
                             Icon(
                                 Icons.Filled.Refresh,
                                 contentDescription = stringResource(R.string.ext_check_updates),
@@ -161,7 +161,7 @@ fun ExtensionsScreen(
                             }
                         }
                     }
-                    if (!ClintExtensions.loaded) {
+                    if (!ModaFoxExtensions.loaded) {
                         item(span = { GridItemSpan(maxLineSpan) }) {
                             Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
                                 CircularProgressIndicator(color = colors.primary, strokeWidth = 3.dp)
@@ -195,7 +195,7 @@ fun ExtensionsScreen(
             onDismiss = { showLink = false },
             onInstall = { url ->
                 showLink = false
-                ClintExtensions.install(url)
+                ModaFoxExtensions.install(url)
             }
         )
     }
@@ -209,7 +209,7 @@ private fun HeroCard(
     onPickFile: () -> Unit,
     onLink: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val start = lerp(colors.primary, Color.Black, 0.32f)
     val end = lerp(colors.primary, Color.Black, 0.66f)
     val deep = lerp(colors.primary, Color.Black, 0.45f)
@@ -331,7 +331,7 @@ private fun HeroSecondary(
 
 @Composable
 private fun FilterPill(label: String, count: Int, selected: Boolean, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier
             .clip(CircleShape)
@@ -358,8 +358,8 @@ private fun FilterPill(label: String, count: Int, selected: Boolean, onClick: ()
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExtensionCard(info: ExtensionInfo, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
-    val busy = info.id in ClintExtensions.busyIds
+    val colors = LocalModaFoxColors.current
+    val busy = info.id in ModaFoxExtensions.busyIds
     val dimmed = info.status != ExtensionStatus.ON
     Surface(
         shape = RoundedCornerShape(20.dp),
@@ -400,13 +400,13 @@ private fun ExtensionCard(info: ExtensionInfo, onClick: () -> Unit) {
                     Box(
                         Modifier
                             .size(width = 64.dp, height = 48.dp)
-                            .clickable(enabled = info.canToggle && !busy) { ClintExtensions.setEnabled(info, !info.enabled) },
+                            .clickable(enabled = info.canToggle && !busy) { ModaFoxExtensions.setEnabled(info, !info.enabled) },
                         contentAlignment = Alignment.Center
                     ) {
                         if (busy) {
                             CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = colors.primary)
                         } else {
-                            ClintSwitch(checked = info.enabled)
+                            ModaFoxSwitch(checked = info.enabled)
                         }
                     }
                 }
@@ -437,6 +437,21 @@ private fun ExtensionCard(info: ExtensionInfo, onClick: () -> Unit) {
                     if (info.allowedInPrivate) {
                         StatusPill(stringResource(R.string.ext_private_on), colors.primary, dot = false)
                     }
+                    if (info.id in ModaFoxExtensions.pendingUpdatePrompts) {
+                        Surface(
+                            onClick = { ModaFoxExtensions.reviewPendingUpdate(info.id) },
+                            shape = RoundedCornerShape(999.dp),
+                            color = colors.primary.copy(alpha = 0.16f)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.ext_update_review_badge),
+                                color = colors.primary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -445,7 +460,7 @@ private fun ExtensionCard(info: ExtensionInfo, onClick: () -> Unit) {
 
 @Composable
 private fun EmptyState(onGetAddons: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         Modifier.fillMaxWidth().padding(vertical = 28.dp, horizontal = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -486,16 +501,16 @@ private fun InstallLinkDialog(
     onDismiss: () -> Unit,
     onInstall: (String) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var url by remember { mutableStateOf("") }
     val valid = url.trim().startsWith("https://", true) || url.trim().startsWith("http://", true)
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.ext_link_title),
         hideStatusBar = hideStatusBar,
         hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            ClintDialogActionFooter(
+            ModaFoxDialogActionFooter(
                 onCancel = onDismiss,
                 positiveLabel = stringResource(R.string.ext_link_action),
                 onPositive = { onInstall(url.trim()) },
@@ -511,7 +526,7 @@ private fun InstallLinkDialog(
                 lineHeight = 20.sp,
                 modifier = Modifier.padding(bottom = 12.dp)
             )
-            ClintOutlinedTextField(
+            ModaFoxOutlinedTextField(
                 value = url,
                 onValueChange = { url = it },
                 modifier = Modifier.fillMaxWidth(),

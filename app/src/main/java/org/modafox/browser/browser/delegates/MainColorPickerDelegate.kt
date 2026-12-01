@@ -1,12 +1,12 @@
 package org.modafox.browser.browser.delegates
 
 import android.webkit.JavascriptInterface
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.dialogs.ColorPickerRequest
 import java.lang.ref.WeakReference
 
-class ColorPickerBridge(private val activity: MainActivity, private val webView: ClintWebView) {
+class ColorPickerBridge(private val activity: MainActivity, private val webView: ModaFoxWebView) {
 
     @JavascriptInterface
     fun onColorOpen(id: String, value: String) {

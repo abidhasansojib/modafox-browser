@@ -22,7 +22,7 @@ class MenuItemEntryRow(val item: CustomizableMenuItem) : MenuCustomizeRow {
     override val key: String = menuItemDragKey(item.id)
 }
 
-class MenuCustomizationUiState(layout: BrowserMenuLayout, menuStyle: String) {
+class MenuCustomizationUiState(layout: BrowserMenuLayout) {
     val rows = mutableStateListOf<MenuCustomizeRow>()
     val navSlots = mutableStateListOf<MenuNavSlot>()
     var gridColumns by mutableIntStateOf(layout.gridColumns)
@@ -30,7 +30,6 @@ class MenuCustomizationUiState(layout: BrowserMenuLayout, menuStyle: String) {
     var showHeader by mutableStateOf(layout.showHeader)
     var gridLabels by mutableStateOf(layout.gridLabels)
     var showNavBar by mutableStateOf(layout.showNavBar)
-    var menuStyle by mutableStateOf(menuStyle)
 
     init {
         load(layout)

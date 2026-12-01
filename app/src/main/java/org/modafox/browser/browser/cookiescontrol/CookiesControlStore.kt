@@ -1,7 +1,7 @@
 package org.modafox.browser.browser.cookiescontrol
 
 import android.net.Uri
-import org.modafox.browser.browser.webview.ClintGecko
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -30,7 +30,7 @@ object CookiesControlStore {
 
     private suspend fun call(op: String, url: String, storeId: String?, payload: JSONObject? = null): Any? =
         suspendCancellableCoroutine { continuation ->
-            ClintGecko.cookieOpAsync(op, url, storeId, payload) { result ->
+            ModaFoxGecko.cookieOpAsync(op, url, storeId, payload) { result ->
                 if (continuation.isActive) continuation.resume(result)
             }
         }

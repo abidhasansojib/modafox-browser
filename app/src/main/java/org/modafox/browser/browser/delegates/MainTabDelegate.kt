@@ -10,11 +10,11 @@ import org.modafox.browser.tabs.SavedTab
 import org.modafox.browser.tabs.TabGroupPrefs
 import org.modafox.browser.tabs.TabSessionManager
 import org.modafox.browser.tabs.TabThumbnailCache
-import org.modafox.browser.browser.webview.ClintAutofill
-import org.modafox.browser.browser.webview.ClintWebChromeClient
-import org.modafox.browser.browser.webview.ClintWebViewClient
-import org.modafox.browser.browser.webview.ClintWebView
-import org.modafox.browser.browser.webview.ClintPopupWindow
+import org.modafox.browser.browser.webview.ModaFoxAutofill
+import org.modafox.browser.browser.webview.ModaFoxWebChromeClient
+import org.modafox.browser.browser.webview.ModaFoxWebViewClient
+import org.modafox.browser.browser.webview.ModaFoxWebView
+import org.modafox.browser.browser.webview.ModaFoxPopupWindow
 
 internal const val PREF_REMEMBER_BROWSING_MODE = "remember_browsing_mode"
 internal const val PREF_LAST_BROWSING_MODE_INCOGNITO = "last_browsing_mode_incognito"
@@ -195,21 +195,17 @@ internal fun MainActivity.openNewTabSilent(
     groupId: String? = null,
     isPinned: Boolean = false
 ) {
-    val webView = createClintWebView(false, WebProfiles.resolve(this, profileId), deferLoad)
+    val webView = createModaFoxWebView(false, WebProfiles.resolve(this, profileId), deferLoad)
     val tab = BrowserTab(id = id, url = url, shortcutId = shortcutId, profileId = WebProfiles.profileOf(webView), groupId = groupId, isPinned = isPinned, webView = webView)
     if (!title.isNullOrBlank()) tab.title = title
     tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)
-    addAutoplayScript(tab)
-    addDoNotTrackScript(tab)
-    addDataSaverMediaScript(tab)
-    webView.webViewClient = ClintWebViewClient(
+    webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
         onPageStartedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageStarted(url) },
         onPageFinishedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageFinished(url) },
         onTabUrlUpdatedCallback = { wv, url -> onTabUrlUpdated(wv, url) },
-        onWebsiteBlockedCallback = { blockedUrl -> onWebsiteBlocked(blockedUrl, tab.url, tab.id) },
         getDesktopHeaders = { buildRequestHeaders() },
         getTabId = { tab.id },
         isIncognito = { tab.isIncognito },
@@ -217,7 +213,7 @@ internal fun MainActivity.openNewTabSilent(
         onSslWarning = { request -> onSslWarningRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) }
     )
-    webView.webChromeClient = ClintWebChromeClient(
+    webView.webChromeClient = ModaFoxWebChromeClient(
         isActive = { tabManager.activeTab?.id == tab.id },
         onTitleChanged = { title ->
             tab.title = title
@@ -241,25 +237,30 @@ internal fun MainActivity.openNewTabSilent(
     }
 }
 
-internal fun MainActivity.openNewTabInBackground(url: String, openerTabId: String? = null): BrowserTab {
+internal fun MainActivity.openNewTabInBackground(
+    url: String,
+    openerTabId: String? = null,
+    isIncognitoOverride: Boolean? = null
+): BrowserTab {
     val sourceTab = openerTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id } } ?: tabManager.activeTab
-    val isIncognito = sourceTab?.isIncognito == true
-    val sourceProfile = sourceTab?.takeIf { !it.isIncognito }?.profileId ?: tabManager.activeProfileId
-    val webView = createClintWebView(isIncognito, WebProfiles.resolve(this, sourceProfile))
+    val isIncognito = isIncognitoOverride ?: (sourceTab?.isIncognito == true)
+    val sourceProfile = if (isIncognito) {
+        org.modafox.browser.profiles.WebProfiles.DEFAULT_ID
+    } else {
+        sourceTab?.takeIf { !it.isIncognito }?.profileId ?: tabManager.activeProfileId
+    }
+    val webView = createModaFoxWebView(isIncognito, WebProfiles.resolve(this, sourceProfile))
     val inheritedGroupId = sourceTab?.groupId
     val tab = BrowserTab(url = url, isIncognito = isIncognito, openerTabId = openerTabId, profileId = WebProfiles.profileOf(webView), groupId = inheritedGroupId, webView = webView)
     tabManager.addInBackground(tab)
     if (isDesktopMode) addDesktopScript(tab)
-    addAutoplayScript(tab)
     addDoNotTrackScript(tab)
-    addDataSaverMediaScript(tab)
-    webView.webViewClient = ClintWebViewClient(
+    webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
         onPageStartedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageStarted(url) },
         onPageFinishedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageFinished(url) },
         onTabUrlUpdatedCallback = { wv, url -> onTabUrlUpdated(wv, url) },
-        onWebsiteBlockedCallback = { blockedUrl -> onWebsiteBlocked(blockedUrl, tab.url, tab.id) },
         getDesktopHeaders = { buildRequestHeaders() },
         getTabId = { tab.id },
         isIncognito = { tab.isIncognito },
@@ -267,7 +268,7 @@ internal fun MainActivity.openNewTabInBackground(url: String, openerTabId: Strin
         onSslWarning = { request -> onSslWarningRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) }
     )
-    webView.webChromeClient = ClintWebChromeClient(
+    webView.webChromeClient = ModaFoxWebChromeClient(
         isActive = { tabManager.activeTab?.id == tab.id },
         onTitleChanged = { title ->
             tab.title = title
@@ -297,7 +298,7 @@ internal fun MainActivity.applyActiveProfile(profileId: String) {
     val resolved = WebProfiles.resolve(this, profileId)
     tabManager.activeProfileId = resolved
     org.modafox.browser.profiles.ActiveProfile.set(this, resolved)
-    org.modafox.browser.extensions.ClintExtensions.applyProfile(resolved)
+    org.modafox.browser.extensions.ModaFoxExtensions.applyProfile(resolved)
     uiState.profileRevision++
 }
 
@@ -330,7 +331,7 @@ internal fun MainActivity.wipeTemporaryIfUnused(profileId: String) {
     org.modafox.browser.profiles.ProfileWiper.eraseData(this, profileId, keepDownloads = false)
 }
 
-internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ClintPopupWindow? = null) {
+internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ModaFoxPopupWindow? = null) {
     captureActiveTabThumbnail()
     val resolvedGroupId = groupId ?: openerTabId
         ?.let { id -> tabManager.tabs.firstOrNull { it.id == id } }
@@ -351,20 +352,17 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         ?.let { tabManager.effectiveShortcutId(it) } != null
     if (!isIncognito && !inShortcut && resolvedProfile != tabManager.activeProfileId) applyActiveProfile(resolvedProfile)
     val adoptSession = popupWindow?.session
-    val webView = createClintWebView(isIncognito, resolvedProfile, adoptSession = adoptSession)
+    val webView = createModaFoxWebView(isIncognito, resolvedProfile, adoptSession = adoptSession)
     val tab = BrowserTab(isIncognito = isIncognito, openerTabId = openerTabId, shortcutId = shortcutId, previousTabId = previousTabId, profileId = WebProfiles.profileOf(webView), groupId = resolvedGroupId, webView = webView)
     val index = tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)
-    addAutoplayScript(tab)
     addDoNotTrackScript(tab)
-    addDataSaverMediaScript(tab)
-    webView.webViewClient = ClintWebViewClient(
+    webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
         onPageStartedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageStarted(url) },
         onPageFinishedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageFinished(url) },
         onTabUrlUpdatedCallback = { wv, url -> onTabUrlUpdated(wv, url) },
-        onWebsiteBlockedCallback = { blockedUrl -> onWebsiteBlocked(blockedUrl, tab.url, tab.id) },
         getDesktopHeaders = { buildRequestHeaders() },
         getTabId = { tab.id },
         isIncognito = { tab.isIncognito },
@@ -372,7 +370,7 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         onSslWarning = { request -> onSslWarningRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) }
     )
-    webView.webChromeClient = ClintWebChromeClient(
+    webView.webChromeClient = ModaFoxWebChromeClient(
         isActive = { tabManager.activeTab?.id == tab.id },
         onTitleChanged = { title ->
             tab.title = title
@@ -392,7 +390,7 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         },
         onCloseWindowRequest = {
             if (adoptSession != null) {
-                org.modafox.browser.browser.webview.ClintGecko.main.post {
+                org.modafox.browser.browser.webview.ModaFoxGecko.main.post {
                     if (tabManager.activeTab?.id == tab.id) closePopupTabToOpener(tab)
                 }
             }
@@ -428,13 +426,13 @@ internal fun MainActivity.switchToTabMode(incognito: Boolean) {
 internal fun MainActivity.attachActiveWebView() {
     val tab = tabManager.activeTab ?: return
     closeFindForTab(tab.webView)
-    val fullscreenWebView = fullscreenView as? ClintWebView
+    val fullscreenWebView = fullscreenView as? ModaFoxWebView
     if (fullscreenWebView != null && fullscreenWebView !== tab.webView) {
-        fullscreenWebView.broadcastScript("window.__clintVt&&window.__clintVt.release()")
+        fullscreenWebView.broadcastScript("window.__modafoxVt&&window.__modafoxVt.release()")
         exitFullscreen()
     }
     tab.lastActiveAt = System.currentTimeMillis()
-    ClintAutofill.cancel(this)
+    ModaFoxAutofill.cancel(this)
     webContainer.removeAllViews()
     (tab.webView.parent as? android.view.ViewGroup)?.removeView(tab.webView)
     webContainer.addView(tab.webView, android.view.ViewGroup.LayoutParams(
@@ -449,7 +447,7 @@ internal fun MainActivity.attachActiveWebView() {
     }
     updateIncognitoState(tab.isIncognito)
     uiState.activeTabId = tab.id
-    org.modafox.browser.extensions.ClintExtensions.setActiveSession(tab.webView.session)
+    org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(tab.webView.session)
     updateSwipeRefreshColors(tab.isIncognito)
     syncProfileToActiveTab(tab)
     updateTabCount()
@@ -494,20 +492,17 @@ internal fun MainActivity.toggleTabMute(tabId: String) {
 @SuppressLint("SetJavaScriptEnabled")
 internal fun MainActivity.openRefreshLinkTab(url: String) {
     captureActiveTabThumbnail()
-    val webView = createClintWebView(false)
+    val webView = createModaFoxWebView(false)
     val tab = BrowserTab(url = url, isRefreshLinkTab = true, webView = webView)
     val index = tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)
-    addAutoplayScript(tab)
     addDoNotTrackScript(tab)
-    addDataSaverMediaScript(tab)
-    webView.webViewClient = ClintWebViewClient(
+    webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
         onPageStartedCallback = { u -> if (tabManager.activeTab?.id == tab.id) onPageStarted(u) },
         onPageFinishedCallback = { u -> if (tabManager.activeTab?.id == tab.id) onPageFinished(u) },
         onTabUrlUpdatedCallback = { wv, u -> onTabUrlUpdated(wv, u) },
-        onWebsiteBlockedCallback = { blockedUrl -> onWebsiteBlocked(blockedUrl, tab.url, tab.id) },
         getDesktopHeaders = { buildRequestHeaders() },
         getTabId = { tab.id },
         isIncognito = { tab.isIncognito },
@@ -515,7 +510,7 @@ internal fun MainActivity.openRefreshLinkTab(url: String) {
         onSslWarning = { request -> onSslWarningRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) }
     )
-    webView.webChromeClient = ClintWebChromeClient(
+    webView.webChromeClient = ModaFoxWebChromeClient(
         isActive = { tabManager.activeTab?.id == tab.id },
         onTitleChanged = { title ->
             tab.title = title

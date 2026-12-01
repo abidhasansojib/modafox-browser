@@ -23,7 +23,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -35,7 +35,7 @@ internal fun CanvasSeekBar(
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val primary = LocalClintColors.current.primary
+    val primary = LocalModaFoxColors.current.primary
     val track = Color.White.copy(alpha = 0.3f)
     val change by rememberUpdatedState(onValueChange)
     val finished by rememberUpdatedState(onValueChangeFinished)

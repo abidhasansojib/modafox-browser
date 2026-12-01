@@ -1,12 +1,6 @@
 package org.modafox.browser.browser
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.VideoLibrary
-import androidx.compose.material.icons.filled.VisibilityOff
 
+import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -25,28 +19,41 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LockOpen
+import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -57,13 +64,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,15 +90,18 @@ import androidx.compose.ui.window.PopupProperties
 import org.modafox.browser.R
 import org.modafox.browser.browser.delegates.clipboardHasText
 import org.modafox.browser.browser.delegates.copyCurrentPageLink
+import org.modafox.browser.browser.delegates.handleVoiceSearchTap
+import org.modafox.browser.browser.delegates.navRefreshOrStop
+import org.modafox.browser.browser.delegates.openTranslatePage
 import org.modafox.browser.browser.delegates.pasteAndGo
 import org.modafox.browser.browser.delegates.pasteIntoSearch
-import org.modafox.browser.browser.delegates.openTranslatePage
-import org.modafox.browser.extensions.ClintExtensions
+import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.extensions.ExtensionIconTile
 import org.modafox.browser.extensions.ExtensionInfo
 import org.modafox.browser.extensions.ExtensionStatus
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun AddressBarRow(
     activity: MainActivity,
@@ -109,19 +123,60 @@ internal fun AddressBarRow(
     isBottomBar: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
+    val compact = activity.uiState.toolbarLayout.compact
     val mediaCaptureCount = if (isMediaCaptureEnabled && activeTabId != null) {
         val items by org.modafox.browser.mediacapture.MediaCaptureStore.observe(activeTabId).collectAsState()
         items.size
     } else 0
-    val addressBarHint = stringResource(
-        R.string.search_bar_hint,
-        engineDisplayName(
-            searchEngineFor(activity.prefs, activity.uiState.isIncognito),
-            customSearchEngineName(activity.prefs, activity.uiState.isIncognito)
-        )
-    )
+
+    var engineRevision by remember { mutableIntStateOf(0) }
+    DisposableEffect(activity.prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == SearchEngineKey || key == IncognitoSearchEngineKey || key == CustomSearchEnginesKey) {
+                engineRevision++
+            }
+        }
+        activity.prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { activity.prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val currentEngineKey = remember(isIncognito, engineRevision) {
+        searchEngineFor(activity.prefs, isIncognito)
+    }
+    val customEngineName = remember(isIncognito, engineRevision) {
+        customSearchEngineName(activity.prefs, isIncognito)
+    }
+    val customEngines = remember(engineRevision) {
+        customSearchEngines(activity.prefs).filter { it.hasSearch }
+    }
+    val braveName = engineDisplayName("brave", customEngineName)
+    val duckName = engineDisplayName("duckduckgo", customEngineName)
+    val ecosiaName = engineDisplayName("ecosia", customEngineName)
+    val googleName = engineDisplayName("google", customEngineName)
+    val currentEngineName = engineDisplayName(currentEngineKey, customEngineName)
+    val engines = remember(braveName, duckName, ecosiaName, googleName, customEngines, engineRevision) {
+        buildList {
+            add(SearchEngineOption("brave", braveName, "https://search.brave.com"))
+            add(SearchEngineOption("duckduckgo", duckName, "https://duckduckgo.com"))
+            add(SearchEngineOption("ecosia", ecosiaName, "https://www.ecosia.org"))
+            add(SearchEngineOption("google", googleName, "https://www.google.com"))
+            customEngines.forEach {
+                add(SearchEngineOption(it.key, it.name, searchHomeUrlFor(activity.prefs, it.key)))
+            }
+        }
+    }
+    val activeEngine = remember(engines, currentEngineKey, currentEngineName, engineRevision) {
+        engines.firstOrNull { it.key == currentEngineKey }
+            ?: SearchEngineOption(
+                currentEngineKey,
+                currentEngineName,
+                searchHomeUrlFor(activity.prefs, currentEngineKey)
+            )
+    }
+    var engineMenuOpen by remember { mutableStateOf(false) }
+
+    val addressBarHint = stringResource(R.string.search_bar_hint_generic)
     val haptic = LocalHapticFeedback.current
     var showEditMenu by remember { mutableStateOf(false) }
     var canPaste by remember { mutableStateOf(false) }
@@ -146,220 +201,341 @@ internal fun AddressBarRow(
             swipeDirection = 0
         }
     }
+
+    val barShape = org.modafox.browser.browser.toolbar.searchBarShape(activity.uiState.toolbarLayout.searchShape)
+    val iconTint = colors.onSurface.copy(alpha = 0.9f)
+    val hasSiteInfo = addressBarText.isNotEmpty()
+    val isLoading = activity.uiState.isPageLoading && hasSiteInfo
+
+    val actionTouch = when {
+        compact -> 34.dp
+        hasSiteInfo -> 36.dp
+        else -> 40.dp
+    }
+
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = if (activity.uiState.toolbarLayout.compact) 3.dp else 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (isIncognito) {
-            Icon(
-                imageVector = androidx.compose.material.icons.Icons.Filled.VisibilityOff,
-                contentDescription = stringResource(R.string.incognito),
-                tint = colors.iconTint,
-                modifier = Modifier.padding(end = 8.dp).size(20.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = if (showHomeButton && hasSiteInfo) 6.dp else 12.dp,
+                end = 4.dp,
+                top = if (compact) 4.dp else 8.dp,
+                bottom = if (compact) 4.dp else 8.dp
             )
-        }
-        if (showHomeButton) {
+    ) {
+        if (showHomeButton && hasSiteInfo) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .padding(end = 6.dp)
-                    .size(40.dp)
+                    .padding(end = 2.dp)
+                    .size(if (compact) 36.dp else 40.dp)
                     .clip(CircleShape)
-                    .clickable(onClick = onHomeClick)
+                    .clickable(
+                        onClickLabel = stringResource(R.string.home),
+                        onClick = onHomeClick
+                    )
             ) {
                 Icon(
-                    imageVector = androidx.compose.material.icons.Icons.Filled.Home,
+                    imageVector = Icons.Outlined.Home,
                     contentDescription = stringResource(R.string.home),
-                    tint = colors.iconTint,
-                    modifier = Modifier.size(22.dp)
+                    tint = iconTint,
+                    modifier = Modifier.size(if (compact) 22.dp else 26.dp)
                 )
             }
         }
+
         Surface(
             color = colors.addressBarColor,
-            shape = org.modafox.browser.browser.toolbar.searchBarShape(activity.uiState.toolbarLayout.searchShape),
+            shape = barShape,
             modifier = Modifier
                 .weight(1f)
-                .height(if (activity.uiState.toolbarLayout.compact) 40.dp else 48.dp)
-                .combinedClickable(
-                    onClick = onAddressBarClick,
-                    onLongClick = {
-                        canPaste = activity.clipboardHasText()
-                        if (addressBarText.isNotEmpty() || canPaste) {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            showEditMenu = true
-                        }
-                    }
-                )
-                .draggable(
-                    orientation = Orientation.Horizontal,
-                    state = rememberDraggableState { delta ->
-                        dragOffset = (dragOffset + delta).coerceIn(-maxDragPx, maxDragPx)
-                    },
-                    onDragStopped = {
-                        val value = dragOffset
-                        val settle: suspend (Float) -> Unit = { start ->
-                            androidx.compose.animation.core.animate(start, 0f, animationSpec = tween(220)) { v, _ -> dragOffset = v }
-                        }
-                        when {
-                            value <= -swipeThresholdPx -> {
-                                swipeDirection = -1
-                                if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
-                            }
-                            value >= swipeThresholdPx -> {
-                                swipeDirection = 1
-                                if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
-                            }
-                            else -> settle(value)
-                        }
-                    }
-                )
-                .draggable(
-                    orientation = Orientation.Vertical,
-                    enabled = openTabsSwipeDirection != 0,
-                    state = verticalDragState,
-                    onDragStopped = { velocity ->
-                        val distance = verticalDrag * openTabsSwipeDirection
-                        val fling = velocity * openTabsSwipeDirection
-                        verticalDrag = 0f
-                        if (distance >= openTabsThresholdPx || (distance > 0f && fling >= openTabsFlingPx)) onTabCountClick()
-                    }
-                )
+                .height(if (compact) 42.dp else 48.dp)
         ) {
-            if (showEditMenu) {
-                AddressBarEditMenu(
-                    above = isBottomBar,
-                    showCopy = addressBarText.isNotEmpty(),
-                    showPaste = canPaste,
-                    onCopy = {
-                        showEditMenu = false
-                        activity.copyCurrentPageLink(addressBarText)
-                    },
-                    onPaste = {
-                        showEditMenu = false
-                        activity.pasteIntoSearch(isBottomBar)
-                    },
-                    onPasteAndGo = {
-                        showEditMenu = false
-                        activity.pasteAndGo(isBottomBar)
-                    },
-                    onDismiss = { showEditMenu = false }
-                )
-            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .padding(start = 6.dp, end = 16.dp)
-                    .graphicsLayer {
-                        translationX = dragOffset
-                        translationY = (verticalDrag * openTabsSwipeDirection).coerceIn(0f, maxVerticalNudgePx) * openTabsSwipeDirection
-                    }
+                    .fillMaxSize()
+                    .padding(horizontal = if (hasSiteInfo) 4.dp else 6.dp)
             ) {
-                val hasSiteInfo = addressBarText.isNotEmpty()
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (hasSiteInfo) {
-                                Modifier.clickable(
-                                    onClickLabel = stringResource(R.string.site_info_title),
-                                    onClick = onSiteInfoClick
+                if (!hasSiteInfo) {
+                    Box {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .height(if (compact) 32.dp else 36.dp)
+                                .clip(CircleShape)
+                                .background(colors.background.copy(alpha = 0.72f))
+                                .clickable(
+                                    onClickLabel = activeEngine.name,
+                                    onClick = { engineMenuOpen = true }
                                 )
-                            } else Modifier
-                        )
-                ) {
-                    Icon(
-                        imageVector = if (!hasSiteInfo) androidx.compose.material.icons.Icons.Filled.Search else if (isSecure) androidx.compose.material.icons.Icons.Filled.Lock else androidx.compose.material.icons.Icons.Filled.LockOpen,
-                        contentDescription = if (hasSiteInfo) stringResource(R.string.site_info_title) else null,
-                        tint = colors.iconTint,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                AnimatedContent(
-                    targetState = addressBarText,
-                    transitionSpec = {
-                        if (swipeDirection < 0) {
-                            (slideInHorizontally(tween(220)) { it } + fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(220)) { -it } + fadeOut(tween(220)))
-                        } else if (swipeDirection > 0) {
-                            (slideInHorizontally(tween(220)) { -it } + fadeIn(tween(220))) togetherWith
-                                (slideOutHorizontally(tween(220)) { it } + fadeOut(tween(220)))
-                        } else {
-                            fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                                .padding(start = 6.dp, end = 6.dp)
+                        ) {
+                            EngineIcon(activeEngine, 22.dp)
+                            Icon(
+                                imageVector = Icons.Filled.KeyboardArrowDown,
+                                contentDescription = null,
+                                tint = colors.secondaryText,
+                                modifier = Modifier.padding(start = 2.dp).size(16.dp)
+                            )
                         }
-                    },
-                    modifier = Modifier.padding(start = 4.dp).weight(1f)
-                ) { text ->
-                    Text(
-                        text = if (text.isEmpty()) addressBarHint else if (stripUrlScheme) org.modafox.browser.util.stripUrlForDisplay(text) else text,
-                        color = if (text.isEmpty()) colors.secondaryText else colors.onSurface,
-                        fontSize = 16.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (showTranslateButton) {
+                        DropdownMenu(
+                            expanded = engineMenuOpen,
+                            onDismissRequest = { engineMenuOpen = false },
+                            shape = RoundedCornerShape(16.dp),
+                            containerColor = colors.popupBackground,
+                            border = BorderStroke(1.dp, colors.popupStroke)
+                        ) {
+                            engines.forEach { engine ->
+                                DropdownMenuItem(
+                                    text = { Text(engine.name, color = colors.popupText, fontSize = 15.sp) },
+                                    leadingIcon = { EngineIcon(engine, 22.dp) },
+                                    trailingIcon = if (engine.key == activeEngine.key) {
+                                        { Icon(Icons.Filled.Check, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp)) }
+                                    } else null,
+                                    onClick = {
+                                        val prefKey = if (isIncognito && incognitoSearchEngineSetting(activity.prefs) != SameAsNormalMode) {
+                                            IncognitoSearchEngineKey
+                                        } else {
+                                            SearchEngineKey
+                                        }
+                                        activity.prefs.edit().putString(prefKey, engine.key).apply()
+                                        engineRevision++
+                                        engineMenuOpen = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                } else {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .padding(start = 4.dp)
-                            .size(36.dp)
+                            .size(if (compact) 32.dp else 34.dp)
                             .clip(CircleShape)
                             .clickable(
-                                onClickLabel = stringResource(R.string.translation_menu_translate),
-                                onClick = { activity.openTranslatePage() }
+                                onClickLabel = stringResource(R.string.site_info_title),
+                                onClick = onSiteInfoClick
                             )
                     ) {
-                        if (translationState.isTranslating) {
-                            CircularProgressIndicator(
-                                color = colors.primary,
-                                strokeWidth = 2.dp,
-                                modifier = Modifier.size(18.dp)
+                        Icon(
+                            imageVector = if (isSecure) Icons.Outlined.VerifiedUser else Icons.Outlined.LockOpen,
+                            contentDescription = stringResource(R.string.site_info_title),
+                            tint = if (isSecure) iconTint else colors.primary,
+                            modifier = Modifier.size(if (compact) 18.dp else 20.dp)
+                        )
+                    }
+                }
+
+                if (isIncognito) {
+                    Icon(
+                        imageVector = org.modafox.browser.ui.IncognitoIcon,
+                        contentDescription = stringResource(R.string.incognito),
+                        tint = colors.primary,
+                        modifier = Modifier
+                            .padding(start = 6.dp)
+                            .size(18.dp)
+                    )
+                }
+
+                Box(
+                    contentAlignment = Alignment.CenterStart,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(RoundedCornerShape(16.dp))
+                        .combinedClickable(
+                            onClick = onAddressBarClick,
+                            onLongClick = {
+                                canPaste = activity.clipboardHasText()
+                                if (addressBarText.isNotEmpty() || canPaste) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    showEditMenu = true
+                                }
+                            }
+                        )
+                        .draggable(
+                            orientation = Orientation.Horizontal,
+                            state = rememberDraggableState { delta ->
+                                dragOffset = (dragOffset + delta).coerceIn(-maxDragPx, maxDragPx)
+                            },
+                            onDragStopped = {
+                                val value = dragOffset
+                                val settle: suspend (Float) -> Unit = { start ->
+                                    androidx.compose.animation.core.animate(start, 0f, animationSpec = tween(220)) { v, _ -> dragOffset = v }
+                                }
+                                when {
+                                    value <= -swipeThresholdPx -> {
+                                        swipeDirection = -1
+                                        if (onSwipeTabChange(-1)) dragOffset = 0f else settle(value)
+                                    }
+                                    value >= swipeThresholdPx -> {
+                                        swipeDirection = 1
+                                        if (onSwipeTabChange(1)) dragOffset = 0f else settle(value)
+                                    }
+                                    else -> settle(value)
+                                }
+                            }
+                        )
+                        .draggable(
+                            orientation = Orientation.Vertical,
+                            enabled = openTabsSwipeDirection != 0,
+                            state = verticalDragState,
+                            onDragStopped = { velocity ->
+                                val distance = verticalDrag * openTabsSwipeDirection
+                                val fling = velocity * openTabsSwipeDirection
+                                verticalDrag = 0f
+                                if (distance >= openTabsThresholdPx || (distance > 0f && fling >= openTabsFlingPx)) onTabCountClick()
+                            }
+                        )
+                        .padding(start = if (hasSiteInfo) 6.dp else 10.dp, end = 4.dp)
+                ) {
+                    if (showEditMenu) {
+                        AddressBarEditMenu(
+                            above = isBottomBar,
+                            showCopy = addressBarText.isNotEmpty(),
+                            showPaste = canPaste,
+                            onCopy = {
+                                showEditMenu = false
+                                activity.copyCurrentPageLink(addressBarText)
+                            },
+                            onPaste = {
+                                showEditMenu = false
+                                activity.pasteIntoSearch(isBottomBar)
+                            },
+                            onPasteAndGo = {
+                                showEditMenu = false
+                                activity.pasteAndGo(isBottomBar)
+                            },
+                            onDismiss = { showEditMenu = false }
+                        )
+                    }
+                    AnimatedContent(
+                        targetState = addressBarText,
+                        transitionSpec = {
+                            if (swipeDirection < 0) {
+                                (slideInHorizontally(tween(220)) { it } + fadeIn(tween(220))) togetherWith
+                                    (slideOutHorizontally(tween(220)) { -it } + fadeOut(tween(220)))
+                            } else if (swipeDirection > 0) {
+                                (slideInHorizontally(tween(220)) { -it } + fadeIn(tween(220))) togetherWith
+                                    (slideOutHorizontally(tween(220)) { it } + fadeOut(tween(220)))
+                            } else {
+                                fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .graphicsLayer {
+                                translationX = dragOffset
+                                translationY = (verticalDrag * openTabsSwipeDirection).coerceIn(0f, maxVerticalNudgePx) * openTabsSwipeDirection
+                            }
+                    ) { text ->
+                        Text(
+                            text = if (text.isEmpty()) addressBarHint else if (stripUrlScheme) org.modafox.browser.util.stripUrlForDisplay(text) else text,
+                            color = if (text.isEmpty()) colors.secondaryText else colors.onSurface,
+                            fontSize = if (text.isEmpty()) 15.5.sp else 15.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
+                if (!hasSiteInfo) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(if (compact) 34.dp else 40.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                onClickLabel = stringResource(R.string.voice_search),
+                                onClick = { activity.handleVoiceSearchTap() }
                             )
-                        } else {
-                            Icon(
-                                imageVector = androidx.compose.material.icons.Icons.Filled.Translate,
-                                contentDescription = stringResource(R.string.translation_menu_translate),
-                                tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
-                                modifier = Modifier.size(20.dp)
-                            )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Mic,
+                            contentDescription = stringResource(R.string.voice_search),
+                            tint = colors.onSurface.copy(alpha = 0.86f),
+                            modifier = Modifier.size(if (compact) 20.dp else 23.dp)
+                        )
+                    }
+                } else {
+                    if (showTranslateButton) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(if (compact) 34.dp else 38.dp)
+                                .clip(CircleShape)
+                                .clickable(
+                                    onClickLabel = stringResource(R.string.translation_menu_translate),
+                                    onClick = { activity.openTranslatePage() }
+                                )
+                        ) {
+                            if (translationState.isTranslating) {
+                                CircularProgressIndicator(
+                                    color = colors.primary,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Filled.Translate,
+                                    contentDescription = stringResource(R.string.translation_menu_translate),
+                                    tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
+                                    modifier = Modifier.size(if (compact) 19.dp else 21.dp)
+                                )
+                            }
                         }
+                    }
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(if (compact) 32.dp else 34.dp)
+                            .clip(CircleShape)
+                            .clickable(
+                                onClickLabel = stringResource(R.string.refresh),
+                                onClick = { activity.navRefreshOrStop() }
+                            )
+                    ) {
+                        Icon(
+                            imageVector = if (isLoading) Icons.Filled.Close else Icons.Outlined.Refresh,
+                            contentDescription = stringResource(R.string.refresh),
+                            tint = colors.onSurface.copy(alpha = 0.84f),
+                            modifier = Modifier.size(if (compact) 19.dp else 20.dp)
+                        )
                     }
                 }
             }
         }
+
+        Spacer(modifier = Modifier.width(if (hasSiteInfo) 4.dp else 6.dp))
+
         activity.uiState.toolbarLayout.visibleButtons.forEach { button ->
             when (button) {
                 org.modafox.browser.browser.toolbar.ToolbarButton.EXTENSIONS -> {
-                    val pinnedLimit = ClintExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
+                    val pinnedLimit = ModaFoxExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
                     val pinnedExtensions = visiblePinnedExtensions(isIncognito)
                     val overflowIds = pinnedExtensions.drop(pinnedLimit).map { it.id }.toSet()
                     PinnedExtensionButtons(activity, pinnedExtensions.take(pinnedLimit))
-                    if (ClintExtensions.buttonPinned || overflowIds.isNotEmpty()) {
+                    if (ModaFoxExtensions.buttonPinned || overflowIds.isNotEmpty()) {
                         org.modafox.browser.browser.menu.ExtensionsSearchBarButton(activity, overflowIds)
                     }
                 }
                 org.modafox.browser.browser.toolbar.ToolbarButton.MEDIA_CAPTURE -> {
-                    if (isMediaCaptureEnabled) {
-                        Box(
-                            modifier = Modifier
-                                .padding(start = 10.dp)
-                                .size(34.dp)
-                        ) {
+                    if (isMediaCaptureEnabled && (hasSiteInfo || mediaCaptureCount > 0)) {
+                        Box(modifier = Modifier.size(actionTouch)) {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
                                     .matchParentSize()
-                                    .clip(RoundedCornerShape(8.dp))
+                                    .clip(CircleShape)
                                     .clickable(onClick = onMediaCaptureClick)
                             ) {
                                 Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.Filled.VideoLibrary,
+                                    imageVector = Icons.Outlined.VideoLibrary,
                                     contentDescription = stringResource(R.string.menu_media_capture),
-                                    tint = colors.iconTint,
-                                    modifier = Modifier.size(20.dp)
+                                    tint = iconTint,
+                                    modifier = Modifier.size(if (compact) 20.dp else 21.dp)
                                 )
                             }
                             if (mediaCaptureCount > 0) {
@@ -367,7 +543,7 @@ internal fun AddressBarRow(
                                     contentAlignment = Alignment.Center,
                                     modifier = Modifier
                                         .align(Alignment.TopEnd)
-                                        .offset(x = 2.dp, y = (-2).dp)
+                                        .offset(x = 1.dp, y = (-1).dp)
                                         .defaultMinSize(minWidth = 13.dp)
                                         .height(13.dp)
                                         .clip(RoundedCornerShape(6.5.dp))
@@ -391,13 +567,12 @@ internal fun AddressBarRow(
                     if (!isIncognito) org.modafox.browser.profiles.ProfileToolbarButton(activity)
                 }
                 org.modafox.browser.browser.toolbar.ToolbarButton.TAB_COUNT -> {
+                    val tabBoxColor = if (isIncognito) colors.primary else iconTint
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .padding(start = 10.dp)
-                            .defaultMinSize(minWidth = 34.dp, minHeight = 26.dp)
-                            .clip(RoundedCornerShape(5.dp))
-                            .border(2.dp, colors.primary, RoundedCornerShape(5.dp))
+                            .size(actionTouch)
+                            .clip(CircleShape)
                             .combinedClickable(
                                 onClick = onTabCountClick,
                                 onLongClickLabel = stringResource(if (isIncognito) R.string.new_incognito_tab else R.string.new_tab),
@@ -406,32 +581,50 @@ internal fun AddressBarRow(
                                     if (isIncognito) activity.onNewIncognitoTab() else activity.onNewTab()
                                 }
                             )
-                            .padding(horizontal = 5.dp, vertical = 4.dp)
                     ) {
-                        Text(
-                            text = tabCountText,
-                            color = colors.primary,
-                            fontSize = 12.sp,
-                            lineHeight = 12.sp,
-                            letterSpacing = 0.sp,
-                            fontWeight = FontWeight.Medium,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            softWrap = false,
-                            style = LocalTextStyle.current.copy(
-                                platformStyle = PlatformTextStyle(includeFontPadding = false),
-                                lineHeightStyle = LineHeightStyle(
-                                    alignment = LineHeightStyle.Alignment.Center,
-                                    trim = LineHeightStyle.Trim.Both
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .defaultMinSize(
+                                    minWidth = if (compact) 23.dp else 26.dp,
+                                    minHeight = if (compact) 21.dp else 24.dp
+                                )
+                                .clip(RoundedCornerShape(if (compact) 6.dp else 7.dp))
+                                .border(
+                                    width = if (compact) 1.6.dp else 1.8.dp,
+                                    color = tabBoxColor,
+                                    shape = RoundedCornerShape(if (compact) 6.dp else 7.dp)
+                                )
+                                .padding(horizontal = 5.dp, vertical = 2.dp)
+                        ) {
+                            Text(
+                                text = tabCountText,
+                                color = tabBoxColor,
+                                fontSize = if (compact) 11.5.sp else 13.sp,
+                                lineHeight = if (compact) 11.5.sp else 13.sp,
+                                letterSpacing = 0.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                softWrap = false,
+                                style = LocalTextStyle.current.copy(
+                                    platformStyle = PlatformTextStyle(includeFontPadding = false),
+                                    lineHeightStyle = LineHeightStyle(
+                                        alignment = LineHeightStyle.Alignment.Center,
+                                        trim = LineHeightStyle.Trim.Both
+                                    )
                                 )
                             )
-                        )
+                        }
                     }
                 }
                 org.modafox.browser.browser.toolbar.ToolbarButton.MENU -> {
-                    Box(modifier = Modifier.padding(start = 4.dp).size(40.dp), contentAlignment = Alignment.Center) {
-                        org.modafox.browser.browser.menu.MenuTriggerButton(activity)
-                    }
+                    org.modafox.browser.browser.menu.MenuTriggerButton(
+                        activity = activity,
+                        compact = true,
+                        iconSize = if (compact) 22.dp else 24.dp,
+                        touchSize = actionTouch
+                    )
                 }
             }
         }
@@ -439,9 +632,9 @@ internal fun AddressBarRow(
 }
 
 private fun visiblePinnedExtensions(isIncognito: Boolean): List<ExtensionInfo> {
-    val pinnedIds = ClintExtensions.pinnedIds
+    val pinnedIds = ModaFoxExtensions.pinnedIds
     if (pinnedIds.isEmpty()) return emptyList()
-    return ClintExtensions.extensions.filter {
+    return ModaFoxExtensions.extensions.filter {
         it.id in pinnedIds && it.status == ExtensionStatus.ON && (!isIncognito || it.allowedInPrivate)
     }
 }
@@ -449,22 +642,21 @@ private fun visiblePinnedExtensions(isIncognito: Boolean): List<ExtensionInfo> {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<ExtensionInfo>) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     pinned.forEach { info ->
-        val action = ClintExtensions.actionFor(info.id)
+        val action = ModaFoxExtensions.actionFor(info.id)
         val actionable = action != null && action.enabled != false
         val badge = action?.badgeText?.takeIf { it.isNotBlank() }
-        val bitmap = ClintExtensions.actionIcons[info.id] ?: ClintExtensions.icons[info.id]
+        val bitmap = ModaFoxExtensions.actionIcons[info.id] ?: ModaFoxExtensions.icons[info.id]
         Box(
             modifier = Modifier
-                .padding(start = 10.dp)
-                .size(34.dp)
+                .size(32.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .matchParentSize()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(CircleShape)
                     .combinedClickable(
                         onClickLabel = info.name,
                         onClick = { activity.onMenuExtensionClick(info.id, actionable) },
@@ -476,10 +668,10 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
                         bitmap = bitmap,
                         contentDescription = info.name,
                         contentScale = ContentScale.Fit,
-                        modifier = Modifier.size(22.dp).alpha(if (actionable || action == null) 1f else 0.5f)
+                        modifier = Modifier.size(20.dp).alpha(if (actionable || action == null) 1f else 0.5f)
                     )
                 } else {
-                    ExtensionIconTile(null, info.id, info.name, 22.dp)
+                    ExtensionIconTile(null, info.id, info.name, 20.dp)
                 }
             }
             if (badge != null) {
@@ -487,7 +679,7 @@ private fun PinnedExtensionButtons(activity: MainActivity, pinned: List<Extensio
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 2.dp, y = (-2).dp)
+                        .offset(x = 1.dp, y = (-1).dp)
                         .defaultMinSize(minWidth = 13.dp)
                         .height(13.dp)
                         .clip(RoundedCornerShape(6.5.dp))
@@ -543,7 +735,7 @@ private fun AddressBarEditMenu(
     onPasteAndGo: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
     val positionProvider = remember(above, density) {
         with(density) {
@@ -580,7 +772,7 @@ private fun AddressBarEditMenu(
 
 @Composable
 private fun AddressBarEditMenuAction(text: String, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier

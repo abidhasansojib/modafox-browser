@@ -1,6 +1,6 @@
 package org.modafox.browser.downloads.mega
 
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -168,7 +168,7 @@ internal object MegaApi {
                 .post(JSONArray().put(command).toString().toRequestBody(JSON_MEDIA_TYPE))
                 .header("User-Agent", userAgent.ifBlank { FALLBACK_USER_AGENT })
                 .build()
-            val text = ClintDownloadManager.httpClient.newCall(request).execute().use { response ->
+            val text = ModaFoxDownloadManager.httpClient.newCall(request).execute().use { response ->
                 if (!response.isSuccessful) throw IOException("MEGA API HTTP ${response.code}")
                 response.body.string()
             }

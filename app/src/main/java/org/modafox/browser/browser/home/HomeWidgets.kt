@@ -32,9 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadStatus
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.delay
 
 @Composable
@@ -68,7 +68,7 @@ internal fun HomeWidgets(
 
 @Composable
 private fun HomeWidgetCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val shape = RoundedCornerShape(LocalHomeCardCorner.current)
     Surface(
         color = colors.cardBackground.copy(alpha = LocalHomeCardAlpha.current),
@@ -81,7 +81,7 @@ private fun HomeWidgetCard(modifier: Modifier = Modifier, onClick: (() -> Unit)?
 
 @Composable
 private fun HomeClockWidget(dateText: String) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
@@ -101,7 +101,7 @@ private fun HomeClockWidget(dateText: String) {
 
 @Composable
 private fun HomeInfoWidget(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, title: String, subtitle: String, onClick: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     HomeWidgetCard(onClick = onClick) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -145,8 +145,8 @@ private fun HomeInfoWidget(icon: androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
 private fun HomeDownloadsWidget(onClick: () -> Unit) {
-    val colors = LocalClintColors.current
-    val items by ClintDownloadManager.downloadsFlow.collectAsState()
+    val colors = LocalModaFoxColors.current
+    val items by ModaFoxDownloadManager.downloadsFlow.collectAsState()
     val working = items.filter { it.status in DownloadStatus.ACTIVELY_WORKING }
     val sized = working.filter { it.totalBytes > 0 }
     val progress = if (sized.isEmpty()) null else sized.sumOf { it.bytesDownloaded }.toFloat() / sized.sumOf { it.totalBytes }

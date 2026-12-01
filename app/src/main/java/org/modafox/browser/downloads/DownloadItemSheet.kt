@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.rememberSheetFlingConnection
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatRelativeTimestamp
 
 private class SheetAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
@@ -70,10 +70,9 @@ internal fun DownloadItemSheet(
     onPause: (Int) -> Unit,
     onResume: (Int) -> Unit,
     onRetry: (Int) -> Unit,
-    onViewLog: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val isComplete = item.status == DownloadStatus.COMPLETE
@@ -89,7 +88,7 @@ internal fun DownloadItemSheet(
             put(SheetActionId.RENAME, SheetAction(stringResource(SheetActionId.RENAME.label), SheetActionId.RENAME.icon, dismissThen { itemActions.onRename(item) }))
         } else {
             if (item.status == DownloadStatus.QUEUED) {
-                put(SheetActionId.DOWNLOAD_NEXT, SheetAction(stringResource(SheetActionId.DOWNLOAD_NEXT.label), SheetActionId.DOWNLOAD_NEXT.icon, dismissThen { ClintDownloadManager.moveToFrontOfQueue(item.id) }))
+                put(SheetActionId.DOWNLOAD_NEXT, SheetAction(stringResource(SheetActionId.DOWNLOAD_NEXT.label), SheetActionId.DOWNLOAD_NEXT.icon, dismissThen { ModaFoxDownloadManager.moveToFrontOfQueue(item.id) }))
             }
             put(SheetActionId.SETTINGS, SheetAction(stringResource(SheetActionId.SETTINGS.label), SheetActionId.SETTINGS.icon, dismissThen { itemActions.onChangeSettings(item) }))
             if (item.mega == null) {
@@ -103,9 +102,6 @@ internal fun DownloadItemSheet(
         put(SheetActionId.COPY_NAME, SheetAction(stringResource(SheetActionId.COPY_NAME.label), SheetActionId.COPY_NAME.icon, dismissThen { itemActions.onCopyFilename(item) }))
         put(SheetActionId.COPY_PATH, SheetAction(stringResource(SheetActionId.COPY_PATH.label), SheetActionId.COPY_PATH.icon, dismissThen { itemActions.onCopyPath(item) }))
         put(SheetActionId.PROPERTIES, SheetAction(stringResource(SheetActionId.PROPERTIES.label), SheetActionId.PROPERTIES.icon, dismissThen { itemActions.onProperties(item) }))
-        if (DownloadLog.enabled || DownloadLog.hasLog(context, item.id)) {
-            put(SheetActionId.LOG, SheetAction(stringResource(SheetActionId.LOG.label), SheetActionId.LOG.icon, dismissThen(onViewLog)))
-        }
     }
     val actions = LocalDownloadAppearance.current.sheetActions.mapNotNull { available[it] }
 
@@ -115,7 +111,7 @@ internal fun DownloadItemSheet(
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        org.modafox.browser.ui.ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        org.modafox.browser.ui.ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -248,7 +244,7 @@ internal fun DownloadsSelectionSheet(
     onDelete: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     fun dismissThen(action: () -> Unit): () -> Unit = { onDismiss(); action() }
     val actions = listOf(
@@ -263,7 +259,7 @@ internal fun DownloadsSelectionSheet(
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        org.modafox.browser.ui.ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        org.modafox.browser.ui.ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier
@@ -296,7 +292,7 @@ internal fun DownloadsSelectionSheet(
 
 @Composable
 private fun SheetActionTile(action: SheetAction, modifier: Modifier) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Column(
         modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = action.onClick).padding(vertical = 8.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally

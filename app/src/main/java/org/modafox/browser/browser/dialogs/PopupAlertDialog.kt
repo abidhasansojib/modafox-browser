@@ -21,8 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import org.modafox.browser.R
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 data class PopupAlertRequest(
     val sourceHost: String,
@@ -33,10 +33,10 @@ data class PopupAlertRequest(
 
 @Composable
 internal fun PopupAlertDialog(request: PopupAlertRequest, hideStatusBar: Boolean, hideSystemNavigation: Boolean, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.popup_alert_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = { onDismiss(); request.onDeny() },

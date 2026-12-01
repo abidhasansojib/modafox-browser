@@ -38,3 +38,48 @@ internal fun MainActivity.hibernateActiveTabIfHidden() {
     if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return
     tabManager.activeTab?.webView?.hibernate(force = true)
 }
+
+internal fun MainActivity.suspendInactiveTabs() {
+    val setting = org.modafox.browser.tabs.TabSuspendPolicy.normalize(
+        prefs.getString(org.modafox.browser.tabs.TabSuspendPolicy.PREF_SUSPEND_INACTIVE_TABS, null)
+    )
+    if (setting == org.modafox.browser.tabs.TabSuspendPolicy.NEVER) return
+    tabManager.touchActive()
+    val activeId = tabManager.activeTab?.id ?: return
+    val threshold = org.modafox.browser.tabs.TabSuspendPolicy.thresholdMillis(setting)
+    val now = System.currentTimeMillis()
+    var count = 0
+    tabManager.tabs.forEach { tab ->
+        if (tab.id != activeId &&
+            !tab.isIncognito &&
+            !tab.isRefreshLinkTab &&
+            !tabManager.isGhostTab(tab) &&
+            now - tab.lastActiveAt >= threshold &&
+            tab.webView.suspendTab()
+        ) {
+            count++
+        }
+    }
+    if (count > 0) uiState.tabsRevision++
+}
+
+internal fun MainActivity.suspendTabs(tabIds: List<String>): Int {
+    val activeId = tabManager.activeTab?.id
+    val idSet = tabIds.toSet()
+    var count = 0
+    tabManager.tabs.forEach { tab ->
+        if (tab.id in idSet && tab.id != activeId && !tabManager.isGhostTab(tab) && tab.webView.suspendTab()) {
+            count++
+        }
+    }
+    if (count > 0) uiState.tabsRevision++
+    return count
+}
+
+internal fun MainActivity.suspendBackgroundTabs(): Int {
+    val activeId = tabManager.activeTab?.id
+    val candidates = tabManager.tabs
+        .filter { it.id != activeId && !it.isIncognito && !it.isRefreshLinkTab && !tabManager.isGhostTab(it) }
+        .map { it.id }
+    return suspendTabs(candidates)
+}

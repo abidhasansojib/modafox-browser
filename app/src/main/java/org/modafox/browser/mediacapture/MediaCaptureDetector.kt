@@ -1,8 +1,8 @@
 package org.modafox.browser.mediacapture
 
 import android.net.Uri
-import org.modafox.browser.browser.webview.ClintRequest
-import org.modafox.browser.downloads.ClintDownloadManager
+import org.modafox.browser.browser.webview.ModaFoxRequest
+import org.modafox.browser.downloads.ModaFoxDownloadManager
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -49,10 +49,10 @@ object MediaCaptureDetector {
     private val FILENAME_REGEX = Regex("""filename\*?=(?:UTF-8''|"|')?([^";']+)""", RegexOption.IGNORE_CASE)
 
     private val probeHttpClient by lazy {
-        ClintDownloadManager.httpClient.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
+        ModaFoxDownloadManager.httpClient.newBuilder().callTimeout(10, TimeUnit.SECONDS).build()
     }
     private val manifestHttpClient by lazy {
-        ClintDownloadManager.httpClient.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
+        ModaFoxDownloadManager.httpClient.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
     }
 
     private fun sanitizeHeaders(headers: Map<String, String>?): Map<String, String> {
@@ -84,7 +84,7 @@ object MediaCaptureDetector {
         return "${uri.scheme}://${uri.host}$normalizedPath?$queryKeys"
     }
 
-    fun onRequestObserved(tabId: String, pageUrl: String?, request: ClintRequest) {
+    fun onRequestObserved(tabId: String, pageUrl: String?, request: ModaFoxRequest) {
         if (!request.method.equals("GET", ignoreCase = true)) return
         val uri = request.url
         val scheme = uri.scheme?.lowercase() ?: return
@@ -371,7 +371,7 @@ object MediaCaptureDetector {
         responseType: String? = null
     ) {
         val generation = MediaCaptureStore.beginGeneration(tabId)
-        ClintDownloadManager.applicationScope.launch {
+        ModaFoxDownloadManager.applicationScope.launch {
             val head = performProbe(url, headers, pageUrl)
             if (MediaCaptureStore.generation(tabId) != generation) return@launch
             val contentType = head?.contentType?.substringBefore(';')?.trim()?.lowercase()
@@ -474,7 +474,7 @@ object MediaCaptureDetector {
         headers: Map<String, String>?,
         generation: Int = MediaCaptureStore.beginGeneration(tabId)
     ) {
-        ClintDownloadManager.applicationScope.launch {
+        ModaFoxDownloadManager.applicationScope.launch {
             if (MediaCaptureStore.generation(tabId) != generation) return@launch
             val text = requestManifestBody(manifestUrl, headers, pageUrl, useRange = true)
                 ?: requestManifestBody(manifestUrl, headers, pageUrl, useRange = false)
@@ -500,7 +500,7 @@ object MediaCaptureDetector {
 
     private suspend fun enrichFileMedia(media: DetectedMedia, pageUrl: String): DetectedMedia {
         if (!needsFileMetadata(media)) return media
-        val job = ClintDownloadManager.applicationScope.async(Dispatchers.IO) {
+        val job = ModaFoxDownloadManager.applicationScope.async(Dispatchers.IO) {
             enrichmentPermits.withPermit {
                 runCatching { readFileMetadata(media, pageUrl) }.getOrNull() ?: media
             }
@@ -551,7 +551,7 @@ object MediaCaptureDetector {
 
     private suspend fun enrichHlsEntries(entries: List<DetectedMedia>, pageUrl: String): List<DetectedMedia> {
         val jobs = entries.map { entry ->
-            ClintDownloadManager.applicationScope.async(Dispatchers.IO) {
+            ModaFoxDownloadManager.applicationScope.async(Dispatchers.IO) {
                 enrichmentPermits.withPermit { enrichHlsEntry(entry, pageUrl) }
             }
         }

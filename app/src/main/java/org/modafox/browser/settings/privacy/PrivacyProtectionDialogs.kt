@@ -23,10 +23,10 @@ import org.modafox.browser.settings.common.SettingsPickerOptionBottomSpacing
 import org.modafox.browser.settings.common.SettingsPickerOptionContentPadding
 import org.modafox.browser.setup.DefaultChip
 import org.modafox.browser.setup.SelectableCard
-import org.modafox.browser.ui.ClintCheckbox
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.ClintRadioButton
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxRadioButton
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 internal fun appLockTimeoutLabel(seconds: Int): Int = when (seconds) {
     0 -> R.string.app_lock_timeout_immediately
@@ -113,10 +113,10 @@ private fun DescribedChoiceDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var selected by remember(current) { mutableStateOf(current) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -138,7 +138,7 @@ private fun DescribedChoiceDialog(
                 cardBackground = colors.surfaceVariant, primary = colors.primary,
                 contentPadding = SettingsPickerOptionContentPadding, bottomSpacing = SettingsPickerOptionBottomSpacing
             ) {
-                ClintRadioButton(selected = sel)
+                ModaFoxRadioButton(selected = sel)
                 Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
                     Text(stringResource(option.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Text(stringResource(option.descRes), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
@@ -160,10 +160,10 @@ internal fun PrivacyChoiceDialog(
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var selected by remember(current) { mutableStateOf(current) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -185,7 +185,7 @@ internal fun PrivacyChoiceDialog(
                 cardBackground = colors.surfaceVariant, primary = colors.primary,
                 contentPadding = SettingsPickerOptionContentPadding, bottomSpacing = SettingsPickerOptionBottomSpacing
             ) {
-                ClintRadioButton(selected = sel)
+                ModaFoxRadioButton(selected = sel)
                 Text(
                     stringResource(labelFor(value)),
                     color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium,
@@ -207,13 +207,13 @@ internal fun ClearOnExitDialog(
     onConfirm: (history: Boolean, cookies: Boolean, cache: Boolean, tabs: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var historyChecked by remember(history) { mutableStateOf(history) }
     var cookiesChecked by remember(cookies) { mutableStateOf(cookies) }
     var cacheChecked by remember(cache) { mutableStateOf(cache) }
     var tabsChecked by remember(tabs) { mutableStateOf(tabs) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.clear_on_exit_items_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -237,13 +237,13 @@ internal fun ClearOnExitDialog(
 
 @Composable
 private fun CheckOption(label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     SelectableCard(
         selected = checked, onClick = { onChange(!checked) },
         cardBackground = colors.surfaceVariant, primary = colors.primary,
         contentPadding = SettingsPickerOptionContentPadding, bottomSpacing = SettingsPickerOptionBottomSpacing
     ) {
-        ClintCheckbox(checked = checked, onCheckedChange = onChange)
+        ModaFoxCheckbox(checked = checked, onCheckedChange = onChange)
         Text(
             stringResource(label),
             color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium,

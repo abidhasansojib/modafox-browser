@@ -69,7 +69,7 @@ internal object DownloadWorker {
     }
 
     private val singleConnectionClient: OkHttpClient by lazy {
-        ClintDownloadManager.httpClient.newBuilder()
+        ModaFoxDownloadManager.httpClient.newBuilder()
             .addNetworkInterceptor { chain ->
                 chain.request().tag(SocketHolder::class.java)?.socket = chain.connection()?.socket()
                 chain.proceed(chain.request())
@@ -126,10 +126,10 @@ internal object DownloadWorker {
             }
         }
         item = item.copy(completedAt = System.currentTimeMillis(), status = DownloadStatus.COMPLETE)
-        ClintDownloadManager.persistDownload(item)
-        ClintDownloadManager.publish(item)
-        ClintDownloadManager.onDownloadCompleted(context, item)
-        ClintDownloadManager.tryDequeueNext(context)
+        ModaFoxDownloadManager.persistDownload(item)
+        ModaFoxDownloadManager.publish(item)
+        ModaFoxDownloadManager.onDownloadCompleted(context, item)
+        ModaFoxDownloadManager.tryDequeueNext(context)
     }
 
     private suspend fun finishDocument(context: Context, downloaded: DownloadItem) {
@@ -146,15 +146,15 @@ internal object DownloadWorker {
             }
         }
         item = item.copy(completedAt = System.currentTimeMillis(), status = DownloadStatus.COMPLETE, copyProgress = 100)
-        ClintDownloadManager.persistDownload(item)
-        ClintDownloadManager.publish(item)
-        ClintDownloadManager.onDownloadCompleted(context, item)
-        ClintDownloadManager.tryDequeueNext(context)
+        ModaFoxDownloadManager.persistDownload(item)
+        ModaFoxDownloadManager.publish(item)
+        ModaFoxDownloadManager.onDownloadCompleted(context, item)
+        ModaFoxDownloadManager.tryDequeueNext(context)
     }
 
     private suspend fun restartFromScratch(context: Context, item: DownloadItem) {
         withContext(Dispatchers.IO) { DownloadTarget.of(item)?.delete(context) }
-        ClintDownloadManager.requestNextAttempt(
+        ModaFoxDownloadManager.requestNextAttempt(
             finalizeElapsed(item).copy(
                 bytesDownloaded = 0L, file = null, contentUri = null, resumable = false, partMap = "", completedPartsMask = 0L,
                 partOffsets = "", partProgress = emptyList(), etag = null, lastModified = null, speedBytesPerSec = 0L
@@ -194,8 +194,8 @@ internal object DownloadWorker {
         if (item.unmeteredOnly && !DownloadNetworkMonitor.isNetworkUnmetered(context)) {
             DownloadNetworkMonitor.unmeteredPausedIds.add(item.id)
             item = item.copy(status = DownloadStatus.PAUSED, waitingForUnmetered = true, speedBytesPerSec = 0L)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
             context.getSystemService(NotificationManager::class.java).cancel(item.id)
             DownloadNotificationHelper.showWaitingUnmeteredNotification(context, item)
             return
@@ -205,7 +205,7 @@ internal object DownloadWorker {
 
         val safMode = DownloadFileHelper.isSafCustomMode(context, item) &&
             (directCustomDir == null || DownloadFileHelper.isInTempDir(context, item.file))
-        val speedLimiter = ClintDownloadManager.activeSpeedLimiters.getOrPut(item.id) {
+        val speedLimiter = ModaFoxDownloadManager.activeSpeedLimiters.getOrPut(item.id) {
             SpeedLimiter(item.speedLimitBytesPerSec)
         }
 
@@ -266,8 +266,8 @@ internal object DownloadWorker {
 
             if (resumeEffectiveParts > 1) {
                 item = item.copy(status = DownloadStatus.DOWNLOADING, activeStartedAt = System.currentTimeMillis())
-                ClintDownloadManager.persistDownload(item)
-                ClintDownloadManager.publish(item)
+                ModaFoxDownloadManager.persistDownload(item)
+                ModaFoxDownloadManager.publish(item)
                 runParallelDownload(
                     context, item, checkNotNull(existingTarget), resumeEffectiveParts, item.multithreadingParts, safMode,
                     speedLimiter = speedLimiter,
@@ -277,8 +277,8 @@ internal object DownloadWorker {
             }
 
             item = item.copy(status = DownloadStatus.CONNECTING, speedBytesPerSec = 0L)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
             DownloadNotificationHelper.showProgressNotification(context, item)
 
             val megaRangeRequest = item.mega != null && isResumingFile && item.totalBytes > item.bytesDownloaded
@@ -286,7 +286,7 @@ internal object DownloadWorker {
             val socketHolder = SocketHolder()
             val request = Request.Builder()
                 .url(requestUrl)
-                .tag(ClintDownloadManager.CallTag::class.java, ClintDownloadManager.CallTag(item.id))
+                .tag(ModaFoxDownloadManager.CallTag::class.java, ModaFoxDownloadManager.CallTag(item.id))
                 .tag(SocketHolder::class.java, socketHolder)
                 .header("User-Agent", item.userAgent)
                 .header("Accept", "*/*")
@@ -303,7 +303,7 @@ internal object DownloadWorker {
                 }
                 .build()
 
-            if (ClintDownloadManager.isRemoved(item.id)) throw CancellationException("removed")
+            if (ModaFoxDownloadManager.isRemoved(item.id)) throw CancellationException("removed")
 
             DownloadLog.i(item.id, "HTTP") { "GET $requestUrl" + if (isResumingFile && !megaRangeRequest) " \u00B7 Range bytes=${item.bytesDownloaded}-" else "" }
             val requestStartedAt = System.currentTimeMillis()
@@ -320,12 +320,12 @@ internal object DownloadWorker {
                 }
             }
 
-            if (ClintDownloadManager.isRemoved(item.id)) {
+            if (ModaFoxDownloadManager.isRemoved(item.id)) {
                 response.close()
                 throw CancellationException("removed")
             }
 
-            if (ClintDownloadManager.pauseRequested.remove(item.id)) {
+            if (ModaFoxDownloadManager.pauseRequested.remove(item.id)) {
                 response.close()
                 handlePauseTransition(context, item)
                 return
@@ -417,7 +417,7 @@ internal object DownloadWorker {
                     partOffsets = ""
                 )
                 writeStartPos = 0L
-                ClintDownloadManager.publish(item)
+                ModaFoxDownloadManager.publish(item)
 
                 val peeked = peekedBytes ?: withContext(DownloadDispatchers.network) {
                     runInterruptible { DownloadFilenameResolver.readHead(rawStream) }
@@ -492,7 +492,7 @@ internal object DownloadWorker {
                     if (allocated == null) return
                     item = allocated
 
-                    if (ClintDownloadManager.pauseRequested.remove(item.id)) {
+                    if (ModaFoxDownloadManager.pauseRequested.remove(item.id)) {
                         handlePauseTransition(context, item)
                         return
                     }
@@ -502,8 +502,8 @@ internal object DownloadWorker {
                         DownloadLog.i(item.id, "PARTS") { "Server supports ranges; switching to $effectiveParts parts with ${if (DownloadAutoTuner.isAuto(item.multithreadingParts)) "auto" else item.multithreadingParts} connections" }
                         response.close()
                         item = item.copy(status = DownloadStatus.DOWNLOADING, activeStartedAt = System.currentTimeMillis())
-                        ClintDownloadManager.persistDownload(item)
-                        ClintDownloadManager.publish(item)
+                        ModaFoxDownloadManager.persistDownload(item)
+                        ModaFoxDownloadManager.publish(item)
                         runParallelDownload(context, item, createdTarget, effectiveParts, item.multithreadingParts, safMode, speedLimiter = speedLimiter)
                         return
                     }
@@ -519,8 +519,8 @@ internal object DownloadWorker {
             if (!item.resumable) extendReadTimeout(response, socketHolder)
 
             item = item.copy(status = DownloadStatus.DOWNLOADING, activeStartedAt = System.currentTimeMillis())
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
             DownloadLog.i(item.id, "TRANSFER") {
                 "Single connection transfer from byte $writeStartPos" + when {
                     !item.resumable -> " \u00B7 server does not support ranges, so a stalled connection gets ${NON_RESUMABLE_READ_TIMEOUT_SEC / 60} min to recover"
@@ -577,17 +577,17 @@ internal object DownloadWorker {
         if (item.totalBytes > 0L && info.size > 0L && info.size != item.totalBytes) {
             DownloadLog.w(item.id, "MEGA") { "MEGA reports ${info.size} bytes but ${item.totalBytes} were expected" }
         }
-        if (info.downloadUrl != item.url) ClintDownloadManager.updateResolvedUrl(item.id, info.downloadUrl)
+        if (info.downloadUrl != item.url) ModaFoxDownloadManager.updateResolvedUrl(item.id, info.downloadUrl)
         return item.copy(url = info.downloadUrl)
     }
 
     private suspend fun handlePauseTransition(context: Context, item: DownloadItem) {
-        if (ClintDownloadManager.stoppedStatusFor(item.id) == DownloadStatus.QUEUED) {
+        if (ModaFoxDownloadManager.stoppedStatusFor(item.id) == DownloadStatus.QUEUED) {
             val queued = finalizeElapsed(item).copy(status = DownloadStatus.QUEUED, speedBytesPerSec = 0L)
-            ClintDownloadManager.persistDownload(queued)
-            ClintDownloadManager.publish(queued)
+            ModaFoxDownloadManager.persistDownload(queued)
+            ModaFoxDownloadManager.publish(queued)
             DownloadNotificationHelper.showQueuedNotification(context, queued)
-            ClintDownloadManager.tryDequeueNext(context)
+            ModaFoxDownloadManager.tryDequeueNext(context)
             return
         }
         var paused = finalizeElapsed(item)
@@ -597,8 +597,8 @@ internal object DownloadWorker {
             status = DownloadStatus.PAUSED, speedBytesPerSec = 0L,
             waitingForSchedule = waitingForSchedule, waitingForUnmetered = waitingForUnmetered
         )
-        ClintDownloadManager.persistDownload(paused)
-        ClintDownloadManager.publish(paused)
+        ModaFoxDownloadManager.persistDownload(paused)
+        ModaFoxDownloadManager.publish(paused)
         context.getSystemService(NotificationManager::class.java).cancel(paused.id)
         if (waitingForSchedule) {
             DownloadNotificationHelper.showWaitingScheduleNotification(context, paused)
@@ -607,12 +607,12 @@ internal object DownloadWorker {
         } else {
             DownloadNotificationHelper.showPausedNotification(context, paused)
         }
-        ClintDownloadManager.tryDequeueNext(context)
+        ModaFoxDownloadManager.tryDequeueNext(context)
     }
 
     private suspend fun handleAttemptFailure(context: Context, item: DownloadItem, e: Throwable) {
         val cancelled = e is CancellationException || !currentCoroutineContext().isActive
-        if (!cancelled && item.status != DownloadStatus.PAUSED && ClintDownloadManager.pauseRequested.remove(item.id)) {
+        if (!cancelled && item.status != DownloadStatus.PAUSED && ModaFoxDownloadManager.pauseRequested.remove(item.id)) {
             DownloadLog.i(item.id, "USER") { "Connection closed for pause" }
             handlePauseTransition(context, item)
             return
@@ -625,7 +625,7 @@ internal object DownloadWorker {
         suspend fun cleanup() {
             if (item.status != DownloadStatus.PAUSED) {
                 if (cancelled) {
-                    if (ClintDownloadManager.isRemoved(item.id)) {
+                    if (ModaFoxDownloadManager.isRemoved(item.id)) {
                         withContext(Dispatchers.IO) { DownloadTarget.of(item)?.delete(context) }
                     }
                 } else {
@@ -666,7 +666,7 @@ internal object DownloadWorker {
         coroutineScope {
             val pauseWatcher = launch(Dispatchers.IO, start = CoroutineStart.UNDISPATCHED) {
                 try {
-                    while (!ClintDownloadManager.pauseRequested.contains(id)) delay(MONITOR_TICK_MS)
+                    while (!ModaFoxDownloadManager.pauseRequested.contains(id)) delay(MONITOR_TICK_MS)
                 } finally {
                     call.cancel()
                     runCatching { inputStream.close() }
@@ -681,20 +681,20 @@ internal object DownloadWorker {
                             inputStream.use { input ->
                                 val reader = BatchedReader(input, ByteArray(COPY_BUFFER_BYTES))
                                 while (true) {
-                                    if (ClintDownloadManager.isRemoved(id)) throw CancellationException("removed")
-                                    if (ClintDownloadManager.pauseRequested.contains(id)) break
+                                    if (ModaFoxDownloadManager.isRemoved(id)) throw CancellationException("removed")
+                                    if (ModaFoxDownloadManager.pauseRequested.contains(id)) break
                                     val batch = minOf(
                                         speedLimiter.batchBytes(COPY_BUFFER_BYTES),
-                                        ClintDownloadManager.globalSpeedLimiter.batchBytes(COPY_BUFFER_BYTES)
+                                        ModaFoxDownloadManager.globalSpeedLimiter.batchBytes(COPY_BUFFER_BYTES)
                                     )
                                     val read = try {
                                         reader.fill(batch)
                                     } catch (e: IOException) {
-                                        if (ClintDownloadManager.isRemoved(id)) throw CancellationException("removed")
-                                        if (ClintDownloadManager.pauseRequested.contains(id)) break else throw e
+                                        if (ModaFoxDownloadManager.isRemoved(id)) throw CancellationException("removed")
+                                        if (ModaFoxDownloadManager.pauseRequested.contains(id)) break else throw e
                                     }
                                     if (read == -1) {
-                                        if (ClintDownloadManager.pauseRequested.contains(id)) break
+                                        if (ModaFoxDownloadManager.pauseRequested.contains(id)) break
                                         reachedEof = true
                                         break
                                     }
@@ -703,9 +703,9 @@ internal object DownloadWorker {
                                     while (chunk.hasRemaining()) position += channel.write(chunk, position)
                                     downloaded += read
                                     onProgress(downloaded)
-                                    ClintDownloadManager.noteActivity(id)
+                                    ModaFoxDownloadManager.noteActivity(id)
                                     speedLimiter.acquire(read)
-                                    ClintDownloadManager.globalSpeedLimiter.acquire(read)
+                                    ModaFoxDownloadManager.globalSpeedLimiter.acquire(read)
                                     val now = System.currentTimeMillis()
                                     val elapsed = now - lastSpeedTime
                                     if (elapsed >= SPEED_WINDOW_MS) {
@@ -717,12 +717,12 @@ internal object DownloadWorker {
                                         lastPublishAt = now
                                         val current = snapshot()
                                         DownloadNotificationHelper.showProgressNotificationThrottled(context, current)
-                                        ClintDownloadManager.publish(current)
+                                        ModaFoxDownloadManager.publish(current)
                                     }
                                     if (now - lastCheckpointTime >= PROGRESS_CHECKPOINT_INTERVAL_MS) {
                                         lastCheckpointTime = now
                                         runCatching { channel.force(false) }
-                                        ClintDownloadManager.checkpointProgress(
+                                        ModaFoxDownloadManager.checkpointProgress(
                                             id, downloaded, 0L, "", generation = item.generation
                                         )
                                     }
@@ -746,16 +746,16 @@ internal object DownloadWorker {
         if (treeUri == null || tempFile == null) {
             item = finalizeElapsed(item)
             item = item.copy(completedAt = System.currentTimeMillis(), status = DownloadStatus.COMPLETE)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
-            ClintDownloadManager.onDownloadCompleted(context, item)
-            ClintDownloadManager.tryDequeueNext(context)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
+            ModaFoxDownloadManager.onDownloadCompleted(context, item)
+            ModaFoxDownloadManager.tryDequeueNext(context)
             return
         }
 
         item = item.copy(status = DownloadStatus.COPYING_TEMP, copyProgress = 0)
-        ClintDownloadManager.persistDownload(item)
-        ClintDownloadManager.publish(item)
+        ModaFoxDownloadManager.persistDownload(item)
+        ModaFoxDownloadManager.publish(item)
         DownloadNotificationHelper.showCopyingTempNotification(context, item)
 
         var createdDoc: DocumentFile? = null
@@ -794,7 +794,7 @@ internal object DownloadWorker {
                                     if (newProgress != working.copyProgress) {
                                         working = working.copy(copyProgress = newProgress)
                                         DownloadNotificationHelper.showCopyingTempNotificationThrottled(context, working)
-                                        ClintDownloadManager.publish(working)
+                                        ModaFoxDownloadManager.publish(working)
                                         lastNotifiedProgress = newProgress
                                     }
                                 }
@@ -808,17 +808,17 @@ internal object DownloadWorker {
             copied = true
 
             item = item.copy(status = DownloadStatus.DELETING_TEMP)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
             DownloadNotificationHelper.showDeletingTempNotification(context, item)
             withContext(Dispatchers.IO) { tempFile.delete() }
 
             item = finalizeElapsed(item)
             item = item.copy(completedAt = System.currentTimeMillis(), status = DownloadStatus.COMPLETE)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
-            ClintDownloadManager.onDownloadCompleted(context, item)
-            ClintDownloadManager.tryDequeueNext(context)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
+            ModaFoxDownloadManager.onDownloadCompleted(context, item)
+            ModaFoxDownloadManager.tryDequeueNext(context)
         } catch (e: Throwable) {
             if (copied) {
                 runCatching { tempFile.delete() }
@@ -826,7 +826,7 @@ internal object DownloadWorker {
                 createdDoc?.let { doc -> runCatching { doc.delete() } }
             }
             if (e is CancellationException) {
-                if (ClintDownloadManager.isRemoved(initialItem.id)) runCatching { tempFile.delete() }
+                if (ModaFoxDownloadManager.isRemoved(initialItem.id)) runCatching { tempFile.delete() }
                 throw e
             }
             if (item.status != DownloadStatus.PAUSED) {
@@ -844,14 +844,14 @@ internal object DownloadWorker {
 
     private suspend fun preAllocateFile(context: Context, initialItem: DownloadItem, target: DownloadTarget): DownloadItem? {
         var item = initialItem.copy(status = DownloadStatus.ALLOCATING, allocationProgress = 0)
-        ClintDownloadManager.persistDownload(item)
-        ClintDownloadManager.publish(item)
+        ModaFoxDownloadManager.persistDownload(item)
+        ModaFoxDownloadManager.publish(item)
         DownloadNotificationHelper.showAllocationNotification(context, item)
 
-        if (item.id in ClintDownloadManager.removedIds) {
+        if (item.id in ModaFoxDownloadManager.removedIds) {
             withContext(Dispatchers.IO) { target.delete(context) }
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
             return null
         }
 
@@ -861,7 +861,7 @@ internal object DownloadWorker {
                 runInterruptible { target.setLength(context, length) }
             }
             item = item.copy(allocationProgress = 100)
-            ClintDownloadManager.publish(item)
+            ModaFoxDownloadManager.publish(item)
             DownloadNotificationHelper.showAllocationNotification(context, item)
             item
         } catch (e: Throwable) {
@@ -884,7 +884,7 @@ internal object DownloadWorker {
     ) {
         val seeded = if (resumeFromMask != 0L && initialItem.completedPartsMask == 0L) initialItem.copy(completedPartsMask = resumeFromMask) else initialItem
         val outcome = ParallelDownloader.download(context, seeded, target, totalParts, simultaneousParts, speedLimiter)
-        if (ClintDownloadManager.isStale(outcome.item)) {
+        if (ModaFoxDownloadManager.isStale(outcome.item)) {
             DownloadLog.i(initialItem.id, "CANCEL") { "A newer attempt took over; this one stopped" }
             return
         }
@@ -894,10 +894,10 @@ internal object DownloadWorker {
             is ParallelOutcome.FallbackSingle -> {
                 var item = outcome.item.copy(parallelRateLimited = true, speedBytesPerSec = 0L)
                 item = finalizeElapsed(item)
-                ClintDownloadManager.persistDownload(item)
-                ClintDownloadManager.publish(item)
+                ModaFoxDownloadManager.persistDownload(item)
+                ModaFoxDownloadManager.publish(item)
                 if (outcome.waitMs > 0L) delay(outcome.waitMs)
-                ClintDownloadManager.requestNextAttempt(item)
+                ModaFoxDownloadManager.requestNextAttempt(item)
             }
             is ParallelOutcome.Restart -> {
                 val restarts = outcome.item.restarts + 1
@@ -914,9 +914,9 @@ internal object DownloadWorker {
                     partProgress = emptyList(), etag = null, lastModified = null, speedBytesPerSec = 0L,
                     restarts = restarts, parallelRateLimited = outcome.item.parallelRateLimited || singleConnection
                 )
-                ClintDownloadManager.persistDownload(item)
-                ClintDownloadManager.publish(item)
-                ClintDownloadManager.requestNextAttempt(item)
+                ModaFoxDownloadManager.persistDownload(item)
+                ModaFoxDownloadManager.publish(item)
+                ModaFoxDownloadManager.requestNextAttempt(item)
             }
             is ParallelOutcome.Failed -> fail(
                 context,
@@ -948,8 +948,8 @@ internal object DownloadWorker {
         kind: FailureKind? = null
     ) {
         currentCoroutineContext().ensureActive()
-        if (ClintDownloadManager.isStale(initialItem)) return
-        val ctx = ClintDownloadManager.appContext ?: context
+        if (ModaFoxDownloadManager.isStale(initialItem)) return
+        val ctx = ModaFoxDownloadManager.appContext ?: context
         var item = initialItem
         val failureKind = kind ?: classify(msg).let {
             if (it == FailureKind.SERVER_REJECTED && initialItem.mega != null) FailureKind.TRANSIENT else it
@@ -958,7 +958,7 @@ internal object DownloadWorker {
         if (scheduleRetry &&
             failureKind == FailureKind.TRANSIENT &&
             item.generation != 0L &&
-            item.id !in ClintDownloadManager.removedIds &&
+            item.id !in ModaFoxDownloadManager.removedIds &&
             !DownloadNetworkMonitor.isNetworkAvailable(ctx)
         ) {
             DownloadLog.w(item.id, "NETWORK") { "No network after error \"$msg\"; waiting for a connection" }
@@ -970,17 +970,17 @@ internal object DownloadWorker {
             DownloadNetworkMonitor.networkWaitingIds.add(item.id)
             context.getSystemService(NotificationManager::class.java).cancel(item.id)
             DownloadNotificationHelper.showWaitingNetworkNotification(ctx, item)
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
-            ClintDownloadManager.tryDequeueNext(ctx)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
+            ModaFoxDownloadManager.tryDequeueNext(ctx)
             if (DownloadNetworkMonitor.isNetworkAvailable(ctx) && DownloadNetworkMonitor.networkWaitingIds.remove(item.id)) {
-                ClintDownloadManager.resume(ctx, item.id)
+                ModaFoxDownloadManager.resume(ctx, item.id)
             }
             return
         }
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
-        val retryEnabled = ClintDownloadManager.withLiveSettings(item).retryEnabled
+        val retryEnabled = ModaFoxDownloadManager.withLiveSettings(item).retryEnabled
         val retryUnrecoverable = prefs.getBoolean(
             DownloadSettingsKeys.PREF_RETRY_UNRECOVERABLE, DownloadSettingsKeys.DEFAULT_RETRY_UNRECOVERABLE
         )
@@ -1000,7 +1000,7 @@ internal object DownloadWorker {
             item.generation != 0L &&
             retryEnabled &&
             (retryUnrecoverable || (!serverError && !diskFull)) &&
-            item.id !in ClintDownloadManager.removedIds &&
+            item.id !in ModaFoxDownloadManager.removedIds &&
             (retryCount == 0 || item.retryAttempt < retryCount)
         val delaySeconds = if (canRetry) backoffSeconds(retryInterval, item.retryAttempt + 1) else 0L
 
@@ -1018,31 +1018,31 @@ internal object DownloadWorker {
                 errorMessage = displayMsg,
                 speedBytesPerSec = 0L
             )
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
             if (item.retryAttempt == 1) {
                 DownloadNotificationHelper.showRetryingNotification(ctx, item)
             }
             delay(delaySeconds * 1000L)
-            if (item.id in ClintDownloadManager.removedIds || ClintDownloadManager.isStale(item)) {
+            if (item.id in ModaFoxDownloadManager.removedIds || ModaFoxDownloadManager.isStale(item)) {
 
-            } else if (ClintDownloadManager.pauseRequested.remove(item.id)) {
+            } else if (ModaFoxDownloadManager.pauseRequested.remove(item.id)) {
                 item = item.copy(retryDelaySec = 0)
                 handlePauseTransition(context, item)
             } else {
-                item = ClintDownloadManager.withLiveSettings(item.copy(retryDelaySec = 0))
-                ClintDownloadManager.publish(item)
-                ClintDownloadManager.requestNextAttempt(item)
+                item = ModaFoxDownloadManager.withLiveSettings(item.copy(retryDelaySec = 0))
+                ModaFoxDownloadManager.publish(item)
+                ModaFoxDownloadManager.requestNextAttempt(item)
             }
-        } else if (item.id !in ClintDownloadManager.removedIds) {
+        } else if (item.id !in ModaFoxDownloadManager.removedIds) {
             item = item.copy(
                 retryAttempt = 0, status = DownloadStatus.FAILED,
                 lastErrorWasServerError = serverError, errorMessage = displayMsg
             )
-            ClintDownloadManager.persistDownload(item)
-            ClintDownloadManager.publish(item)
+            ModaFoxDownloadManager.persistDownload(item)
+            ModaFoxDownloadManager.publish(item)
             DownloadNotificationHelper.showFailedNotification(context, item)
-            ClintDownloadManager.tryDequeueNext(context)
+            ModaFoxDownloadManager.tryDequeueNext(context)
         }
     }
 }

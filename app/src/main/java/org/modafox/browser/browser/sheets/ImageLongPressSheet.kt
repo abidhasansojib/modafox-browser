@@ -6,7 +6,6 @@ import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.ui.graphics.asAndroidBitmap
 
@@ -56,9 +55,9 @@ import androidx.preference.PreferenceManager
 import com.caverock.androidsvg.SVG
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.ui.ClintSheetWindowInsets
+import org.modafox.browser.ui.ModaFoxSheetWindowInsets
 import org.modafox.browser.ui.rememberSheetFlingConnection
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -78,7 +77,7 @@ data class ImageLongPressRequest(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainActivity, onDismiss: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
@@ -122,11 +121,11 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        contentWindowInsets = { ClintSheetWindowInsets },
+        contentWindowInsets = { ModaFoxSheetWindowInsets },
         containerColor = colors.popupBackground,
         dragHandle = { BottomSheetDefaults.DragHandle(color = colors.divider) }
     ) {
-        org.modafox.browser.ui.ClintDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
+        org.modafox.browser.ui.ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = maxSheetHeight).nestedScroll(flingBoundaryConnection), state = listState) {
         item {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -153,7 +152,7 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
                         dismissAnd { activity.onImageOpenInNormalTab(request.imageUrl) }
                     }
                 } else {
-                    LongPressActionRow(androidx.compose.material.icons.Icons.Filled.VisibilityOff, stringResource(R.string.image_open_incognito)) {
+                    LongPressActionRow(org.modafox.browser.ui.IncognitoIcon, stringResource(R.string.image_open_incognito)) {
                         dismissAnd { activity.onImageOpenIncognito(request.imageUrl) }
                     }
                 }
@@ -187,12 +186,12 @@ internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainA
 @Composable
 private fun ImageThumbnail(imageUrl: String, referer: String) {
     val context = LocalContext.current
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var drawable by remember(imageUrl) { mutableStateOf<Drawable?>(null) }
 
     LaunchedEffect(imageUrl) {
         if (imageUrl.isEmpty()) return@LaunchedEffect
-        val userAgent = org.modafox.browser.browser.webview.ClintGecko.defaultUserAgent()
+        val userAgent = org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent()
         val bytes = withContext(Dispatchers.IO) { fetchImageBytes(context, imageUrl, referer, userAgent) } ?: return@LaunchedEffect
         drawable = withContext(Dispatchers.IO) { decodeThumbnailDrawable(bytes) }
     }

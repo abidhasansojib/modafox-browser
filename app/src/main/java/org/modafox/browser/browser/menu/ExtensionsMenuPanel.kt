@@ -57,26 +57,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
-import org.modafox.browser.extensions.ClintExtensions
+import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.extensions.ExtensionIconTile
 import org.modafox.browser.extensions.ExtensionInfo
 import org.modafox.browser.extensions.ExtensionMenuOrder
 import org.modafox.browser.extensions.ExtensionStatus
 import org.modafox.browser.extensions.statusText
 import org.modafox.browser.ui.listscreen.PopupShape
-import org.modafox.browser.ui.theme.LocalClintColors
-
-@Composable
-internal fun ExtensionsChevron(expanded: Boolean) {
-    val colors = LocalClintColors.current
-    val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "extensionsChevron")
-    Icon(
-        imageVector = Icons.Filled.ExpandMore,
-        contentDescription = stringResource(if (expanded) R.string.ext_menu_collapse else R.string.ext_menu_expand),
-        tint = colors.iconTint,
-        modifier = Modifier.size(20.dp).rotate(rotation)
-    )
-}
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 @Composable
 internal fun ExtensionsMenuPanel(
@@ -86,7 +74,7 @@ internal fun ExtensionsMenuPanel(
     onManage: () -> Unit,
     topIds: Set<String> = emptySet()
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     AnimatedVisibility(
         visible = expanded,
         enter = expandVertically() + fadeIn(),
@@ -94,7 +82,7 @@ internal fun ExtensionsMenuPanel(
     ) {
         val context = LocalContext.current
         ExtensionMenuOrder.ensureLoaded(context)
-        val list = ExtensionMenuOrder.apply(ClintExtensions.extensions.toList(), topIds)
+        val list = ExtensionMenuOrder.apply(ModaFoxExtensions.extensions.toList(), topIds)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -128,10 +116,10 @@ private fun ExtensionPanelRow(
     onExtensionClick: (String, Boolean) -> Unit,
     onExtensionSettings: (String) -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val on = info.status == ExtensionStatus.ON
-    val action = if (on) ClintExtensions.actionFor(info.id) else null
+    val action = if (on) ModaFoxExtensions.actionFor(info.id) else null
     val actionable = action != null && action.enabled != false
     val subtitle = when {
         !on -> statusText(info.status).orEmpty()
@@ -184,9 +172,9 @@ private fun ExtensionPanelRow(
                     .padding(horizontal = 7.dp, vertical = 2.dp)
             )
         }
-        val pinned = info.id in ClintExtensions.pinnedIds
-        val pinLimit = ClintExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
-        IconButton(onClick = { ClintExtensions.setPinned(info.id, !pinned, pinLimit) }, modifier = Modifier.size(36.dp)) {
+        val pinned = info.id in ModaFoxExtensions.pinnedIds
+        val pinLimit = ModaFoxExtensions.pinnedLimit(LocalConfiguration.current.screenWidthDp)
+        IconButton(onClick = { ModaFoxExtensions.setPinned(info.id, !pinned, pinLimit) }, modifier = Modifier.size(36.dp)) {
             Icon(
                 if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
                 contentDescription = stringResource(if (pinned) R.string.ext_unpin_search_bar else R.string.ext_pin_search_bar),
@@ -207,7 +195,7 @@ private fun ExtensionPanelRow(
 
 @Composable
 private fun ExtensionManageRow(onManage: () -> Unit) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     Row(
         Modifier
             .fillMaxWidth()
@@ -231,8 +219,8 @@ private fun ExtensionManageRow(onManage: () -> Unit) {
             modifier = Modifier.padding(start = 12.dp).weight(1f)
         )
         ExtensionSortButton()
-        val pinned = ClintExtensions.buttonPinned
-        IconButton(onClick = { ClintExtensions.setExtensionsButtonPinned(!pinned) }, modifier = Modifier.size(36.dp)) {
+        val pinned = ModaFoxExtensions.buttonPinned
+        IconButton(onClick = { ModaFoxExtensions.setExtensionsButtonPinned(!pinned) }, modifier = Modifier.size(36.dp)) {
             Icon(
                 if (pinned) Icons.Filled.PushPin else Icons.Outlined.PushPin,
                 contentDescription = stringResource(if (pinned) R.string.ext_unpin_button_search_bar else R.string.ext_pin_button_search_bar),
@@ -245,7 +233,7 @@ private fun ExtensionManageRow(onManage: () -> Unit) {
 
 @Composable
 private fun ExtensionSortButton() {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     var open by remember { mutableStateOf(false) }
     var reorderOpen by remember { mutableStateOf(false) }
@@ -319,16 +307,15 @@ private fun sortLabel(mode: String): Int = when (mode) {
 
 @Composable
 internal fun ExtensionsSearchBarButton(activity: MainActivity, topIds: Set<String> = emptySet()) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var expanded by remember { mutableStateOf(false) }
     val maxMenuHeight = LocalConfiguration.current.screenHeightDp.dp * 0.9f
     val actions = remember(activity) { activity.buildMenuActions(dismiss = { expanded = false }) }
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .padding(start = 10.dp)
             .size(34.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(CircleShape)
             .clickable(onClick = { expanded = true })
     ) {
         Icon(
@@ -340,7 +327,7 @@ internal fun ExtensionsSearchBarButton(activity: MainActivity, topIds: Set<Strin
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.width(PopupMenuWidth).heightIn(max = maxMenuHeight),
+            modifier = Modifier.width(288.dp).heightIn(max = maxMenuHeight),
             shape = PopupShape,
             containerColor = colors.popupBackground,
             border = BorderStroke(1.dp, colors.popupStroke)

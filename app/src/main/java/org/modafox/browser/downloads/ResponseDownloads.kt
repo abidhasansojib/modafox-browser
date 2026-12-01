@@ -5,7 +5,7 @@ import android.widget.Toast
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.delegates.showDownloadDialogForBlob
-import org.modafox.browser.browser.webview.ClintGecko
+import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.mozilla.geckoview.WebResponse
 
 object ResponseDownloads {
@@ -22,15 +22,15 @@ object ResponseDownloads {
         val source = if (isInline(response.uri)) "" else response.uri
         val filename = DownloadFilenameResolver.resolve(source, header("Content-Disposition"), mime)
         val appContext = context.applicationContext
-        ClintGecko.io.execute {
+        ModaFoxGecko.io.execute {
             val blob = runCatching { body.use { DownloadBlobStore.fromStream(appContext, it) } }.getOrNull()
-            ClintGecko.main.post {
+            ModaFoxGecko.main.post {
                 if (blob == null) {
                     Toast.makeText(appContext, R.string.download_response_failed, Toast.LENGTH_SHORT).show()
                 } else if (context is MainActivity && !context.isFinishing && !context.isDestroyed) {
                     context.showDownloadDialogForBlob(blob, filename, mime ?: "application/octet-stream")
                 } else {
-                    ClintDownloadManager.enqueueBlob(context, blob, filename, mime ?: "application/octet-stream")
+                    ModaFoxDownloadManager.enqueueBlob(context, blob, filename, mime ?: "application/octet-stream")
                 }
             }
         }

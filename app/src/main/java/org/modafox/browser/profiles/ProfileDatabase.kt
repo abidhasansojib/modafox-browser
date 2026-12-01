@@ -26,7 +26,7 @@ internal class ProfileDatabase(context: Context) :
     }
 
     companion object {
-        const val DB_NAME      = "clint_profiles.db"
+        const val DB_NAME      = "modafox_profiles.db"
         const val DB_VERSION   = 2
         const val TABLE        = "profiles"
         const val COL_POSITION = "position"

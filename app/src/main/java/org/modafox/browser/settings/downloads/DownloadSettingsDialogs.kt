@@ -20,7 +20,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import org.modafox.browser.ui.ClintOutlinedTextField
+import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,8 +48,8 @@ import org.modafox.browser.settings.common.SettingsPickerOptionContentPadding
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.downloads.SPEED_LIMIT_UNIT_KB
 import org.modafox.browser.downloads.SPEED_LIMIT_UNIT_MB
-import org.modafox.browser.ui.ClintDialog
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private val OptionContentPadding = SettingsPickerOptionContentPadding
 private val OptionBottomSpacing = SettingsPickerOptionBottomSpacing
@@ -61,8 +61,8 @@ fun DownloadDialogUiDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(title = stringResource(R.string.download_dialog_ui_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(title = stringResource(R.string.download_dialog_ui_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
         data class Option(val key: String, val titleRes: Int, val descRes: Int)
         listOf(
             Option(DownloadSettingsKeys.DIALOG_UI_STANDARD, R.string.download_dialog_ui_standard, R.string.download_dialog_ui_standard_desc),
@@ -90,8 +90,8 @@ fun DuplicateHandlingDialog(
     onSelect: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(title = stringResource(R.string.download_duplicate_handling_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(title = stringResource(R.string.download_duplicate_handling_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
         data class Option(val key: String, val titleRes: Int, val descRes: Int)
         listOf(
             Option(DownloadSettingsKeys.DUPLICATE_ASK, R.string.download_duplicate_handling_ask, R.string.download_duplicate_handling_ask_desc),
@@ -126,8 +126,8 @@ fun MeasurementSystemDialog(
     onSelect: (decimal: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
-    ClintDialog(title = stringResource(R.string.measurement_system_dialog_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(title = stringResource(R.string.measurement_system_dialog_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
         data class Option(val decimal: Boolean, val titleRes: Int, val descRes: Int)
         listOf(
             Option(false, R.string.measurement_system_binary, R.string.measurement_system_binary_desc),
@@ -157,7 +157,7 @@ fun DownloadManagerDialog(
     onSelectCustom: (packageName: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = androidx.compose.ui.platform.LocalContext.current
     var pickingApp by remember { mutableStateOf(false) }
     if (pickingApp) {
@@ -171,13 +171,13 @@ fun DownloadManagerDialog(
     }
     data class Option(val appId: String, val titleRes: Int)
     val options = listOf(
-        Option(org.modafox.browser.downloads.DownloadManagerAppIds.CLINT, R.string.download_manager_option_clint),
+        Option(org.modafox.browser.downloads.DownloadManagerAppIds.MODAFOX, R.string.download_manager_option_modafox),
         Option(org.modafox.browser.downloads.DownloadManagerAppIds.ONEDM, R.string.download_manager_option_1dm),
         Option(org.modafox.browser.downloads.DownloadManagerAppIds.ONEDM_PLUS, R.string.download_manager_option_1dm_plus),
         Option(org.modafox.browser.downloads.DownloadManagerAppIds.ONEDM_LITE, R.string.download_manager_option_1dm_lite),
         Option(org.modafox.browser.downloads.DownloadManagerAppIds.ADM, R.string.download_manager_option_adm)
     )
-    ClintDialog(title = stringResource(R.string.download_manager_dialog_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    ModaFoxDialog(title = stringResource(R.string.download_manager_dialog_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
         SettingsSection(colors.dialogSectionBackground, bottomSpacing = 12.dp) {
             Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.Top) {
                 Icon(
@@ -264,7 +264,7 @@ private fun CustomDownloadManagerPickerDialog(
     onSelect: (packageName: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val context = androidx.compose.ui.platform.LocalContext.current
     val iconSizePx = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.roundToPx() }
     val apps by androidx.compose.runtime.produceState<List<CustomDownloadManagerEntry>?>(initialValue = null) {
@@ -280,7 +280,7 @@ private fun CustomDownloadManagerPickerDialog(
             }
         }
     }
-    ClintDialog(title = stringResource(R.string.download_manager_custom_picker_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
+    ModaFoxDialog(title = stringResource(R.string.download_manager_custom_picker_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss) {
         val list = apps
         when {
             list == null -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -337,10 +337,10 @@ private fun NumberEntryDialog(
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var text by remember { mutableStateOf(initialValue.toString()) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = title,
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -359,7 +359,7 @@ private fun NumberEntryDialog(
             Text(message, color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
             SettingsSection(colors.dialogSectionBackground) {
                 Column(Modifier.padding(16.dp)) {
-                    ClintOutlinedTextField(
+                    ModaFoxOutlinedTextField(
                         value = text,
                         onValueChange = { new -> if (new.all { it.isDigit() }) text = new },
                         label = { Text(hint) },
@@ -409,12 +409,12 @@ fun SpeedLimitDialog(
     onConfirm: (amount: Int, unit: String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     var amountText by remember { mutableStateOf(if (currentAmount > 0) currentAmount.toString() else "") }
     var unit by remember { mutableStateOf(currentUnit) }
     var unitMenuExpanded by remember { mutableStateOf(false) }
 
-    ClintDialog(
+    ModaFoxDialog(
         title = stringResource(R.string.download_speed_limit_dialog_title),
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
@@ -436,7 +436,7 @@ fun SpeedLimitDialog(
             )
             SettingsSection(colors.dialogSectionBackground) {
                 Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ClintOutlinedTextField(
+                    ModaFoxOutlinedTextField(
                         value = amountText,
                         onValueChange = { new -> if (new.all { it.isDigit() }) amountText = new },
                         label = { Text(stringResource(R.string.download_speed_limit_dialog_hint)) },

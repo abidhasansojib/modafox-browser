@@ -31,7 +31,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.modafox.browser.ui.theme.LocalClintColors
+import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.launch
 
 @Composable
@@ -43,7 +43,7 @@ fun ListFastScroller(
     modifier: Modifier = Modifier,
     headerItemCount: Int = 0
 ) {
-    val colors = LocalClintColors.current
+    val colors = LocalModaFoxColors.current
     val coroutineScope = rememberCoroutineScope()
     val textMeasurer = rememberTextMeasurer()
 

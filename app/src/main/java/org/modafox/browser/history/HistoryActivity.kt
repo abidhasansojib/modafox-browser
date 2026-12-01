@@ -11,23 +11,20 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import androidx.compose.material3.SnackbarHostState
-import org.modafox.browser.base.ClintActivity
-import org.modafox.browser.ui.ClintSnackbarHost
+import org.modafox.browser.base.ModaFoxActivity
+import org.modafox.browser.ui.ModaFoxSnackbarHost
 import org.modafox.browser.ui.SnackbarHostActivity
 import org.modafox.browser.ui.UNDO_SNACKBAR_TIMEOUT_MS
-import org.modafox.browser.parental.ParentalControls
-import org.modafox.browser.parental.ParentalGateHost
-import org.modafox.browser.parental.ParentalGateRequest
-import org.modafox.browser.ui.showClintSnackbar
+import org.modafox.browser.ui.showModaFoxSnackbar
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
-import org.modafox.browser.ui.theme.ClintComposeTheme
+import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-class HistoryActivity : ClintActivity(), SnackbarHostActivity {
+class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
 
     override val snackbarHostState = SnackbarHostState()
 
@@ -55,7 +52,7 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
         loadHistory()
 
         setContent {
-            ClintComposeTheme(theme = theme) {
+            ModaFoxComposeTheme(theme = theme) {
                 val maxContentWidth = rememberMaxContentWidth(this)
 
                 HistoryScreen(
@@ -73,8 +70,7 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
 
                 ConfirmDialogHost(uiState.deleteConfirm, hideStatusBar, hideSystemNavigation) { uiState.deleteConfirm = null }
                 ConfirmDialogHost(uiState.clearAllConfirm, hideStatusBar, hideSystemNavigation) { uiState.clearAllConfirm = null }
-                ParentalGateHost(uiState.parentalGate, hideStatusBar, hideSystemNavigation) { uiState.parentalGate = null }
-                ClintSnackbarHost(hostState = snackbarHostState)
+                ModaFoxSnackbarHost(hostState = snackbarHostState)
             }
         }
     }
@@ -104,22 +100,7 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
         finish()
     }
 
-    private fun historyProtected(): Boolean = ParentalControls.isProtected(this, ParentalControls.AREA_HISTORY)
-
-    private fun showHistoryGate(positiveLabel: String, action: () -> Unit) {
-        uiState.parentalGate = ParentalGateRequest(
-            title = getString(R.string.parental_history_title),
-            message = getString(R.string.parental_history_message),
-            positiveLabel = positiveLabel,
-            onConfirm = action
-        )
-    }
-
     private fun deleteItem(item: HistoryItem) {
-        if (historyProtected()) {
-            showHistoryGate(getString(R.string.history_delete_selected)) { performDeleteItem(item) }
-            return
-        }
         performDeleteItem(item)
     }
 
@@ -127,7 +108,7 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
         uiState.items = uiState.items.filterNot { it.query == item.query }
         lifecycleScope.launch {
             withContext(Dispatchers.IO) { SearchHistoryManager.delete(this@HistoryActivity, item.query) }
-            showClintSnackbar(
+            showModaFoxSnackbar(
                 message = getString(R.string.history_items_deleted),
                 actionLabel = getString(R.string.action_undo),
                 timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS
@@ -147,10 +128,6 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
     private fun showDeleteConfirm() {
         val count = uiState.selectedCount
         if (count == 0) return
-        if (historyProtected()) {
-            showHistoryGate(getString(R.string.history_delete_selected)) { deleteSelected() }
-            return
-        }
         uiState.deleteConfirm = ConfirmDialogConfig(
             title = getString(R.string.history_delete_confirm_title),
             message = getString(R.string.history_delete_confirm_message, count),
@@ -168,16 +145,12 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
             }
             uiState.items = uiState.items.filterNot { it.query in toDelete }
             uiState.exitSelectionMode()
-            showClintSnackbar(getString(R.string.history_items_deleted))
+            showModaFoxSnackbar(getString(R.string.history_items_deleted))
         }
     }
 
     private fun showClearAllConfirm() {
         if (uiState.items.isEmpty()) return
-        if (historyProtected()) {
-            showHistoryGate(getString(R.string.history_clear_all)) { clearAllHistory() }
-            return
-        }
         uiState.clearAllConfirm = ConfirmDialogConfig(
             title = getString(R.string.history_clear_all),
             message = getString(R.string.history_clear_all_confirm_message),
@@ -192,7 +165,7 @@ class HistoryActivity : ClintActivity(), SnackbarHostActivity {
             withContext(Dispatchers.IO) { SearchHistoryManager.clear(this@HistoryActivity) }
             uiState.items = emptyList()
             uiState.exitSelectionMode()
-            showClintSnackbar(getString(R.string.history_all_cleared))
+            showModaFoxSnackbar(getString(R.string.history_all_cleared))
         }
     }
 }

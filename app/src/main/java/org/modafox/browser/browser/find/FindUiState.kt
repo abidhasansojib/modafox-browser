@@ -6,7 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import org.modafox.browser.browser.webview.ClintWebView
+import org.modafox.browser.browser.webview.ModaFoxWebView
 
 internal const val PREF_FIND_MATCH_CASE = "find_match_case"
 internal const val PREF_FIND_WHOLE_WORD = "find_whole_word"
@@ -47,7 +47,7 @@ internal class FindUiState {
     var barHeightPx by mutableIntStateOf(0)
 
     var voicePending = false
-    var target: ClintWebView? = null
+    var target: ModaFoxWebView? = null
     var scanToken = 0
     var jumpToken = 0
     val handler = Handler(Looper.getMainLooper())
