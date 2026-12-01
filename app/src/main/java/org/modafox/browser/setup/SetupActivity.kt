@@ -32,6 +32,7 @@ import org.modafox.browser.privacy.PrivacyPrefs
 import org.modafox.browser.ui.DocumentViewer
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
+import org.modafox.browser.BrandConfig
 import org.modafox.browser.ui.theme.ClintComposeTheme
 import org.modafox.browser.util.LocaleHelper
 
@@ -48,8 +49,8 @@ class SetupActivity : ClintActivity(), OverlayHostActivity {
     }
 
     companion object {
-        const val PRIVACY_POLICY_URL = "https://github.com/jhaiian/ClintGecko/blob/main/PRIVACY_POLICY.md"
-        const val TERMS_URL = "https://github.com/jhaiian/ClintGecko/blob/main/TERMS_OF_SERVICE.md"
+        const val PRIVACY_POLICY_URL = BrandConfig.PRIVACY_POLICY_WEB_URL
+        const val TERMS_URL = BrandConfig.TERMS_WEB_URL
         const val PREF_NOTIFICATIONS_ASKED = "setup_notifications_asked"
 
         fun notificationsAllowed(context: Context): Boolean =

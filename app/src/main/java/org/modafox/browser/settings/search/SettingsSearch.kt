@@ -152,7 +152,6 @@ import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material.icons.filled.ViewCompact
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Web
 import androidx.compose.material.icons.filled.WebAsset
@@ -198,7 +197,6 @@ import org.modafox.browser.settings.DEST_PERFORMANCE
 import org.modafox.browser.settings.DEST_PRIVACY
 import org.modafox.browser.settings.DEST_PARENTAL_CONTROLS
 import org.modafox.browser.settings.DEST_SITE_SETTINGS
-import org.modafox.browser.settings.DEST_SUPPORT_CLINT
 import org.modafox.browser.settings.DEST_TRANSLATIONS
 import org.modafox.browser.settings.DEST_UPDATES
 import org.modafox.browser.ui.listscreen.ClintSearchField
@@ -337,7 +335,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     category(DEST_PERFORMANCE, R.string.perf_boost_title, R.string.perf_boost_settings_summary, Icons.Filled.Bolt)
     category(DEST_MISC, R.string.pref_misc_title, R.string.pref_misc_summary, Icons.Filled.Tune)
     category(DEST_DEBUG, R.string.debug_title, R.string.debug_summary, Icons.Filled.BugReport)
-    category(DEST_SUPPORT_CLINT, R.string.support_clint_title, R.string.support_clint_summary, Icons.Filled.VolunteerActivism)
     category(DEST_ABOUT, R.string.about, null, Icons.Filled.Info)
 
     page(DEST_LOOK_AND_FEEL, R.string.look_and_feel, Icons.Filled.Palette) {
@@ -709,8 +706,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.about_section_repository)
         item(R.string.document_viewer_privacy_policy_title, section = R.string.about_section_legal)
         item(R.string.document_viewer_terms_title, section = R.string.about_section_legal)
-        item(R.string.about_section_community, extras = listOf(R.string.about_community_discord_label, R.string.about_community_reddit_label))
-        item(R.string.about_section_contact, extras = listOf(R.string.about_contact_email_label))
+        item(R.string.about_section_attribution)
     }
 }
 

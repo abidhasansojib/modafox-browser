@@ -9,6 +9,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
+import org.modafox.browser.BrandConfig
 import org.modafox.browser.R
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.theme.ClintComposeTheme
@@ -27,10 +28,8 @@ import java.util.zip.ZipFile
 
 object UpdateChecker {
 
-    private const val STABLE_URL =
-        "https://raw.githubusercontent.com/jhaiian/ClintGecko/main/Update/Stable.json"
-    private const val BETA_URL =
-        "https://raw.githubusercontent.com/jhaiian/ClintGecko/main/Update/Beta.json"
+    private const val STABLE_URL = BrandConfig.UPDATE_STABLE_URL
+    private const val BETA_URL = BrandConfig.UPDATE_BETA_URL
 
     private const val PREFS_NAME = "update_prefs"
     private const val KEY_SKIPPED_VERSION_CODE = "skipped_version_code"
@@ -70,7 +69,7 @@ object UpdateChecker {
                     onDownload = { url, versionCode -> startDownload(activity, url, versionCode, state, dismiss) },
                     onViewGithub = {
                         activity.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/jhaiian/ClintGecko/releases"))
+                            Intent(Intent.ACTION_VIEW, Uri.parse(BrandConfig.GITHUB_RELEASES_URL))
                         )
                         dismiss()
                     },

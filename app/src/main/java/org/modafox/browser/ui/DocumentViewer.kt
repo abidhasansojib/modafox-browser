@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import android.os.Handler
 import android.os.Looper
 import androidx.preference.PreferenceManager
+import org.modafox.browser.BrandConfig
 import org.modafox.browser.ui.theme.ClintComposeTheme
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -17,16 +18,10 @@ object DocumentViewer {
     private val executor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    const val PRIVACY_POLICY_URL =
-        "https://raw.githubusercontent.com/jhaiian/ClintGecko/main/PRIVACY_POLICY.md"
-    const val TERMS_URL =
-        "https://raw.githubusercontent.com/jhaiian/ClintGecko/main/TERMS_OF_SERVICE.md"
-    const val CHANGELOG_URL =
-        "https://raw.githubusercontent.com/jhaiian/ClintGecko/main/CHANGELOG.md"
-    const val ATTRIBUTION_URL =
-        "https://raw.githubusercontent.com/jhaiian/ClintGecko/main/Attribution.md"
-    const val SUPPORTERS_URL =
-        "https://raw.githubusercontent.com/jhaiian/ClintGecko/main/Supporters.md"
+    const val PRIVACY_POLICY_URL = BrandConfig.PRIVACY_POLICY_RAW_URL
+    const val TERMS_URL = BrandConfig.TERMS_RAW_URL
+    const val CHANGELOG_URL = BrandConfig.CHANGELOG_RAW_URL
+    const val ATTRIBUTION_URL = BrandConfig.ATTRIBUTION_RAW_URL
 
     private fun Context.findActivity(): Activity? {
         var ctx = this

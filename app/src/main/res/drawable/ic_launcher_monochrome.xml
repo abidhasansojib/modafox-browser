@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Flat monochrome ModaFox silhouette for Android 13+ themed icons -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,26 L44,38 L64,38 L79,26 L82,53 L54,82 L26,53 Z M38,52 L42,59 L46,55 Z M70,52 L62,55 L66,59 Z M50,74 L54,79 L58,74 Z"
+        android:fillType="evenOdd" />
+
+</vector>

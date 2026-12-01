@@ -1,5 +1,4 @@
 package org.modafox.browser.settings.main
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.BugReport
@@ -14,20 +13,16 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SettingsBackupRestore
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Update
-import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material.icons.filled.WebAsset
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -35,10 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.BuildConfig
@@ -48,7 +41,6 @@ import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.settings.common.settingsSearchHighlight
 import org.modafox.browser.ui.theme.LocalClintColors
 
 enum class MainSettingsEntry {
@@ -81,8 +73,7 @@ fun MainSettingsScreen(
     onPerformanceClick: () -> Unit,
     onMiscClick: () -> Unit,
     onDebugClick: () -> Unit,
-    onAboutClick: () -> Unit,
-    onSupportClintClick: () -> Unit
+    onAboutClick: () -> Unit
 ) {
     val updatesItem = if (BuildConfig.IS_FOSS) {
         MainSettingsItem(
@@ -164,7 +155,6 @@ fun MainSettingsScreen(
 
     SettingsScreenScaffold {
         SettingsSearchPill(onClick = onSearchClick)
-        SupportClintCard(onClick = onSupportClintClick)
         groups.forEach { (label, items) ->
             if (label != null) SettingsSectionLabel(label)
             MainSettingsGroup(items, selectedEntry)
@@ -187,55 +177,6 @@ private fun MainSettingsGroup(items: List<MainSettingsItem>, selectedEntry: Main
                 onClick = item.onClick
             )
         }
-    }
-}
-
-@Composable
-private fun SupportClintCard(onClick: () -> Unit) {
-    val colors = LocalClintColors.current
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 20.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(lerp(colors.cardBackground, colors.primary, 0.16f))
-            .settingsSearchHighlight(stringResource(R.string.support_clint_title), colors.primary)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 16.dp)
-    ) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).background(colors.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                androidx.compose.material.icons.Icons.Filled.VolunteerActivism,
-                contentDescription = null,
-                tint = colors.onPrimary,
-                modifier = Modifier.size(24.dp)
-            )
-        }
-        Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
-            Text(
-                stringResource(R.string.support_clint_title),
-                color = colors.onSurface,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                stringResource(R.string.support_clint_summary),
-                color = colors.secondaryText,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                modifier = Modifier.padding(top = 2.dp)
-            )
-        }
-        Icon(
-            androidx.compose.material.icons.Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = colors.primary,
-            modifier = Modifier.size(24.dp)
-        )
     }
 }
 

@@ -1,6 +1,16 @@
 # Attribution
 
-This document lists all third-party libraries, icons, assets, and acknowledgments used in Clint Gecko.
+This document lists the upstream project, third-party libraries, icons, assets, and acknowledgments used in ModaFox.
+
+---
+
+## Upstream Project
+
+### Clint Gecko
+- **Author:** [@jhaiian](https://github.com/jhaiian) and Clint Gecko contributors
+- **License:** [GNU General Public License v3.0 (GPLv3)](https://www.gnu.org/licenses/gpl-3.0.html)
+- **URL:** https://github.com/jhaiian/ClintGecko
+- ModaFox is an independent hard fork of Clint Gecko (forked from `v1.0.6-r2`, commit `143d24c`), continuing under GPLv3 with independent ModaFox branding, package ID (`org.modafox.browser`), and development.
 
 ---
 

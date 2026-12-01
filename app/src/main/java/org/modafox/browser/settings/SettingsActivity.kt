@@ -58,7 +58,6 @@ import org.modafox.browser.settings.main.MainSettingsEntry
 import org.modafox.browser.settings.main.MainSettingsScreen
 import org.modafox.browser.settings.search.SettingsSearchResults
 import org.modafox.browser.settings.search.SettingsSearchToolbar
-import org.modafox.browser.settings.supportclint.SupportClintActivity
 import org.modafox.browser.ui.DocumentViewer
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.theme.ClintComposeTheme
@@ -84,7 +83,6 @@ internal const val DEST_SUGGESTIONS = "suggestions"
 internal const val DEST_VIDEO_PLAYER = "video_player"
 internal const val DEST_DEBUG = "debug"
 internal const val DEST_ABOUT = "about"
-internal const val DEST_SUPPORT_CLINT = "support_clint"
 
 class SettingsActivity : ClintActivity(), OverlayHostActivity {
 
@@ -185,8 +183,6 @@ private fun SettingsNavHost(activity: SettingsActivity, initialDestination: Stri
     val navigate: (String, String?) -> Unit = { destination, targetTitle ->
         searchTarget = targetTitle?.let { SettingsSearchTarget(it) }
         when {
-            destination == DEST_SUPPORT_CLINT ->
-                activity.startActivity(Intent(activity, SupportClintActivity::class.java))
             destination == DEST_UPDATES && BuildConfig.IS_FOSS ->
                 DocumentViewer.show(
                     activity,
@@ -307,8 +303,7 @@ private fun SettingsListPane(
                     onPerformanceClick = { onNavigate(DEST_PERFORMANCE, null) },
                     onMiscClick = { onNavigate(DEST_MISC, null) },
                     onDebugClick = { onNavigate(DEST_DEBUG, null) },
-                    onAboutClick = { onNavigate(DEST_ABOUT, null) },
-                    onSupportClintClick = { onNavigate(DEST_SUPPORT_CLINT, null) }
+                    onAboutClick = { onNavigate(DEST_ABOUT, null) }
                 )
             }
         }

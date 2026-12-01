@@ -1192,7 +1192,7 @@ fun DebugPane(activity: SettingsActivity) {
             }
         },
         onOpenGithub = {
-            runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/jhaiian/ClintGecko/issues/new"))) }
+            runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(org.modafox.browser.BrandConfig.GITHUB_ISSUES_NEW_URL))) }
         }
     )
 }
