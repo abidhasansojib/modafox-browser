@@ -428,7 +428,6 @@ object ModaFoxDownloadManager {
                 DownloadCustomScheduleMonitor.rearmAll(appCtx)
                 DownloadStallMonitor.register(appCtx)
                 DownloadWifiLock.register(appCtx)
-                DownloadSpeedHistory.start(applicationScope, downloadsFlow)
                 tryDequeueNext(appCtx)
             }
             initJob = job

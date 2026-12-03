@@ -86,11 +86,17 @@ internal fun libraryTimestamp(item: DownloadItem): Long = item.completedAt.takeI
 @Composable
 internal fun DownloadsLibraryContent(
     state: DownloadsUiState,
+    unfinished: List<DownloadItem>,
     items: List<DownloadItem>,
     gridState: LazyGridState,
     maxContentWidth: Dp?,
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean,
+    onPause: (Int) -> Unit,
+    onResume: (Int) -> Unit,
+    onRetry: (Int) -> Unit,
+    onPauseAll: () -> Unit,
+    onResumeAll: () -> Unit,
     onItemClick: (DownloadItem) -> Unit,
     onItemLongClick: (DownloadItem) -> Unit,
     onShowSheet: (DownloadItem) -> Unit,
@@ -101,8 +107,10 @@ internal fun DownloadsLibraryContent(
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val scope = rememberCoroutineScope()
     val morph = remember(scope) { ViewModeMorphState(scope) }
-    val kindCounts = remember(items) { items.groupingBy { downloadFileKind(it.filename) }.eachCount() }
+    val allCombined = remember(unfinished, items) { unfinished + items }
+    val kindCounts = remember(allCombined) { allCombined.groupingBy { downloadFileKind(it.filename) }.eachCount() }
     val kind = state.libraryKind
+    val visibleUnfinished = remember(unfinished, kind) { if (kind == null) unfinished else unfinished.filter { downloadFileKind(it.filename) == kind } }
     val visible = remember(items, kind) { if (kind == null) items else items.filter { downloadFileKind(it.filename) == kind } }
     val grouped = remember(visible, state.sortKey) {
         if (state.sortKey != DownloadSortKey.DATE) listOf<Pair<LibraryBucket?, List<DownloadItem>>>(null to visible)
@@ -116,20 +124,20 @@ internal fun DownloadsLibraryContent(
     }
 
     Column(Modifier.fillMaxSize()) {
-        if (items.isNotEmpty()) {
+        if (allCombined.isNotEmpty()) {
             LibraryFilterRow(
                 kindCounts = kindCounts,
-                total = items.size,
+                total = allCombined.size,
                 selected = kind,
                 viewMode = state.libraryViewMode,
                 onSelect = { state.libraryKind = it },
                 onOpenViewModes = { state.libraryViewModeDialogOpen = true }
             )
         }
-        if (visible.isEmpty()) {
+        if (visibleUnfinished.isEmpty() && visible.isEmpty()) {
             DownloadsEmptyState(
-                title = stringResource(if (items.isEmpty() && state.searchQuery.isBlank()) R.string.downloads_library_empty_title else R.string.downloads_empty_filtered),
-                hint = if (items.isEmpty() && state.searchQuery.isBlank()) stringResource(R.string.downloads_library_empty_hint) else null,
+                title = stringResource(if (allCombined.isEmpty() && state.searchQuery.isBlank()) R.string.downloads_library_empty_title else R.string.downloads_empty_filtered),
+                hint = if (allCombined.isEmpty() && state.searchQuery.isBlank()) stringResource(R.string.downloads_library_empty_hint) else null,
                 actionLabel = null,
                 onAction = {}
             )
@@ -140,8 +148,14 @@ internal fun DownloadsLibraryContent(
                 state = state,
                 morph = morph,
                 prefs = prefs,
+                unfinished = visibleUnfinished,
                 grouped = grouped,
                 gridState = gridState,
+                onPause = onPause,
+                onResume = onResume,
+                onRetry = onRetry,
+                onPauseAll = onPauseAll,
+                onResumeAll = onResumeAll,
                 onItemClick = onItemClick,
                 onItemLongClick = onItemLongClick,
                 onShowSheet = onShowSheet,
@@ -159,7 +173,7 @@ internal fun DownloadsLibraryContent(
             onDismiss = { state.libraryViewModeDialogOpen = false },
             onSelect = { mode ->
                 state.libraryViewModeDialogOpen = false
-                if (!morph.morphTo(mode)) {
+                if (visibleUnfinished.isNotEmpty() || !morph.morphTo(mode)) {
                     state.libraryViewMode = mode
                     LibraryViewModeStore.save(prefs, mode)
                 }
@@ -173,8 +187,14 @@ private fun LibraryMorphList(
     state: DownloadsUiState,
     morph: ViewModeMorphState,
     prefs: SharedPreferences,
+    unfinished: List<DownloadItem>,
     grouped: List<Pair<LibraryBucket?, List<DownloadItem>>>,
     gridState: LazyGridState,
+    onPause: (Int) -> Unit,
+    onResume: (Int) -> Unit,
+    onRetry: (Int) -> Unit,
+    onPauseAll: () -> Unit,
+    onResumeAll: () -> Unit,
     onItemClick: (DownloadItem) -> Unit,
     onItemLongClick: (DownloadItem) -> Unit,
     onShowSheet: (DownloadItem) -> Unit,
@@ -192,6 +212,10 @@ private fun LibraryMorphList(
     val totalBytes = remember(stats) { stats.sumOf { it.bytes } }
     val mode = state.libraryViewMode
     val bottomPx = with(density) { LibraryBottomPadding.roundToPx() }
+    val canPauseAll = remember(unfinished) {
+        unfinished.any { it.status == DownloadStatus.QUEUED || (it.status in DownloadStatus.ACTIVELY_WORKING && (it.resumable || it.bytesDownloaded == 0L)) }
+    }
+    val canResumeAll = remember(unfinished) { unfinished.any { it.status == DownloadStatus.PAUSED } }
 
     BoxWithConstraints(Modifier.fillMaxSize().viewModePinch(morph)) {
         val viewportWidth = constraints.maxWidth
@@ -207,11 +231,11 @@ private fun LibraryMorphList(
         val sidePadding = with(density) { geometry.horizontalPadding.toDp() }
 
         SideEffect {
-            morph.pinchEnabled = !state.libraryViewModeDialogOpen
+            morph.pinchEnabled = !state.libraryViewModeDialogOpen && unfinished.isEmpty() && tiles.isNotEmpty()
             morph.currentMode = { state.libraryViewMode }
             morph.onStep = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
             morph.captureSession = capture@{
-                if (tiles.isEmpty()) return@capture null
+                if (tiles.isEmpty() || unfinished.isNotEmpty()) return@capture null
                 val current = geometries.getValue(state.libraryViewMode)
                 val scroll = current.scrollFromLazy(gridState.firstVisibleItemIndex, gridState.firstVisibleItemScrollOffset)
                 scope.launch { gridState.stopScroll() }
@@ -242,8 +266,36 @@ private fun LibraryMorphList(
                 horizontalArrangement = Arrangement.spacedBy(style.gridSpacing),
                 verticalArrangement = Arrangement.spacedBy(style.gridSpacing)
             ) {
-                item(key = "summary", span = { GridItemSpan(maxLineSpan) }) {
-                    LibrarySummaryRow(tiles.size, totalBytes, LibraryHeaderInset - sidePadding)
+                if (unfinished.isNotEmpty()) {
+                    item(key = "h_in_progress", span = { GridItemSpan(maxLineSpan) }) {
+                        InProgressHeader(
+                            count = unfinished.size,
+                            canPauseAll = canPauseAll,
+                            canResumeAll = canResumeAll,
+                            inset = (LibraryHeaderInset - sidePadding).coerceAtLeast(0.dp),
+                            onPauseAll = onPauseAll,
+                            onResumeAll = onResumeAll
+                        )
+                    }
+                    items(unfinished, key = { "active_${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { item ->
+                        ActiveDownloadRow(
+                            item = item,
+                            isSelected = item.id in state.selectedIds,
+                            isInSelectionMode = state.isInSelectionMode,
+                            onPause = onPause,
+                            onResume = onResume,
+                            onRetry = onRetry,
+                            onClick = { onItemClick(item) },
+                            onLongClick = { onItemLongClick(item) },
+                            onMore = { onShowSheet(item) },
+                            onRemove = { onRemove(item) }
+                        )
+                    }
+                }
+                if (tiles.isNotEmpty()) {
+                    item(key = "summary", span = { GridItemSpan(maxLineSpan) }) {
+                        LibrarySummaryRow(tiles.size, totalBytes, (LibraryHeaderInset - sidePadding).coerceAtLeast(0.dp))
+                    }
                 }
                 stats.forEachIndexed { section, sectionStats ->
                     val groupItems = grouped[section].second

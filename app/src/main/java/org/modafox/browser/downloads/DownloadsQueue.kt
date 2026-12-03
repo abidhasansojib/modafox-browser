@@ -1,8 +1,6 @@
 package org.modafox.browser.downloads
 
-import android.os.Environment
-import android.os.StatFs
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -10,9 +8,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,11 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,37 +24,27 @@ import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,12 +53,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.ui.AdaptiveWidthContainer
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
 import org.modafox.browser.util.formatRelativeTimestamp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 internal class ChipSpec(val text: String, val icon: ImageVector?, val emphasized: Boolean = false)
 
@@ -96,7 +73,7 @@ internal class StatusInfo(
     val action: (() -> Unit)?
 )
 
-private const val DOT = "  •  "
+private const val DOT = " · "
 
 @Composable
 internal fun downloadStatusInfo(
@@ -272,242 +249,156 @@ internal fun downloadStatusInfo(
 }
 
 @Composable
-internal fun DownloadsQueueContent(
-    state: DownloadsUiState,
-    items: List<DownloadItem>,
-    allItems: List<DownloadItem>,
-    tick: Long,
-    gridState: LazyGridState,
-    maxContentWidth: Dp?,
-    showPulse: Boolean,
-    totalHistory: List<Long>,
-    perItemHistory: Map<Int, List<Long>>,
-    onPause: (Int) -> Unit,
-    onResume: (Int) -> Unit,
-    onRetry: (Int) -> Unit,
-    onPauseAll: () -> Unit,
-    onResumeAll: () -> Unit,
-    onOpenLibrary: () -> Unit,
-    onItemClick: (DownloadItem) -> Unit,
-    onItemLongClick: (DownloadItem) -> Unit,
-    onShowSheet: (DownloadItem) -> Unit,
-    onChangeSettings: (DownloadItem) -> Unit,
-    onRemove: (DownloadItem) -> Unit
-) {
-    val working = items.filter { it.status in DownloadStatus.ACTIVELY_WORKING }
-    val queued = ModaFoxDownloadManager.queuedInOrder(items)
-    val paused = items.filter { it.status == DownloadStatus.PAUSED }
-    val failed = items.filter { it.status == DownloadStatus.FAILED }
-
-    if (items.isEmpty() && !showPulse) {
-        DownloadsEmptyState(
-            title = stringResource(if (state.searchQuery.isBlank()) R.string.downloads_queue_empty_title else R.string.downloads_empty_filtered),
-            hint = if (state.searchQuery.isBlank()) stringResource(R.string.downloads_queue_empty_hint) else null,
-            actionLabel = if (state.searchQuery.isBlank()) stringResource(R.string.downloads_open_library) else null,
-            onAction = onOpenLibrary
-        )
-        return
-    }
-
-    val cardAction: @Composable (DownloadItem) -> Unit = { item ->
-        DownloadCard(
-            item = item,
-            tick = tick,
-            expanded = item.id in state.expandedIds,
-            isSelected = item.id in state.selectedIds,
-            isInSelectionMode = state.isInSelectionMode,
-            history = perItemHistory[item.id].orEmpty(),
-            onClick = { onItemClick(item) },
-            onLongClick = { onItemLongClick(item) },
-            onToggleExpand = { state.toggleExpanded(item.id) },
-            onPause = onPause, onResume = onResume, onRetry = onRetry,
-            onMore = { onShowSheet(item) },
-            onChangeSettings = { onChangeSettings(item) },
-            onRemove = { onRemove(item) }
-        )
-    }
-
-    AdaptiveWidthContainer(maxContentWidth) {
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 340.dp),
-            state = gridState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = 4.dp, bottom = 112.dp)
-        ) {
-            if (showPulse) {
-                item(key = "pulse", span = { GridItemSpan(maxLineSpan) }) {
-                    PulseCard(allItems = allItems, tick = tick, history = totalHistory, onPauseAll = onPauseAll, onResumeAll = onResumeAll)
-                }
-            }
-            if (items.isEmpty()) {
-                item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
-                    Text(
-                        stringResource(R.string.downloads_empty_filtered),
-                        color = LocalModaFoxColors.current.secondaryText, fontSize = 14.sp, textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth().padding(32.dp)
-                    )
-                }
-            }
-            if (working.isNotEmpty()) {
-                item(key = "h_working", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(stringResource(R.string.downloads_group_downloading), working.size) }
-                items(working, key = { it.id }) { cardAction(it) }
-            }
-            if (queued.isNotEmpty()) {
-                item(key = "h_queued", span = { GridItemSpan(maxLineSpan) }) {
-                    GroupHeader(stringResource(R.string.downloads_group_up_next), queued.size, stringResource(R.string.downloads_up_next_hint))
-                }
-                items(queued, key = { it.id }) { item ->
-                    UpNextRow(
-                        item = item,
-                        position = queued.indexOf(item) + 1,
-                        isFirst = queued.firstOrNull()?.id == item.id,
-                        isLast = queued.lastOrNull()?.id == item.id,
-                        isSelected = item.id in state.selectedIds,
-                        isInSelectionMode = state.isInSelectionMode,
-                        onClick = { onItemClick(item) },
-                        onLongClick = { onItemLongClick(item) },
-                        onMoveUp = { ModaFoxDownloadManager.moveInQueue(item.id, -1) },
-                        onMoveDown = { ModaFoxDownloadManager.moveInQueue(item.id, 1) },
-                        onPause = { onPause(item.id) },
-                        onRemove = { onRemove(item) },
-                        onMore = { onShowSheet(item) }
-                    )
-                }
-            }
-            if (paused.isNotEmpty()) {
-                item(key = "h_paused", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(stringResource(R.string.downloads_group_paused), paused.size) }
-                items(paused, key = { it.id }) { cardAction(it) }
-            }
-            if (failed.isNotEmpty()) {
-                item(key = "h_failed", span = { GridItemSpan(maxLineSpan) }) { GroupHeader(stringResource(R.string.downloads_group_failed), failed.size) }
-                items(failed, key = { it.id }) { cardAction(it) }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun GroupHeader(title: String, count: Int?, trailing: String? = null) {
-    val colors = LocalModaFoxColors.current
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(title, color = colors.primary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        if (count != null) {
-            Spacer(Modifier.width(8.dp))
-            Text(count.toString(), color = colors.secondaryText, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-        }
-        Spacer(Modifier.weight(1f))
-        if (trailing != null) {
-            Text(trailing, color = colors.secondaryText, fontSize = 12.sp, textAlign = TextAlign.End, modifier = Modifier.padding(start = 12.dp))
-        }
-    }
-}
-
-@Composable
-private fun PulseCard(
-    allItems: List<DownloadItem>,
-    tick: Long,
-    history: List<Long>,
+internal fun InProgressHeader(
+    count: Int,
+    canPauseAll: Boolean,
+    canResumeAll: Boolean,
+    inset: Dp,
     onPauseAll: () -> Unit,
     onResumeAll: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val context = LocalContext.current
-    val workingCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING }
-    val transferring = allItems.any { it.status == DownloadStatus.DOWNLOADING || it.status == DownloadStatus.CONNECTING || it.status == DownloadStatus.RETRYING }
-    val queuedCount = allItems.count { it.status == DownloadStatus.QUEUED }
-    val pausedCount = allItems.count { it.status == DownloadStatus.PAUSED }
-    val speed = allItems.sumOf { if (it.status == DownloadStatus.DOWNLOADING) it.speedBytesPerSec else 0L }
-    val remaining = allItems.filter { it.status in DownloadStatus.NOT_FINISHED && it.totalBytes > 0L }
-        .sumOf { (it.totalBytes - it.bytesDownloaded).coerceAtLeast(0L) }
-    val peak = history.maxOrNull() ?: 0L
-    val freeBytes by produceState(initialValue = -1L, tick / 15L) {
-        value = withContext(Dispatchers.IO) {
-            runCatching { StatFs(Environment.getExternalStorageDirectory().path).availableBytes }.getOrDefault(-1L)
-        }
-    }
-    val speedText = formatFileSize(speed)
-    val speedNumber = speedText.substringBeforeLast(' ', speedText)
-    val speedUnit = context.getString(R.string.download_speed_only, speedText.substringAfterLast(' ', "")).trim()
-
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(colors.cardBackground)
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(start = inset, end = inset, top = 12.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(if (transferring) colors.primary else colors.secondaryText))
-            Spacer(Modifier.width(8.dp))
+        Text(
+            text = "${stringResource(R.string.downloads_group_downloading)} ($count)",
+            color = colors.onSurface,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f)
+        )
+        if (count > 1 && canPauseAll) {
             Text(
-                stringResource(if (transferring) R.string.downloads_pulse_live else R.string.downloads_pulse_idle),
-                color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.6.sp,
-                modifier = Modifier.weight(1f)
+                text = stringResource(R.string.downloads_pause_all),
+                color = colors.primary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onPauseAll)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
             )
-            if (freeBytes >= 0L) {
-                Text(
-                    stringResource(R.string.downloads_pulse_free_space, formatFileSize(freeBytes)),
-                    color = colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(colors.primary.copy(alpha = 0.10f)).padding(horizontal = 10.dp, vertical = 4.dp)
+        } else if (count > 1 && canResumeAll) {
+            Text(
+                text = stringResource(R.string.downloads_resume_all),
+                color = colors.primary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onResumeAll)
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun ActiveDownloadRow(
+    item: DownloadItem,
+    isSelected: Boolean,
+    isInSelectionMode: Boolean,
+    onPause: (Int) -> Unit,
+    onResume: (Int) -> Unit,
+    onRetry: (Int) -> Unit,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    onMore: () -> Unit,
+    onRemove: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    val context = LocalContext.current
+    val info = downloadStatusInfo(item, onPause, onResume, onRetry)
+    val accent = when {
+        info.isError -> colors.colorError
+        info.muted -> colors.secondaryText
+        else -> colors.primary
+    }
+    val subtitle = when (item.status) {
+        DownloadStatus.DOWNLOADING -> buildList {
+            add(info.headline)
+            info.chips.filter { it.emphasized }.forEach { add(it.text) }
+        }.joinToString(DOT)
+        DownloadStatus.PAUSED -> buildList {
+            add(info.headline)
+            if (item.bytesDownloaded > 0L) {
+                add(
+                    if (item.totalBytes > 0L) {
+                        context.getString(R.string.downloads_bytes_of, formatFileSize(item.bytesDownloaded), formatFileSize(item.totalBytes))
+                    } else formatFileSize(item.bytesDownloaded)
                 )
             }
-        }
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(speedNumber, color = colors.onSurface, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.8).sp)
-            Spacer(Modifier.width(6.dp))
-            Text(speedUnit, color = colors.secondaryText, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(bottom = 4.dp))
-            Spacer(Modifier.weight(1f))
-            if (peak > 0L) {
+        }.joinToString(DOT)
+        DownloadStatus.QUEUED -> buildList {
+            add(info.headline)
+            if (item.totalBytes > 0L) add(formatFileSize(item.totalBytes))
+        }.joinToString(DOT)
+        DownloadStatus.FAILED -> info.detail?.takeIf { it.isNotBlank() } ?: info.headline
+        else -> info.headline
+    }
+
+    SwipeActionsBox(
+        enabled = !isInSelectionMode,
+        shape = RectangleShape,
+        startAction = if (info.action != null && info.actionIcon != null) {
+            SwipeAction(info.actionLabel, info.actionIcon, colors.primary, colors.onPrimary, info.action)
+        } else null,
+        endAction = SwipeAction(stringResource(R.string.action_delete), Icons.Filled.Delete, colors.colorErrorContainer, colors.colorOnErrorContainer, onRemove),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(if (isSelected) colors.primary.copy(alpha = 0.14f).compositeOver(colors.background) else colors.background)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DownloadThumb(
+                item = item,
+                modifier = Modifier.size(44.dp),
+                requestPx = rememberPx(44.dp),
+                corner = 10.dp,
+                iconSize = 22.dp,
+                selected = isSelected
+            )
+            Column(Modifier.weight(1f).padding(start = 12.dp, end = 4.dp)) {
                 Text(
-                    stringResource(R.string.downloads_pulse_peak, formatFileSize(peak)),
-                    color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp)
+                    text = item.filename,
+                    color = colors.onSurface,
+                    fontSize = 15.sp,
+                    lineHeight = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.MiddleEllipsis
                 )
-            }
-        }
-        if (LocalDownloadAppearance.current.showTotalGraph) {
-            SpeedGraph(samples = history, color = colors.primary, modifier = Modifier.fillMaxWidth().height(56.dp))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            PulseStat(
-                value = pluralStringResource(R.plurals.downloads_pulse_active, workingCount, workingCount),
-                label = pluralStringResource(R.plurals.downloads_pulse_queued, queuedCount, queuedCount),
-                modifier = Modifier.weight(1f)
-            )
-            PulseStat(
-                value = if (remaining > 0L) formatFileSize(remaining) else "—",
-                label = stringResource(R.string.downloads_pulse_left),
-                modifier = Modifier.weight(1f)
-            )
-            PulseStat(
-                value = if (speed > 0L && remaining > 0L) formatEta(context, remaining / speed) else "—",
-                label = stringResource(R.string.downloads_pulse_eta),
-                modifier = Modifier.weight(1f)
-            )
-        }
-        if (workingCount + queuedCount > 0 || pausedCount > 0) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (workingCount + queuedCount > 0) {
-                    PillButton(
-                        label = stringResource(R.string.downloads_pause_all),
-                        icon = Icons.Filled.Pause,
-                        filled = true,
-                        onClick = onPauseAll,
-                        modifier = Modifier.weight(1f)
-                    )
+                Text(
+                    text = subtitle,
+                    color = if (info.isError) colors.colorError else colors.secondaryText,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+                if (info.progress != DownloadRowProgress.None) {
+                    Spacer(Modifier.height(6.dp))
+                    DownloadProgressBar(info.progress, accent)
                 }
-                if (pausedCount > 0) {
-                    PillButton(
-                        label = stringResource(R.string.downloads_resume_all),
-                        icon = Icons.Filled.PlayArrow,
-                        filled = workingCount + queuedCount == 0,
-                        onClick = onResumeAll,
-                        modifier = Modifier.weight(1f)
-                    )
+            }
+            if (!isInSelectionMode) {
+                if (info.action != null && info.actionIcon != null) {
+                    IconButton(onClick = info.action, modifier = Modifier.size(40.dp)) {
+                        Icon(info.actionIcon, contentDescription = info.actionLabel, tint = accent, modifier = Modifier.size(20.dp))
+                    }
+                }
+                IconButton(onClick = onMore, modifier = Modifier.size(40.dp)) {
+                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.download_more_desc), tint = colors.iconTint, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -515,11 +406,13 @@ private fun PulseCard(
 }
 
 @Composable
-private fun PulseStat(value: String, label: String, modifier: Modifier) {
-    val colors = LocalModaFoxColors.current
-    Column(modifier) {
-        Text(value, color = colors.onSurface, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
-        Text(label, color = colors.secondaryText, fontSize = 11.sp, lineHeight = 14.sp)
+private fun DownloadProgressBar(progress: DownloadRowProgress, color: Color) {
+    val track = color.copy(alpha = 0.16f)
+    val mod = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape)
+    when (progress) {
+        DownloadRowProgress.None -> {}
+        DownloadRowProgress.Indeterminate -> LinearProgressIndicator(modifier = mod, color = color, trackColor = track)
+        is DownloadRowProgress.Determinate -> LinearProgressIndicator(progress = { progress.fraction.coerceIn(0f, 1f) }, modifier = mod, color = color, trackColor = track, drawStopIndicator = {})
     }
 }
 
@@ -533,434 +426,33 @@ internal fun PillButton(
     danger: Boolean = false
 ) {
     val colors = LocalModaFoxColors.current
-    val background = when {
+    val bg = when {
         danger -> colors.colorErrorContainer
         filled -> colors.primary
-        else -> colors.primary.copy(alpha = 0.12f)
+        else -> colors.surfaceVariant
     }
-    val content = when {
+    val fg = when {
         danger -> colors.colorOnErrorContainer
         filled -> colors.onPrimary
         else -> colors.onSurface
     }
+    val shape = RoundedCornerShape(14.dp)
     Row(
         modifier
-            .height(46.dp)
-            .clip(RoundedCornerShape(23.dp))
-            .background(background)
+            .height(42.dp)
+            .clip(shape)
+            .background(bg)
+            .then(if (!filled && !danger) Modifier.border(1.dp, colors.divider, shape) else Modifier)
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
         }
-        Text(label, color = content, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun DownloadCard(
-    item: DownloadItem,
-    tick: Long,
-    expanded: Boolean,
-    isSelected: Boolean,
-    isInSelectionMode: Boolean,
-    history: List<Long>,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onToggleExpand: () -> Unit,
-    onPause: (Int) -> Unit,
-    onResume: (Int) -> Unit,
-    onRetry: (Int) -> Unit,
-    onMore: () -> Unit,
-    onChangeSettings: () -> Unit,
-    onRemove: () -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    val appearance = LocalDownloadAppearance.current
-    val density = appearance.density
-    val ring = appearance.progressStyle == DownloadProgressStyle.RING
-    val info = downloadStatusInfo(item, onPause, onResume, onRetry)
-    val parts = downloadPartFractions(item)
-    val accent = if (info.isError) colors.colorError else if (info.muted) colors.secondaryText else colors.primary
-    val rowColor = if (isSelected) colors.primary.copy(alpha = 0.14f).compositeOver(colors.background) else colors.background
-
-    SwipeActionsBox(
-        enabled = !isInSelectionMode,
-        shape = RectangleShape,
-        startAction = info.action?.let { action ->
-            SwipeAction(info.actionLabel, info.actionIcon ?: Icons.Filled.PlayArrow, colors.primary, colors.onPrimary, action)
-        },
-        endAction = SwipeAction(stringResource(R.string.action_delete), Icons.Filled.Delete, colors.colorErrorContainer, colors.colorOnErrorContainer, onRemove),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .background(rowColor)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(start = 16.dp, end = 4.dp, top = density.outer + 8.dp, bottom = density.outer + 8.dp),
-            verticalArrangement = Arrangement.spacedBy(density.gap)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (ring) {
-                    Box(Modifier.size(56.dp), contentAlignment = Alignment.Center) {
-                        ProgressRing(progress = info.progress, color = accent, modifier = Modifier.fillMaxSize())
-                        if (appearance.showThumbnail) {
-                            DownloadThumb(
-                                item = item,
-                                modifier = Modifier.size(38.dp),
-                                requestPx = rememberPx(38.dp),
-                                corner = 10.dp,
-                                iconSize = 20.dp,
-                                showDuration = false,
-                                selected = isSelected
-                            )
-                        } else if (info.percent != null) {
-                            Text("${info.percent}%", color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                } else if (appearance.showThumbnail) {
-                    DownloadThumb(
-                        item = item,
-                        modifier = Modifier.size(44.dp),
-                        requestPx = rememberPx(44.dp),
-                        corner = 12.dp,
-                        iconSize = 22.dp,
-                        showDuration = false,
-                        selected = isSelected
-                    )
-                }
-                Column(Modifier.weight(1f).padding(start = if (ring || appearance.showThumbnail) 14.dp else 0.dp, end = 4.dp)) {
-                    Text(
-                        item.filename, color = colors.onSurface, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal,
-                        maxLines = if (expanded) 4 else 1,
-                        overflow = if (expanded) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (info.percent != null) {
-                            Text("${info.percent}%", color = accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        Text(
-                            info.headline, color = if (info.isError) colors.colorError else colors.secondaryText,
-                            fontSize = 14.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    if (!expanded && info.chips.isNotEmpty()) {
-                        Text(
-                            info.chips.joinToString(DOT) { it.text },
-                            color = colors.secondaryText, fontSize = 12.sp, lineHeight = 16.sp,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 1.dp)
-                        )
-                    }
-                    if (appearance.showSource) {
-                        sourceHost(item)?.let {
-                            Text(it, color = colors.secondaryText, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-                if (info.action != null && info.actionIcon != null) {
-                    IconButton(onClick = info.action) {
-                        Icon(info.actionIcon, contentDescription = info.actionLabel, tint = colors.onSurface)
-                    }
-                }
-                if (!isInSelectionMode) {
-                    IconButton(onClick = onMore) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.download_more_desc), tint = colors.iconTint)
-                    }
-                } else {
-                    Spacer(Modifier.width(12.dp))
-                }
-            }
-            Column(Modifier.padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(density.gap)) {
-                if (!ring) {
-                    DownloadProgressBar(info.progress, accent)
-                }
-                if (info.detail != null) {
-                    Text(
-                        info.detail,
-                        color = if (info.isError) colors.colorError else colors.secondaryText, fontSize = 13.sp, lineHeight = 18.sp,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(
-                            if (info.isError) colors.colorError.copy(alpha = 0.10f) else colors.primary.copy(alpha = 0.06f)
-                        ).padding(horizontal = 12.dp, vertical = 8.dp)
-                    )
-                }
-                if (info.hint != null) {
-                    Text(info.hint, color = colors.secondaryText, fontSize = 12.sp, lineHeight = 16.sp)
-                }
-                if (expanded && info.chips.isNotEmpty()) {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        info.chips.forEach { StatChip(it.text, it.icon, it.emphasized) }
-                    }
-                }
-                if (parts != null && !expanded && appearance.showParts) {
-                    val strip = remember(parts) { SegmentMap.downsample(parts, SegmentMap.STRIP_BUCKETS) }
-                    PartsStrip(
-                        fractions = strip, color = accent, cellHeight = 6.dp,
-                        gap = when {
-                            strip.size > 64 -> 0.dp
-                            strip.size > 32 -> 1.dp
-                            else -> 2.dp
-                        }
-                    )
-                }
-                if (parts != null) {
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable(onClick = onToggleExpand).padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            if (item.isStream) stringResource(R.string.downloads_segments_summary, item.segmentsCompleted, item.segmentsTotal)
-                            else stringResource(
-                                R.string.downloads_parts_summary,
-                                if (DownloadAutoTuner.isAuto(item.multithreadingParts)) item.activeConnections else item.multithreadingParts,
-                                parts.count { it >= 1f }, parts.size
-                            ),
-                            color = colors.secondaryText, fontSize = 12.sp, modifier = Modifier.weight(1f)
-                        )
-                        Icon(
-                            if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                            contentDescription = stringResource(if (expanded) R.string.downloads_collapse else R.string.downloads_expand),
-                            tint = colors.secondaryText, modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                AnimatedVisibility(visible = expanded) {
-                    ExpandedDetails(item = item, info = info, parts = parts, history = history, accent = accent, onMore = onMore, onChangeSettings = onChangeSettings, onRemove = onRemove)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ExpandedDetails(
-    item: DownloadItem,
-    info: StatusInfo,
-    parts: List<Float>?,
-    history: List<Long>,
-    accent: androidx.compose.ui.graphics.Color,
-    onMore: () -> Unit,
-    onChangeSettings: () -> Unit,
-    onRemove: () -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (history.size >= 2 && LocalDownloadAppearance.current.showItemGraph) {
-            val nonZero = history.filter { it > 0L }
-            val average = if (nonZero.isNotEmpty()) nonZero.sum() / nonZero.size else 0L
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.primary.copy(alpha = 0.06f)).padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Row {
-                    Text(stringResource(R.string.downloads_speed_graph_title), color = colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Text(
-                        stringResource(R.string.downloads_speed_avg_peak, formatFileSize(average), formatFileSize(history.max())),
-                        color = colors.secondaryText, fontSize = 12.sp
-                    )
-                }
-                SpeedGraph(samples = history, color = accent, modifier = Modifier.fillMaxWidth().height(72.dp))
-            }
-        }
-        if (parts != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    if (item.isStream) stringResource(R.string.downloads_segments_summary, item.segmentsCompleted, item.segmentsTotal)
-                    else stringResource(R.string.downloads_parts_title),
-                    color = colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.Bold
-                )
-                if (item.isStream && parts.size > 16) {
-                    val cell = when {
-                        parts.size > 1024 -> 5.dp
-                        parts.size > 256 -> 6.dp
-                        else -> 8.dp
-                    }
-                    val gap = if (parts.size > 256) 1.dp else 2.dp
-                    PartsStrip(fractions = parts, color = accent, cellHeight = cell, gap = gap, minCellWidth = cell, maxHeight = 240.dp)
-                } else {
-                    PartsStrip(fractions = parts, color = accent, columns = 16, cellHeight = 14.dp, gap = 3.dp)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    LegendDot(accent, stringResource(R.string.downloads_parts_done))
-                    LegendDot(accent.copy(alpha = 0.55f), stringResource(R.string.downloads_parts_active))
-                    LegendDot(colors.primary.copy(alpha = 0.12f), stringResource(R.string.downloads_parts_waiting))
-                }
-            }
-        }
-        val host = sourceHost(item)
-        if (host != null) {
-            Text(host, color = colors.secondaryText, fontSize = 12.sp)
-        }
-        if (item.status in DownloadStatus.NOT_FINISHED) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                SettingChip(
-                    text = if (item.speedLimitBytesPerSec > 0L) context.getString(R.string.download_speed_only, formatFileSize(item.speedLimitBytesPerSec))
-                    else stringResource(R.string.downloads_setting_no_limit),
-                    icon = Icons.Filled.Speed, active = item.speedLimitBytesPerSec > 0L, onClick = onChangeSettings
-                )
-                SettingChip(
-                    text = stringResource(R.string.downloads_setting_wifi_only),
-                    icon = Icons.Filled.Wifi, active = item.unmeteredOnly, onClick = onChangeSettings
-                )
-                if (!item.isStream) {
-                    SettingChip(
-                        text = when {
-                            !DownloadAutoTuner.isAuto(item.multithreadingParts) ->
-                                pluralStringResource(R.plurals.downloads_setting_connections, item.multithreadingParts, item.multithreadingParts)
-                            item.activeConnections > 0 -> stringResource(
-                                R.string.downloads_setting_auto_value,
-                                pluralStringResource(R.plurals.downloads_setting_connections, item.activeConnections, item.activeConnections)
-                            )
-                            else -> stringResource(R.string.download_setting_auto)
-                        },
-                        icon = Icons.Filled.Layers, active = false, onClick = onChangeSettings
-                    )
-                }
-                SettingChip(text = stringResource(R.string.downloads_setting_more), icon = Icons.Filled.Tune, active = false, onClick = onChangeSettings)
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (info.action != null) {
-                PillButton(label = info.actionLabel, icon = info.actionIcon, filled = true, onClick = info.action, modifier = Modifier.weight(1f))
-            }
-            PillButton(
-                label = stringResource(if (item.status == DownloadStatus.FAILED) R.string.action_delete else R.string.action_cancel),
-                icon = null, filled = false, onClick = onRemove, modifier = Modifier.weight(1f)
-            )
-            Box(
-                Modifier.size(46.dp).clip(CircleShape).background(colors.primary.copy(alpha = 0.12f)).clickable(onClick = onMore),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.download_more_desc), tint = colors.onSurface)
-            }
-        }
-    }
-}
-
-@Composable
-private fun DownloadProgressBar(progress: DownloadRowProgress, color: androidx.compose.ui.graphics.Color) {
-    val track = LocalModaFoxColors.current.primary.copy(alpha = 0.14f)
-    val modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape)
-    when (progress) {
-        is DownloadRowProgress.Determinate -> LinearProgressIndicator(progress = { progress.fraction.coerceIn(0f, 1f) }, modifier = modifier, color = color, trackColor = track)
-        is DownloadRowProgress.Indeterminate -> LinearProgressIndicator(modifier = modifier, color = color, trackColor = track)
-        is DownloadRowProgress.None -> Unit
-    }
-}
-
-@Composable
-private fun LegendDot(color: androidx.compose.ui.graphics.Color, label: String) {
-    val colors = LocalModaFoxColors.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(color))
-        Spacer(Modifier.width(5.dp))
-        Text(label, color = colors.secondaryText, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun SettingChip(text: String, icon: ImageVector, active: Boolean, onClick: () -> Unit) {
-    val colors = LocalModaFoxColors.current
-    Row(
-        Modifier
-            .height(36.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (active) colors.primary.copy(alpha = 0.18f) else colors.primary.copy(alpha = 0.07f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = null, tint = if (active) colors.primary else colors.secondaryText, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(text, color = if (active) colors.primary else colors.onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-@Composable
-private fun UpNextRow(
-    item: DownloadItem,
-    position: Int,
-    isFirst: Boolean,
-    isLast: Boolean,
-    isSelected: Boolean,
-    isInSelectionMode: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onPause: () -> Unit,
-    onRemove: () -> Unit,
-    onMore: () -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    val shape = RectangleShape
-    val started = item.bytesDownloaded > 0L
-    val pct = item.progressPercent
-    val sizeMeta = when {
-        started && item.totalBytes > 0 -> stringResource(R.string.downloads_bytes_of, formatFileSize(item.bytesDownloaded), formatFileSize(item.totalBytes))
-        started -> formatFileSize(item.bytesDownloaded)
-        item.totalBytes > 0 -> formatFileSize(item.totalBytes)
-        else -> stringResource(R.string.downloads_size_unknown)
-    }
-    val meta = listOfNotNull(
-        sizeMeta,
-        if (started && pct >= 0) "$pct%" else null,
-        if (item.unmeteredOnly) stringResource(R.string.downloads_setting_wifi_only) else null,
-        sourceHost(item)
-    ).joinToString(DOT)
-    SwipeActionsBox(
-        enabled = !isInSelectionMode,
-        shape = shape,
-        startAction = SwipeAction(stringResource(R.string.downloads_action_pause), Icons.Filled.Pause, colors.primary, colors.onPrimary, onPause),
-        endAction = SwipeAction(stringResource(R.string.action_delete), Icons.Filled.Delete, colors.colorErrorContainer, colors.colorOnErrorContainer, onRemove),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(if (isSelected) colors.primary.copy(alpha = 0.14f).compositeOver(colors.background) else colors.background)
-                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                .padding(start = 16.dp, end = 2.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                position.toString(),
-                color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
-                modifier = Modifier.width(22.dp)
-            )
-            DownloadThumb(item = item, modifier = Modifier.size(42.dp), requestPx = rememberPx(42.dp), iconSize = 20.dp, selected = isSelected)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(item.filename, color = colors.onSurface, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
-                Text(
-                    listOf(stringResource(R.string.download_status_queued), meta).filter { it.isNotBlank() }.joinToString(DOT),
-                    color = colors.secondaryText, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                if (started && pct >= 0) {
-                    Spacer(Modifier.height(6.dp))
-                    DownloadProgressBar(DownloadRowProgress.Determinate(pct / 100f), colors.primary.copy(alpha = 0.6f))
-                }
-            }
-            if (!isInSelectionMode) {
-                IconButton(onClick = onMoveUp, enabled = !isFirst) {
-                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = stringResource(R.string.downloads_move_up), tint = if (isFirst) colors.divider else colors.iconTint)
-                }
-                IconButton(onClick = onMoveDown, enabled = !isLast) {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = stringResource(R.string.downloads_move_down), tint = if (isLast) colors.divider else colors.iconTint)
-                }
-                IconButton(onClick = onMore) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.download_more_desc), tint = colors.iconTint)
-                }
-            }
-        }
+        Text(label, color = fg, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

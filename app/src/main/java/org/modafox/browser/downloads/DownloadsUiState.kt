@@ -7,16 +7,11 @@ import org.modafox.browser.ui.listscreen.ListSortOrder
 
 enum class DownloadSortKey { NAME, DATE, SIZE, STATUS }
 
-enum class DownloadsSection { QUEUE, LIBRARY }
-
 class DownloadsUiState {
-    var section by mutableStateOf(DownloadsSection.QUEUE)
-    var sectionInitialized by mutableStateOf(false)
     var libraryKind by mutableStateOf<DownloadFileKind?>(null)
     var libraryViewMode by mutableStateOf(LibraryViewMode.Default)
     var appearance by mutableStateOf(DownloadAppearance())
     var libraryViewModeDialogOpen by mutableStateOf(false)
-    var expandedIds by mutableStateOf<Set<Int>>(emptySet())
     var sheetItemId by mutableStateOf<Int?>(null)
     var selectionSheetOpen by mutableStateOf(false)
 
@@ -49,10 +44,6 @@ class DownloadsUiState {
     var conflictDialogRequest by mutableStateOf<DownloadConflictDialogRequest?>(null)
 
     val selectedCount get() = selectedIds.size
-
-    fun toggleExpanded(id: Int) {
-        expandedIds = if (id in expandedIds) expandedIds - id else expandedIds + id
-    }
 
     fun toggleSelection(id: Int) {
         selectedIds = if (id in selectedIds) selectedIds - id else selectedIds + id

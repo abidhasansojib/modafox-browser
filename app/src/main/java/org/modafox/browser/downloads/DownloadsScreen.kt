@@ -39,7 +39,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,29 +86,20 @@ fun DownloadsScreen(
     onSubmitManualDownload: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val totalHistory by DownloadSpeedHistory.total.collectAsState()
-    val perItemHistory by DownloadSpeedHistory.perItem.collectAsState()
-
-    val unfinished = remember(allItems) { allItems.filter { it.status != DownloadStatus.COMPLETE } }
+    val unfinished = remember(allItems) {
+        allItems.filter { it.status != DownloadStatus.COMPLETE }
+            .sortedWith(compareBy<DownloadItem>({ statusPriority[it.status] ?: 99 }, { it.queueOrder }, { -it.startedAt }))
+    }
     val finished = remember(allItems, state.sortKey, state.sortOrder) {
         sortDownloads(allItems.filter { it.status == DownloadStatus.COMPLETE }, state.sortKey, state.sortOrder)
     }
     val query = state.searchQuery.trim().lowercase()
-    val queueItems = remember(unfinished, query) { if (query.isBlank()) unfinished else unfinished.filter { it.filename.lowercase().contains(query) } }
-    val libraryItems = remember(finished, query) { if (query.isBlank()) finished else finished.filter { it.filename.lowercase().contains(query) } }
-    val displayed = if (state.section == DownloadsSection.QUEUE) queueItems else libraryItems
+    val filteredUnfinished = remember(unfinished, query) { if (query.isBlank()) unfinished else unfinished.filter { it.filename.lowercase().contains(query) } }
+    val filteredFinished = remember(finished, query) { if (query.isBlank()) finished else finished.filter { it.filename.lowercase().contains(query) } }
+    val displayed = remember(filteredUnfinished, filteredFinished) { filteredUnfinished + filteredFinished }
     val selectedItems = remember(allItems, state.selectedIds) { allItems.filter { it.id in state.selectedIds } }
-    val queueGridState = rememberLazyGridState()
-    val libraryGridState = rememberLazyGridState()
-    val activeGridState = if (state.section == DownloadsSection.QUEUE) queueGridState else libraryGridState
-    val fabExpanded by remember(activeGridState) { derivedStateOf { activeGridState.firstVisibleItemIndex == 0 } }
-
-    LaunchedEffect(allItems.isNotEmpty()) {
-        if (allItems.isNotEmpty() && !state.sectionInitialized) {
-            state.section = if (unfinished.isNotEmpty()) DownloadsSection.QUEUE else DownloadsSection.LIBRARY
-            state.sectionInitialized = true
-        }
-    }
+    val gridState = rememberLazyGridState()
+    val fabExpanded by remember(gridState) { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
 
     val resumeAll = { allItems.filter { it.status == DownloadStatus.PAUSED }.forEach { onResume(it.id) } }
     val pauseAll = {
@@ -126,8 +116,8 @@ fun DownloadsScreen(
                 DownloadTapAction.SHEET -> state.sheetItemId = item.id
                 DownloadTapAction.SHARE -> itemActions.onShare(item)
             }
-            item.status == DownloadStatus.QUEUED -> state.sheetItemId = item.id
-            else -> state.toggleExpanded(item.id)
+            item.status == DownloadStatus.FAILED -> onRetry(item.id)
+            else -> state.sheetItemId = item.id
         }
     }
     val onItemLongClick: (DownloadItem) -> Unit = { item ->
@@ -162,52 +152,28 @@ fun DownloadsScreen(
                     onResumeAll = resumeAll,
                     onPauseAll = pauseAll
                 )
-                SectionSwitch(
-                    section = state.section,
-                    queueCount = unfinished.size,
-                    libraryCount = allItems.size - unfinished.size,
-                    activeCount = allItems.count { it.status in DownloadStatus.ACTIVELY_WORKING },
-                    onSelect = { state.section = it }
-                )
             }
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (state.section == DownloadsSection.QUEUE) {
-                    DownloadsQueueContent(
-                        state = state,
-                        items = queueItems,
-                        allItems = allItems,
-                        tick = tick,
-                        gridState = queueGridState,
-                        maxContentWidth = maxContentWidth,
-                        showPulse = unfinished.isNotEmpty() && query.isBlank() && state.appearance.showLiveStats,
-                        totalHistory = totalHistory,
-                        perItemHistory = perItemHistory,
-                        onPause = onPause, onResume = onResume, onRetry = onRetry,
-                        onPauseAll = pauseAll,
-                        onResumeAll = resumeAll,
-                        onOpenLibrary = { state.section = DownloadsSection.LIBRARY },
-                        onItemClick = onItemClick,
-                        onItemLongClick = onItemLongClick,
-                        onShowSheet = { state.sheetItemId = it.id },
-                        onChangeSettings = { itemActions.onChangeSettings(it) },
-                        onRemove = { itemActions.onRemove(it) }
-                    )
-                } else {
-                    DownloadsLibraryContent(
-                        state = state,
-                        items = libraryItems,
-                        gridState = libraryGridState,
-                        maxContentWidth = maxContentWidth,
-                        hideStatusBar = hideStatusBar,
-                        hideSystemNavigation = hideSystemNavigation,
-                        onItemClick = onItemClick,
-                        onItemLongClick = onItemLongClick,
-                        onShowSheet = { state.sheetItemId = it.id },
-                        onShare = { itemActions.onShare(it) },
-                        onRemove = { itemActions.onRemove(it) }
-                    )
-                }
+                DownloadsLibraryContent(
+                    state = state,
+                    unfinished = filteredUnfinished,
+                    items = filteredFinished,
+                    gridState = gridState,
+                    maxContentWidth = maxContentWidth,
+                    hideStatusBar = hideStatusBar,
+                    hideSystemNavigation = hideSystemNavigation,
+                    onPause = onPause,
+                    onResume = onResume,
+                    onRetry = onRetry,
+                    onPauseAll = pauseAll,
+                    onResumeAll = resumeAll,
+                    onItemClick = onItemClick,
+                    onItemLongClick = onItemLongClick,
+                    onShowSheet = { state.sheetItemId = it.id },
+                    onShare = { itemActions.onShare(it) },
+                    onRemove = { itemActions.onRemove(it) }
+                )
 
                 if (state.isInSelectionMode) {
                     SelectionActionBar(
@@ -378,23 +344,21 @@ private fun DownloadsToolbar(
             IconButton(onClick = { state.isSearchMode = true }) {
                 Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.downloads_search), tint = colors.iconTint)
             }
-            if (state.section == DownloadsSection.LIBRARY) {
-                Box {
-                    IconButton(onClick = { state.sortMenuOpen = true }) {
-                        Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.downloads_sort), tint = colors.iconTint)
-                    }
-                    DownloadsSortMenu(
-                        expanded = state.sortMenuOpen,
-                        onDismiss = { state.sortMenuOpen = false },
-                        sortKey = state.sortKey, sortOrder = state.sortOrder,
-                        onSortByName = { applySort(DownloadSortKey.NAME, defaultSortOrder(DownloadSortKey.NAME)) },
-                        onSortByDate = { applySort(DownloadSortKey.DATE, defaultSortOrder(DownloadSortKey.DATE)) },
-                        onSortBySize = { applySort(DownloadSortKey.SIZE, defaultSortOrder(DownloadSortKey.SIZE)) },
-                        onSortByStatus = { applySort(DownloadSortKey.STATUS, defaultSortOrder(DownloadSortKey.STATUS)) },
-                        onSortAscending = { applySort(state.sortKey, ListSortOrder.ASCENDING) },
-                        onSortDescending = { applySort(state.sortKey, ListSortOrder.DESCENDING) }
-                    )
+            Box {
+                IconButton(onClick = { state.sortMenuOpen = true }) {
+                    Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = stringResource(R.string.downloads_sort), tint = colors.iconTint)
                 }
+                DownloadsSortMenu(
+                    expanded = state.sortMenuOpen,
+                    onDismiss = { state.sortMenuOpen = false },
+                    sortKey = state.sortKey, sortOrder = state.sortOrder,
+                    onSortByName = { applySort(DownloadSortKey.NAME, defaultSortOrder(DownloadSortKey.NAME)) },
+                    onSortByDate = { applySort(DownloadSortKey.DATE, defaultSortOrder(DownloadSortKey.DATE)) },
+                    onSortBySize = { applySort(DownloadSortKey.SIZE, defaultSortOrder(DownloadSortKey.SIZE)) },
+                    onSortByStatus = { applySort(DownloadSortKey.STATUS, defaultSortOrder(DownloadSortKey.STATUS)) },
+                    onSortAscending = { applySort(state.sortKey, ListSortOrder.ASCENDING) },
+                    onSortDescending = { applySort(state.sortKey, ListSortOrder.DESCENDING) }
+                )
             }
             IconButton(onClick = onDownloadSettingsClick) {
                 Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.download_settings_title), tint = colors.iconTint)
@@ -430,64 +394,6 @@ private fun DownloadsToolbar(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun SectionSwitch(
-    section: DownloadsSection,
-    queueCount: Int,
-    libraryCount: Int,
-    activeCount: Int,
-    onSelect: (DownloadsSection) -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().height(48.dp)) {
-            SectionTab(
-                label = stringResource(R.string.downloads_section_queue),
-                count = queueCount,
-                live = activeCount > 0,
-                selected = section == DownloadsSection.QUEUE,
-                onClick = { onSelect(DownloadsSection.QUEUE) },
-                modifier = Modifier.weight(1f)
-            )
-            SectionTab(
-                label = stringResource(R.string.downloads_section_library),
-                count = libraryCount,
-                live = false,
-                selected = section == DownloadsSection.LIBRARY,
-                onClick = { onSelect(DownloadsSection.LIBRARY) },
-                modifier = Modifier.weight(1f)
-            )
-        }
-        androidx.compose.material3.HorizontalDivider(color = colors.divider)
-    }
-}
-
-@Composable
-private fun SectionTab(label: String, count: Int, live: Boolean, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val colors = LocalModaFoxColors.current
-    val content = if (selected) colors.primary else colors.secondaryText
-    Column(modifier.fillMaxSize().clickable(onClick = onClick)) {
-        Row(
-            Modifier.weight(1f).fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (live) {
-                Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(content))
-                Spacer(Modifier.width(7.dp))
-            }
-            Text(label, color = content, fontSize = 15.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
-            Spacer(Modifier.width(7.dp))
-            Text(count.toString(), color = content.copy(alpha = 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-        }
-        Box(
-            Modifier.fillMaxWidth(0.6f).align(Alignment.CenterHorizontally).height(3.dp)
-                .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                .background(if (selected) colors.primary else androidx.compose.ui.graphics.Color.Transparent)
-        )
     }
 }
 
