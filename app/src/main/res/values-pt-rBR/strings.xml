@@ -676,9 +676,6 @@
     <string name="download_added_paused">%1$s foi adicionado aos downloads, pausado</string>
     <string name="download_started_view_action">Ver</string>
 
-    <string name="install_apk_dialog_title">Instalar APK</string>
-    <string name="install_apk_dialog_message">Quer instalar \"%1$s\"?\n\nSó instale APKs de fontes em que você confia.</string>
-    <string name="install_apk_dialog_confirm">Instalar</string>
     <string name="install_apk_permission_title">Permissão necessária</string>
     <string name="install_apk_permission_message">Para instalar arquivos APK, o ModaFox precisa de permissão para instalar apps desconhecidos. Você será levado às configurações para ativá-la.</string>
 

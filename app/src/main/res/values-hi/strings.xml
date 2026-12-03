@@ -676,9 +676,6 @@
     <string name="download_added_paused">%1$s को डाउनलोड में रोककर जोड़ा गया</string>
     <string name="download_started_view_action">देखें</string>
 
-    <string name="install_apk_dialog_title">APK इंस्टॉल करें</string>
-    <string name="install_apk_dialog_message">क्या आप \"%1$s\" इंस्टॉल करना चाहते हैं?\n\nसिर्फ़ भरोसेमंद सोर्स से मिले APK ही इंस्टॉल करें.</string>
-    <string name="install_apk_dialog_confirm">इंस्टॉल करें</string>
     <string name="install_apk_permission_title">अनुमति ज़रूरी है</string>
     <string name="install_apk_permission_message">APK फ़ाइलें इंस्टॉल करने के लिए ModaFox को अनजान ऐप इंस्टॉल करने की अनुमति चाहिए. इसे चालू करने के लिए आपको सेटिंग में ले जाया जाएगा.</string>
 

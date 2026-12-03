@@ -684,9 +684,6 @@
     <string name="download_added_paused">%1$s добавлен в загрузки на паузе</string>
     <string name="download_started_view_action">Просмотр</string>
 
-    <string name="install_apk_dialog_title">Установка APK</string>
-    <string name="install_apk_dialog_message">Установить \"%1$s\"?\n\nУстанавливайте APK только из источников, которым вы доверяете.</string>
-    <string name="install_apk_dialog_confirm">Установить</string>
     <string name="install_apk_permission_title">Требуется разрешение</string>
     <string name="install_apk_permission_message">Для установки APK-файлов ModaFox требуется разрешение на установку неизвестных приложений. Вы будете перенаправлены в настройки для его включения.</string>
 

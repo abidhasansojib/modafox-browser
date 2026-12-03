@@ -343,16 +343,8 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
     }
 
     private fun handleApkOpen(item: DownloadItem) {
-        uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.install_apk_dialog_title),
-            message = getString(R.string.install_apk_dialog_message, item.filename),
-            positiveLabel = getString(R.string.install_apk_dialog_confirm),
-            onPositive = {
-                if (packageManager.canRequestPackageInstalls()) launchApkInstall(item)
-                else showInstallPermissionDialog(item)
-            },
-            negativeLabel = getString(R.string.action_cancel)
-        )
+        if (packageManager.canRequestPackageInstalls()) launchApkInstall(item)
+        else showInstallPermissionDialog(item)
     }
 
     private fun showInstallPermissionDialog(item: DownloadItem) {

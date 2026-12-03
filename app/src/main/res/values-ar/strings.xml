@@ -688,9 +688,6 @@
     <string name="toast_downloading">جارٍ تنزيل %1$s</string>
     <string name="download_added_paused">تمت إضافة %1$s إلى التنزيلات وهو متوقف مؤقتًا</string>
     <string name="download_started_view_action">عرض</string>
-    <string name="install_apk_dialog_title">تثبيت APK</string>
-    <string name="install_apk_dialog_message">هل تريد تثبيت \"%1$s\"؟\n\nلا تثبّت ملفات APK إلا من مصادر تثق بها.</string>
-    <string name="install_apk_dialog_confirm">تثبيت</string>
     <string name="install_apk_permission_title">الإذن مطلوب</string>
     <string name="install_apk_permission_message">لتثبيت ملفات APK يحتاج ModaFox إلى إذن تثبيت التطبيقات غير المعروفة. سيتم نقلك إلى الإعدادات لتفعيله.</string>
     <string name="restart_required_title">إعادة التشغيل مطلوبة</string>

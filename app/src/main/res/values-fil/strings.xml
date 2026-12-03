@@ -676,9 +676,6 @@
     <string name="download_added_paused">Naidagdag ang %1$s sa Downloads nang naka-pause</string>
     <string name="download_started_view_action">Tingnan</string>
 
-    <string name="install_apk_dialog_title">I-install ang APK</string>
-    <string name="install_apk_dialog_message">Gusto mo bang i-install ang \"%1$s\"?\n\nMag-install lang ng APK mula sa mga source na pinagkakatiwalaan mo.</string>
-    <string name="install_apk_dialog_confirm">I-install</string>
     <string name="install_apk_permission_title">Kailangan ng permission</string>
     <string name="install_apk_permission_message">Para makapag-install ng APK, kailangan ng ModaFox ng permission na mag-install ng mga app mula sa hindi kilalang source. Dadalhin ka sa Settings para i-enable ito.</string>
 

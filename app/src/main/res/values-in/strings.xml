@@ -672,9 +672,6 @@
     <string name="download_added_paused">%1$s ditambahkan ke Download dalam keadaan dijeda</string>
     <string name="download_started_view_action">Lihat</string>
 
-    <string name="install_apk_dialog_title">Instal APK</string>
-    <string name="install_apk_dialog_message">Instal \"%1$s\"?\n\nHanya instal APK dari sumber yang Anda percayai.</string>
-    <string name="install_apk_dialog_confirm">Instal</string>
     <string name="install_apk_permission_title">Izin diperlukan</string>
     <string name="install_apk_permission_message">Untuk menginstal file APK, ModaFox memerlukan izin untuk menginstal aplikasi tidak dikenal. Anda akan diarahkan ke Setelan untuk mengaktifkannya.</string>
 

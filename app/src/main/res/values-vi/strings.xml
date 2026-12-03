@@ -668,9 +668,6 @@
     <string name="toast_downloading">Đang tải xuống %1$s</string>
     <string name="download_added_paused">Đã thêm %1$s vào Tải xuống, đang tạm dừng</string>
     <string name="download_started_view_action">Xem</string>
-    <string name="install_apk_dialog_title">Cài đặt APK</string>
-    <string name="install_apk_dialog_message">Bạn có muốn cài đặt \"%1$s\" không?\n\nChỉ cài đặt APK từ những nguồn bạn tin cậy.</string>
-    <string name="install_apk_dialog_confirm">Cài đặt</string>
     <string name="install_apk_permission_title">Cần cấp quyền</string>
     <string name="install_apk_permission_message">Để cài đặt tệp APK, ModaFox cần quyền cài đặt ứng dụng không rõ nguồn gốc. Bạn sẽ được chuyển đến Cài đặt để bật quyền này.</string>
     <string name="restart_required_title">Cần khởi động lại</string>

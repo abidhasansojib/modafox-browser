@@ -668,9 +668,6 @@
     <string name="toast_downloading">正在下载 %1$s</string>
     <string name="download_added_paused">已将 %1$s 添加到下载列表（已暂停）</string>
     <string name="download_started_view_action">查看</string>
-    <string name="install_apk_dialog_title">安装 APK 安装包</string>
-    <string name="install_apk_dialog_message">是否安装 "%1$s"？\n\n请务必只从您信任的来源安装应用。</string>
-    <string name="install_apk_dialog_confirm">安装</string>
     <string name="install_apk_permission_title">需要权限</string>
     <string name="install_apk_permission_message">安装 APK 文件需要为 ModaFox授予“安装未知应用”权限。即将前往设置开启。</string>
     <string name="restart_required_title">需要重启应用</string>

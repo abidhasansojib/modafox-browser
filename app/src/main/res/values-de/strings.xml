@@ -672,9 +672,6 @@
     <string name="toast_downloading">%1$s wird heruntergeladen</string>
     <string name="download_added_paused">%1$s zu den Downloads hinzugefügt, pausiert</string>
     <string name="download_started_view_action">Anzeigen</string>
-    <string name="install_apk_dialog_title">APK installieren</string>
-    <string name="install_apk_dialog_message">Möchtest du „%1$s“ installieren?\n\nInstalliere APKs nur aus vertrauenswürdigen Quellen.</string>
-    <string name="install_apk_dialog_confirm">Installieren</string>
     <string name="install_apk_permission_title">Berechtigung erforderlich</string>
     <string name="install_apk_permission_message">Um APK-Dateien zu installieren, benötigt ModaFox die Berechtigung zum Installieren unbekannter Apps. Du wirst zu den Einstellungen weitergeleitet, um sie zu aktivieren.</string>
     <string name="restart_required_title">Neustart erforderlich</string>
