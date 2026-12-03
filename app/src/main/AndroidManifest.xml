@@ -311,6 +311,10 @@
             android:name=".privacy.IncognitoCloseReceiver"
             android:exported="false" />
 
+        <receiver
+            android:name=".browser.webview.WebNotificationDismissReceiver"
+            android:exported="false" />
+
         <activity
             android:name=".privacy.AppLockActivity"
             android:exported="false"

@@ -39,6 +39,14 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
             requestGeckoAndroidPermissions(permissions, onResult)
         }
     }
+    webView.desktopNotificationPermissionHandler = { uri, isPrivate, onResult ->
+        if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
+            onResult(false)
+        } else {
+            val origin = runCatching { android.net.Uri.parse(uri).host }.getOrNull()?.ifBlank { uri } ?: uri
+            requestNativeWebNotificationPermission(origin, isPrivate || isIncognito, onResult)
+        }
+    }
     webView.contentPermissionPromptHandler = { permission, uri, thirdPartyOrigin, _, onResult ->
         if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
             onResult(false)

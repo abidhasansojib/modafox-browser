@@ -51,6 +51,7 @@ object ModaFoxGecko {
     const val DEFAULT_WEBSITE_ISOLATION = false
 
     private lateinit var appContext: Context
+    internal fun appContextOrNull(): Context? = if (::appContext.isInitialized) appContext else null
     private var runtimeRef: GeckoRuntime? = null
     val runtime: GeckoRuntime get() = runtimeRef!!
 
@@ -164,6 +165,7 @@ object ModaFoxGecko {
             .build()
         runtimeRef = GeckoRuntime.create(appContext, settings).also { rt ->
             pendingActivityDelegate?.let { rt.activityDelegate = it }
+            rt.webNotificationDelegate = GeckoWebNotifications
         }
         disableTelemetry()
         applyFindColors()

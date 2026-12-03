@@ -137,6 +137,7 @@ class ModaFoxWebView(
     var webAuthnRelatedOriginHandler: ((origin: String, rpId: String, isCreate: Boolean, onResult: (Boolean) -> Unit) -> Unit)? = null
     var androidPermissionsHandler: ((Array<String>, (Boolean) -> Unit) -> Unit)? = null
     var contentPermissionPromptHandler: ((permission: Int, uri: String, thirdPartyOrigin: String, isPrivate: Boolean, onResult: (Boolean) -> Unit) -> Unit)? = null
+    var desktopNotificationPermissionHandler: ((uri: String, isPrivate: Boolean, onResult: (Boolean) -> Unit) -> Unit)? = null
     var sharePromptHandler: ((title: String?, text: String?, uri: String?, onResult: (Int) -> Unit) -> Unit)? = null
     var repostConfirmHandler: ((onResult: (Boolean) -> Unit) -> Unit)? = null
     var folderUploadHandler: ((directoryName: String, onResult: (Boolean) -> Unit) -> Unit)? = null
@@ -1094,6 +1095,14 @@ class ModaFoxWebView(
                 GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE,
                 GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS ->
                     GeckoResult.fromValue(allow)
+                GeckoSession.PermissionDelegate.PERMISSION_DESKTOP_NOTIFICATION -> {
+                    val handler = desktopNotificationPermissionHandler ?: return GeckoResult.fromValue(deny)
+                    val result = GeckoResult<Int>()
+                    handler(perm.uri.orEmpty(), perm.privateMode) { ok ->
+                        result.complete(if (ok) allow else deny)
+                    }
+                    result
+                }
                 GeckoSession.PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS,
                 GeckoSession.PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS,
                 GeckoSession.PermissionDelegate.PERMISSION_STORAGE_ACCESS -> {

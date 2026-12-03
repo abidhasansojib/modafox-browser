@@ -489,10 +489,22 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 }
             }
         }
+        val isWebNotifClick = intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK
         val isRefreshLinkMode = intent.getBooleanExtra(EXTRA_REFRESH_LINK_MODE, false)
         val shortcutId = intent.getStringExtra(EXTRA_SHORTCUT_ID)
         applyShortcutFrameless(shortcutId)
-        if (isRefreshLinkMode) {
+        if (isWebNotifClick) {
+            val notifKey = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_KEY)
+            val notifUrl = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_URL)
+            setIntent(android.content.Intent())
+            val restored = restoreTabs()
+            val dispatched = notifKey != null && org.modafox.browser.browser.webview.GeckoWebNotifications.handleClick(notifKey)
+            if (!dispatched && !notifUrl.isNullOrBlank()) {
+                openNewTab(isIncognito = false, url = notifUrl)
+            } else if (!restored) {
+                openNewTab(isIncognito = false, url = getHomepageUrl(false))
+            }
+        } else if (isRefreshLinkMode) {
             val downloadId = intent.getIntExtra(EXTRA_REFRESH_LINK_DOWNLOAD_ID, -1)
             val filename = intent.getStringExtra(EXTRA_REFRESH_LINK_FILENAME) ?: ""
             val originalUrl = intent.getStringExtra(EXTRA_REFRESH_LINK_ORIGINAL_URL) ?: ""
@@ -567,6 +579,14 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        if (intent.action == org.modafox.browser.browser.webview.GeckoWebNotifications.ACTION_CLICK) {
+            val notifKey = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_KEY)
+            val notifUrl = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_URL)
+            setIntent(android.content.Intent())
+            val dispatched = notifKey != null && org.modafox.browser.browser.webview.GeckoWebNotifications.handleClick(notifKey)
+            if (!dispatched && !notifUrl.isNullOrBlank()) openNewTab(isIncognito = false, url = notifUrl)
+            return
+        }
         val mediaTabId = intent.getStringExtra(org.modafox.browser.media.MediaPlaybackService.EXTRA_TAB_ID)
         if (mediaTabId != null) {
             setIntent(android.content.Intent())

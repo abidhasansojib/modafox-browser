@@ -77,6 +77,77 @@ internal fun MainActivity.showWebNotificationPermissionFromBridge(
     )
 }
 
+internal fun MainActivity.requestNativeWebNotificationPermission(
+    rawOrigin: String,
+    isIncognito: Boolean,
+    onResult: (Boolean) -> Unit
+) {
+    var answered = false
+    fun finish(granted: Boolean) {
+        if (answered) return
+        answered = true
+        onResult(granted)
+    }
+
+    fun proceedWithSitePrompt() {
+        if (!isIncognito) {
+            val stored = SitePermissionManager.getState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION)
+            if (stored == SitePermissionDatabase.STATE_ALLOW) {
+                finish(true)
+                return
+            }
+            if (stored == SitePermissionDatabase.STATE_DENY) {
+                finish(false)
+                return
+            }
+            val globalDefault = PreferenceManager.getDefaultSharedPreferences(this)
+                .getString("site_perm_default_${SitePermissionDatabase.TYPE_NOTIFICATION}", SitePermissionActivity.PREF_VALUE_ASK)
+                ?: SitePermissionActivity.PREF_VALUE_ASK
+            when (globalDefault) {
+                SitePermissionActivity.PREF_VALUE_ALLOW -> {
+                    finish(true)
+                    return
+                }
+                SitePermissionActivity.PREF_VALUE_DENY -> {
+                    finish(false)
+                    return
+                }
+                else -> {}
+            }
+        }
+
+        val displayOrigin = rawOrigin.ifEmpty { getString(R.string.notification_web_request_origin_unknown) }
+        uiState.webPermissionDialogRequest = org.modafox.browser.ui.WebPermissionDialogRequest(
+            title = getString(R.string.notification_web_request_title),
+            message = getString(R.string.notification_web_request_message, displayOrigin),
+            isIncognito = isIncognito,
+            onAllow = { remember ->
+                if (remember && !isIncognito) {
+                    SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION, SitePermissionDatabase.STATE_ALLOW)
+                }
+                finish(true)
+            },
+            onDeny = { remember ->
+                if (remember && !isIncognito) {
+                    SitePermissionManager.setState(this, rawOrigin, SitePermissionDatabase.TYPE_NOTIFICATION, SitePermissionDatabase.STATE_DENY)
+                }
+                finish(false)
+            }
+        )
+    }
+
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS) !=
+        android.content.pm.PackageManager.PERMISSION_GRANTED
+    ) {
+        requestGeckoAndroidPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS)) { granted ->
+            if (granted) proceedWithSitePrompt() else finish(false)
+        }
+    } else {
+        proceedWithSitePrompt()
+    }
+}
+
 internal fun MainActivity.postWebNotification(title: String, body: String, tag: String, origin: String) {
     val displayTitle = if (origin.isNotEmpty()) "$origin: $title" else title
     val builder = NotificationCompat.Builder(this, WEB_NOTIFICATION_CHANNEL_ID)
