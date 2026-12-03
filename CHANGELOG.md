@@ -2,18 +2,14 @@
 
 All notable changes to ModaFox are documented here.
 
----
-
 # v1.0.0
 
-Initial release of **ModaFox** (`org.modafox.browser`), an independent hard fork of [Clint Gecko](https://github.com/jhaiian/ClintGecko) (`v1.0.6-r2`, base commit `143d24c`).
-
----
+Initial release of ModaFox (`org.modafox.browser`), forked from [Clint Gecko](https://github.com/jhaiian/ClintGecko) (`v1.0.6-r2`, commit `143d24c`).
 
 ## Highlights
 
-- Hard-forked package, namespace, application ID, C++ JNI symbols (`libwebsiteblocker.so`), ProGuard rules, broadcast/intent actions, and built-in WebExtension ID (`modafox@modafox.org`) to `org.modafox.browser`.
-- Full ModaFox branding, adaptive vector launcher icon, notification icon, and localized strings across all 12 supported languages.
-- Centralized repository, update checker, and legal document URLs in `BrandConfig.kt` pointing to `abidhasansojib/modafox-browser`.
-- Removed upstream donation prompts and third-party app promotions while preserving GPLv3 licensing and upstream attribution to Clint Gecko.
-- Updated GitHub Actions CI/CD pipelines for ModaFox debug checks, releases, and upstream mirror sync.
+- **Independent Fork & Rebrand:** Migrated package ID, namespace, ProGuard rules, broadcast/intent actions, built-in WebExtension (`modafox@modafox.org`), launcher icons, and localized strings across 12 languages to ModaFox.
+- **UI Redesign:** Redesigned onboarding, home shortcuts, browser menu sheet, tab switcher, Chrome-style 2×2 tab group folders, and unified Downloads screen with Material 3 add-download sheet and direct APK installer launch.
+- **Extensions & Translations:** Isolated extension process with crash recovery, full `SessionTabDelegate` and `onPageAction` support, direct `.xpi` opening, WorkManager auto-updates, and upgraded on-device GeckoView translations.
+- **Browsing & Web Platform:** Tab suspension for inactive tabs, Reader Mode live appearance controls, WebAuthn passkeys (Android 14+ Credential Manager) and Autofill integration, native Gecko Web Notifications, Web Share API, and updated runtime permissions.
+- **Leaner Codebase:** Removed unused upstream modules and native NDK/C++ dependencies, set Brave as default search engine with matched search suggestions, and added SHA-256 verification to the update checker.

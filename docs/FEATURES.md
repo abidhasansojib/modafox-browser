@@ -1,0 +1,56 @@
+# Features
+
+Current ModaFox capabilities and a record of upstream features intentionally removed.
+
+## Implemented Features
+
+### Browsing & Web Platform
+- **GeckoView Engine:** Mozilla GeckoView `160.x` with telemetry, studies, and captive portal checks disabled.
+- **Address Bar & Search:** Top or Bottom bar placement; Brave Search default with custom engines; Search Suggestions auto-matched to the active engine; Search Overlay with quick Home button and cached IME position.
+- **Reader Mode (`browser/reader/`):** Mozilla Readability extraction with article header and live typography/theme controls.
+- **Web Platform:** Android 14+ Credential Manager WebAuthn passkeys and Autofill (`ModaFoxAutofill`), native Gecko Web Notifications (`GeckoWebNotifications`), Web Share API, form resubmission confirmation, folder upload prompts, runtime/local-network/storage/vibrate permissions, Desktop Mode, Find in Page, Site Info, Cookies Control, and Android Custom Tabs.
+
+### Tabs & Groups (`tabs/`)
+- **Tab Switcher:** Segmented Normal/Incognito switcher, active tab highlighting, drag reorder, multi-select, recently closed tabs, and Delete Browsing Data / Close All Tabs actions.
+- **Tab Groups:** Chrome-style 2×2 preview folder cards with a floating inline-editable group modal.
+- **Tab Suspension:** Manual suspension and configurable inactive auto-suspend (`InactiveTabsPolicy`), Sleeping card badges, and session/translation restoration on resume.
+
+### Extensions (`extensions/`)
+- Install from Mozilla Add-ons (AMO) or local `.xpi` files (including direct `ACTION_VIEW` intents).
+- Isolated extension process with crash recovery dialog, `onPageAction`, full `SessionTabDelegate` (`onCloseTab`, `onUpdateTab`, private `onNewTab`), `openOptionsPageInTab`, popup back navigation, per-extension incognito toggle, per-profile state, and WorkManager background auto-updates (`ExtensionUpdateWorker`).
+
+### Translations (`translation/`)
+- On-device GeckoView translations with Auto-Detect → Target flow, `Translate Into` picker, auto-translate toggle, `preferredLanguages` filtering, bottom-aware `TranslateBar` with one-tap swap, mobile-data model download prompt, storage management, and suspended-tab recovery.
+
+### Download Manager (`downloads/`)
+- Unified Queue + Library list (`DownloadsScreen`), category filter tabs, Material 3 manual add-download sheet, and direct system APK installer launch.
+- Multi-part `ParallelDownloader` with pause/resume/cancel notifications, stall monitor, auto-tuner, speed & per-host limiters, scheduler, custom SAF folders, and MEGA link downloads.
+
+### Media Capture & Playback (`mediacapture/`, `media/`, `browser/video/`)
+- Detects webpage video, audio, subtitle, HLS/M3U8, and DASH streams; probes resolution/codecs; previews media; and downloads/muxes streams with Media3.
+- Background audio/video playback (`MediaPlaybackService`) with media notification controls and built-in Picture-in-Picture player.
+
+### Privacy, Profiles, Theming & Updates
+- **Privacy & Profiles:** Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, fingerprinting protection, Global Privacy Control, WebRTC protection, DNS-over-HTTPS, biometric/device-credential App Lock, screenshot blocking, incognito keyboard, and isolated multi-profile support.
+- **Theming & Customization:** Dynamic Material You colors, curated accent presets, surface intensity options, pure Compose HSV custom color picker, customizable toolbar/menu/shortcuts, and onboarding flow.
+- **Updates (`github` flavor):** Checks `Update/Stable.json` or `Update/Beta.json` via `BrandConfig.kt` with HTTP status validation, SHA-256 APK verification, silent cooldown, and install-permission handling.
+
+---
+
+## Intentionally Removed Upstream Features
+
+Do not reintroduce these removed Clint Gecko features unless explicitly requested:
+
+- C++ Website Blocker (`native/websiteblocker-cpp`), NDK/CMake build pipeline, and CI native cache
+- `SupportClint` donation screen and upstream community/app promo links
+- Split address bar mode (only Top and Bottom are supported, with automatic migration)
+- Popup browser menu style (Material 3 bottom sheet only)
+- Backup & Restore and BouncyCastle dependency (biometric `DeviceAuthGate` is retained)
+- Parental Controls
+- Custom Theme Builder and `colorpicker-compose` (replaced by pure Compose HSV picker)
+- LongShot full-page screenshot tool
+- Data Saver and Performance Boost toggles
+- Debug/Download Log Viewer, Download Appearance screen, and download speed/segment graphs
+- Separate Queue/Library split tabs in Downloads
+- Misc settings category (Default Browser moved to Browser Settings)
+- Legacy `RecyclerView`/`ViewPager2` dependencies and Google warning dialogs

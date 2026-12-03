@@ -1,41 +1,25 @@
-<div align="center">
-
 # ModaFox
 
-**Fast, Private, Gecko-Powered Android Browser**
+Open-source Android web browser powered by Mozilla GeckoView and built with Jetpack Compose and Material 3.
 
-Open-source Firefox/GeckoView-based Android browser with a built-in Advanced Download Manager (ADM), Media Capture, Firefox extension support, and Material 3 customization.
+- **Package ID:** `org.modafox.browser`
+- **Minimum Android:** Android 8.0 (API 26)
+- **License:** [GPLv3](LICENSE)
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-orange.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-Android%208.0%2B-orange.svg)](https://developer.android.com)
-[![Releases](https://img.shields.io/github/v/release/abidhasansojib/modafox-browser?color=orange)](https://github.com/abidhasansojib/modafox-browser/releases)
-[![Open Source](https://img.shields.io/badge/Open%20Source-Yes-orange.svg)](https://github.com/abidhasansojib/modafox-browser)
+## Features
 
-</div>
+- **GeckoView Engine:** Mozilla GeckoView with engine telemetry, studies, and captive portal checks disabled.
+- **Firefox Extensions:** Install add-ons from Mozilla Add-ons (AMO) or local `.xpi` files, with isolated extension processes, per-extension incognito control, and background updates.
+- **Tabs & Organization:** Normal and incognito tabs, 2×2 preview tab groups, tab suspension for inactive tabs, and recently closed tabs.
+- **Reader Mode & Translations:** Built-in Reader Mode with live typography controls, plus on-device page translation via GeckoView.
+- **Download Manager:** Multi-part downloads with pause/resume, speed limits, scheduling, custom folders, MEGA links, and direct APK installs.
+- **Media Capture & Playback:** Webpage video/audio/HLS/DASH stream detection, Media3 muxing, background playback with media notifications, and Picture-in-Picture player.
+- **Privacy & Security:** Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, Global Privacy Control, DNS-over-HTTPS, biometric App Lock, screenshot blocking, and isolated profiles.
+- **Web Platform Support:** Android 14+ WebAuthn passkeys and Autofill integration, native Web Notifications, and Web Share.
 
----
+## Building
 
-## About ModaFox
-
-ModaFox (`org.modafox.browser`) is a privacy-focused, open-source Android web browser powered by Mozilla's **GeckoView** engine and built 100% with **Jetpack Compose** and **Material 3**.
-
-- **Zero telemetry & zero backend:** GeckoView/Mozilla telemetry, studies, and captive portal probes are opted out. ModaFox has no analytics, crash servers, or tracking SDKs.
-- **Independent hard fork:** Forked from [Clint Gecko](https://github.com/jhaiian/ClintGecko) (`v1.0.6-r2`, commit `143d24c`) under GPLv3, with independent ModaFox branding, package ID (`org.modafox.browser`), and roadmap.
-
-## Key Features
-
-- **Gecko Engine:** Powered by Mozilla GeckoView with telemetry opted out.
-- **Firefox Extensions:** Install add-ons from Mozilla Add-ons (AMO) or local `.xpi` files, with per-extension incognito control and popup/options support.
-- **Advanced Download Manager (ADM):** Multi-threaded/multi-part downloads, pause/resume, scheduler, speed limiter, custom download folders, and MEGA link downloads.
-- **Media Capture & Background Playback:** Detect video, audio, subtitle, HLS/M3U8, and DASH streams on webpages; keep audio/video playing in the background with media notification controls and built-in PiP video player.
-- **Privacy & Security:** Enhanced Tracking Protection, query parameter stripping, fingerprinting protection, Global Privacy Control, WebRTC protection, DNS-over-HTTPS, biometric/screen App Lock, screenshot blocking, incognito keyboard, and isolated Incognito sessions.
-- **Native C++ Website Blocker:** Fast domain-level category filter lists plus custom domain blocking.
-- **Profiles & Encrypted Backups:** Multiple isolated profiles and Argon2id + AES-256-GCM encrypted local backups.
-- **Material 3 & Deep Customization:** Dynamic Material You theming, 50+ accent colors, 5 surface intensities, custom theme editor, and customizable toolbars.
-
-## Building from Source
-
-Requirements: **JDK 17**, Android SDK (`compileSdk 37.2`, `build-tools 37.0.0`, `ndk 27.2.12479018`, `cmake 3.22.1`), and optionally `ccache`.
+Requires **JDK 17** and Android SDK (`platforms;android-37`, `build-tools;37.0.0`).
 
 ```bash
 # Fast single-ABI debug build
@@ -45,8 +29,18 @@ Requirements: **JDK 17**, Android SDK (`compileSdk 37.2`, `build-tools 37.0.0`, 
 ./gradlew installGithubDebug -PonlyAbi=arm64-v8a
 ```
 
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for full setup, Wireless ADB workflow, and release builds.
+
+## Documentation
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Engine, Compose UI, WebExtension bridge, and package structure.
+- [docs/FEATURES.md](docs/FEATURES.md) — Feature specifications and removed upstream components.
+- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — Local setup, ADB workflow, CI/CD, and upstream porting.
+- [docs/PROJECT_TRACKER.md](docs/PROJECT_TRACKER.md) — Milestones, roadmap, and release checklist.
+- [Contributing.md](Contributing.md) — Reporting issues, pull requests, and translations.
+
 ## License & Attribution
 
-ModaFox is licensed under the **GNU General Public License v3.0 (GPLv3)** — see [LICENSE](LICENSE).
+ModaFox is licensed under the [GNU General Public License v3.0](LICENSE).
 
-ModaFox is forked from [Clint Gecko](https://github.com/jhaiian/ClintGecko) by [@jhaiian](https://github.com/jhaiian) (GPLv3). See [Attribution.md](Attribution.md) for full upstream and third-party library credits.
+Forked from [Clint Gecko](https://github.com/jhaiian/ClintGecko) (`v1.0.6-r2`, commit `143d24c`). See [Attribution.md](Attribution.md) for upstream and third-party notices.
