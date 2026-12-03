@@ -202,8 +202,7 @@ internal fun SearchOverlay(
     onPasteAndGo: () -> Unit = {},
     showHomeButton: Boolean = false,
     onHomeClick: () -> Unit = {},
-    isVisible: Boolean = true,
-    compact: Boolean = false
+    isVisible: Boolean = true
 ) {
     val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
@@ -298,8 +297,8 @@ internal fun SearchOverlay(
                 .padding(
                     start = if (showHomeButton) 6.dp else 12.dp,
                     end = 12.dp,
-                    top = if (compact) 4.dp else 8.dp,
-                    bottom = if (compact) 4.dp else 8.dp
+                    top = 8.dp,
+                    bottom = 8.dp
                 ),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -308,7 +307,7 @@ internal fun SearchOverlay(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
                         .padding(end = 2.dp)
-                        .size(if (compact) 36.dp else 40.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
                         .clickable(
                             onClickLabel = stringResource(R.string.home),
@@ -322,7 +321,7 @@ internal fun SearchOverlay(
                         imageVector = Icons.Outlined.Home,
                         contentDescription = stringResource(R.string.home),
                         tint = colors.onSurface.copy(alpha = 0.9f),
-                        modifier = Modifier.size(if (compact) 22.dp else 26.dp)
+                        modifier = Modifier.size(26.dp)
                     )
                 }
             }
@@ -331,7 +330,7 @@ internal fun SearchOverlay(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .weight(1f)
-                    .height(if (compact) 42.dp else 48.dp)
+                    .height(48.dp)
                     .clip(fieldShape)
                     .background(colors.addressBarColor)
                     .padding(start = if (showEngineButton) 6.dp else 16.dp, end = 4.dp)
@@ -341,7 +340,7 @@ internal fun SearchOverlay(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .height(if (compact) 32.dp else 36.dp)
+                                .height(36.dp)
                                 .clip(CircleShape)
                                 .background(colors.background)
                                 .clickable { engineMenuOpen = true }

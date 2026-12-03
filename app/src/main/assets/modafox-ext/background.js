@@ -74,7 +74,7 @@
   }
 
   async function swapBundle(code) {
-    if (reg) { try { await reg.unregister(); } catch (e) {} reg = null; }
+    var prev = reg;
     try {
       reg = await browser.contentScripts.register({
         matches: ["<all_urls>"],
@@ -83,7 +83,10 @@
         allFrames: true,
         matchAboutBlank: true
       });
-    } catch (e) {}
+      if (prev) { try { await prev.unregister(); } catch (e) {} }
+    } catch (e) {
+      reg = prev;
+    }
   }
 
   async function cookiesFor(m) {

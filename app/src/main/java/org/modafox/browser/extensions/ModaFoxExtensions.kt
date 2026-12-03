@@ -1,5 +1,6 @@
 package org.modafox.browser.extensions
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -1169,16 +1170,19 @@ object ModaFoxExtensions {
         }
     }
 
-    fun openInTab(url: String) {
+    fun openInTab(url: String, context: Context? = null) {
+        val current = (appContext as? ModaFoxApplication)?.currentActivity
         val opener = tabOpener
-        if (opener != null) {
+        if (opener != null && current is MainActivity) {
             opener(url, true, false)
             return
         }
+        val host = context ?: current ?: appContext
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            .setClass(appContext, MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { appContext.startActivity(intent) }
+            .setClass(host, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        if (host !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { host.startActivity(intent) }
     }
 
     fun currentActivityContext(): Context =

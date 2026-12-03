@@ -116,10 +116,6 @@ fun MenuNavSlot.titleRes(): Int = when (this) {
 data class BrowserMenuLayout(
     val order: List<CustomizableMenuItem>,
     val sections: Map<CustomizableMenuItem, MenuSection>,
-    val gridColumns: Int,
-    val compact: Boolean,
-    val showHeader: Boolean,
-    val gridLabels: Boolean,
     val navSlots: List<MenuNavSlot>,
     val showNavBar: Boolean = true
 ) {
@@ -173,14 +169,9 @@ object BrowserMenuCustomizationStore {
     private const val PREF_ORDER = "browser_menu_item_order"
     private const val PREF_HIDDEN = "browser_menu_hidden_items"
     private const val PREF_SECTIONS = "browser_menu_item_sections"
-    private const val PREF_GRID_COLUMNS = "browser_menu_grid_columns"
-    private const val PREF_COMPACT = "browser_menu_compact"
-    private const val PREF_SHOW_HEADER = "browser_menu_show_header"
-    private const val PREF_GRID_LABELS = "browser_menu_grid_labels"
     private const val PREF_NAV_SLOTS = "browser_menu_nav_slots"
     private const val PREF_SHOW_NAV_BAR = "browser_menu_show_nav_bar"
 
-    val GRID_COLUMN_OPTIONS = listOf(3, 4, 5)
     const val NAV_SLOT_COUNT = 5
 
     fun readOrder(prefs: SharedPreferences): List<CustomizableMenuItem> {
@@ -212,10 +203,6 @@ object BrowserMenuCustomizationStore {
     fun readLayout(prefs: SharedPreferences): BrowserMenuLayout = BrowserMenuLayout(
         order = readOrder(prefs),
         sections = readSections(prefs),
-        gridColumns = prefs.getInt(PREF_GRID_COLUMNS, 4).takeIf { it in GRID_COLUMN_OPTIONS } ?: 4,
-        compact = prefs.getBoolean(PREF_COMPACT, false),
-        showHeader = prefs.getBoolean(PREF_SHOW_HEADER, true),
-        gridLabels = prefs.getBoolean(PREF_GRID_LABELS, true),
         navSlots = readNavSlots(prefs),
         showNavBar = prefs.getBoolean(PREF_SHOW_NAV_BAR, true)
     )
@@ -226,22 +213,6 @@ object BrowserMenuCustomizationStore {
             .putString(PREF_SECTIONS, order.joinToString(",") { "${it.id}:${(sections[it] ?: it.defaultSection).id}" })
             .remove(PREF_HIDDEN)
             .apply()
-    }
-
-    fun writeGridColumns(prefs: SharedPreferences, columns: Int) {
-        prefs.edit().putInt(PREF_GRID_COLUMNS, columns).apply()
-    }
-
-    fun writeCompact(prefs: SharedPreferences, compact: Boolean) {
-        prefs.edit().putBoolean(PREF_COMPACT, compact).apply()
-    }
-
-    fun writeShowHeader(prefs: SharedPreferences, show: Boolean) {
-        prefs.edit().putBoolean(PREF_SHOW_HEADER, show).apply()
-    }
-
-    fun writeGridLabels(prefs: SharedPreferences, show: Boolean) {
-        prefs.edit().putBoolean(PREF_GRID_LABELS, show).apply()
     }
 
     fun writeShowNavBar(prefs: SharedPreferences, show: Boolean) {
@@ -257,10 +228,6 @@ object BrowserMenuCustomizationStore {
             .remove(PREF_ORDER)
             .remove(PREF_HIDDEN)
             .remove(PREF_SECTIONS)
-            .remove(PREF_GRID_COLUMNS)
-            .remove(PREF_COMPACT)
-            .remove(PREF_SHOW_HEADER)
-            .remove(PREF_GRID_LABELS)
             .remove(PREF_NAV_SLOTS)
             .remove(PREF_SHOW_NAV_BAR)
             .apply()

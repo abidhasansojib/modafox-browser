@@ -444,7 +444,7 @@ class VideoPreviewActivity : ModaFoxActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (!video.paused && VideoPlayerSettings.isAutoPip(this)) enterPreviewPip()
+        if (!video.paused) enterPreviewPip()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
@@ -456,8 +456,8 @@ class VideoPreviewActivity : ModaFoxActivity() {
                     when (action) {
                         VideoPipAction.PLAY -> setPreviewPaused(false)
                         VideoPipAction.PAUSE -> setPreviewPaused(true)
-                        VideoPipAction.REWIND -> controller.skip(-VideoPlayerSettings.skipSeconds(this@VideoPreviewActivity))
-                        VideoPipAction.FORWARD -> controller.skip(VideoPlayerSettings.skipSeconds(this@VideoPreviewActivity))
+                        VideoPipAction.REWIND -> controller.skip(-VideoPlayerSettings.DEFAULT_SKIP_SECONDS)
+                        VideoPipAction.FORWARD -> controller.skip(VideoPlayerSettings.DEFAULT_SKIP_SECONDS)
                     }
                     syncPlayback()
                 }

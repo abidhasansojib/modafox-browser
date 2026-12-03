@@ -192,6 +192,7 @@ class ModaFoxWebView(
             ports.add(port)
             if (audioState.muted) port.postMessage(muteMessage(true))
             if (webViewClient?.isMediaCaptureEnabled() == true) port.postMessage(mediaScanMessage(false))
+            ensureVideoTakeoverMessage()?.let { runCatching { port.postMessage(it) } }
             port.setDelegate(object : WebExtension.PortDelegate {
                 override fun onPortMessage(message: Any, port: WebExtension.Port) {}
                 override fun onDisconnect(port: WebExtension.Port) {
@@ -273,6 +274,23 @@ class ModaFoxWebView(
 
     private fun mediaScanMessage(full: Boolean): JSONObject =
         JSONObject().put("k", "mediaScan").put("full", full)
+
+    private fun ensureVideoTakeoverMessage(): JSONObject? {
+        val code = ModaFoxGecko.scriptCode("videoTakeover") ?: return null
+        val msg = JSONObject().put("k", "ensure").put("code", code)
+        ModaFoxGecko.interfaceSpecJson("ModaFoxVideoBridge")?.let { msg.put("iface", it) }
+        return msg
+    }
+
+    fun ensureVideoTakeover() {
+        val message = ensureVideoTakeoverMessage() ?: return
+        val activePorts = ArrayList(ports)
+        if (activePorts.isEmpty()) {
+            dispatchToPage(message)
+        } else {
+            activePorts.forEach { runCatching { it.postMessage(message) } }
+        }
+    }
 
     fun rescanMedia() {
         val message = mediaScanMessage(true)

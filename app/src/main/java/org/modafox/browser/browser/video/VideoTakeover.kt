@@ -18,80 +18,14 @@ import org.modafox.browser.browser.webview.ModaFoxWebView
 
 object VideoPlayerSettings {
     const val PREF_ENABLED = "video_player_enabled"
-    const val PREF_AUTO_PIP = "video_player_auto_pip"
     const val PREF_FIT = "video_player_fit"
-    const val PREF_SITE_FULLSCREEN = "video_player_site_fullscreen"
-    const val PREF_FLOATING_BUTTON = "video_player_floating_button"
-    const val PREF_REMEMBER_LEVELS = "video_player_remember_levels"
-    const val PREF_GESTURES = "video_player_gestures"
-    const val PREF_DOUBLE_TAP = "video_player_double_tap"
-    const val PREF_HOLD_BOOST = "video_player_hold_boost"
-    const val PREF_SKIP_SECONDS = "video_player_skip_seconds"
-    const val PREF_HIDDEN_BUTTONS = "video_player_hidden_buttons"
     const val DEFAULT_SKIP_SECONDS = 10
-    const val PREF_SEEK_STYLE = "video_player_seek_style"
-    const val PREF_ACCENT_ICONS = "video_player_accent_icons"
-    const val PREF_HIDE_DELAY = "video_player_hide_delay"
-    const val DEFAULT_HIDE_DELAY = 4
-    val HIDE_DELAY_OPTIONS = listOf(2, 4, 6, 10)
-    val SKIP_OPTIONS = listOf(5, 10, 30)
-    private const val PREF_BRIGHTNESS = "video_player_brightness"
-    private const val PREF_VOLUME = "video_player_volume"
+    const val DEFAULT_HIDE_DELAY_MS = 4000L
+    private const val PREF_FLOATING_X = "video_player_floating_x"
+    private const val PREF_FLOATING_Y = "video_player_floating_y"
 
     fun isEnabled(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_ENABLED, true)
-
-    fun isAutoPip(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_AUTO_PIP, true)
-
-    fun isSiteFullscreen(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_SITE_FULLSCREEN, true)
-
-    fun isFloatingButton(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_FLOATING_BUTTON, true)
-
-    fun isRememberLevels(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_REMEMBER_LEVELS, false)
-
-    fun isGestures(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_GESTURES, true)
-
-    fun isDoubleTap(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_DOUBLE_TAP, true)
-
-    fun isHoldBoost(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_HOLD_BOOST, true)
-
-    fun isAccentIcons(context: Context): Boolean =
-        PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_ACCENT_ICONS, true)
-
-    fun skipSeconds(context: Context): Int =
-        PreferenceManager.getDefaultSharedPreferences(context).getInt(PREF_SKIP_SECONDS, DEFAULT_SKIP_SECONDS).takeIf { it in SKIP_OPTIONS } ?: DEFAULT_SKIP_SECONDS
-
-    fun hiddenButtons(context: Context): Set<String> =
-        PreferenceManager.getDefaultSharedPreferences(context).getStringSet(PREF_HIDDEN_BUTTONS, null)?.toSet().orEmpty()
-
-    internal fun seekStyle(context: Context): VideoSeekStyle {
-        val key = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_SEEK_STYLE, null)
-        return VideoSeekStyle.entries.firstOrNull { it.key == key } ?: VideoSeekStyle.SLIDER
-    }
-
-    fun hideDelaySeconds(context: Context): Int =
-        PreferenceManager.getDefaultSharedPreferences(context).getInt(PREF_HIDE_DELAY, DEFAULT_HIDE_DELAY).takeIf { it in HIDE_DELAY_OPTIONS } ?: DEFAULT_HIDE_DELAY
-
-    internal fun savedBrightness(context: Context): Float? =
-        PreferenceManager.getDefaultSharedPreferences(context).getFloat(PREF_BRIGHTNESS, -1f).takeIf { it >= 0f }
-
-    internal fun savedVolume(context: Context): Float? =
-        PreferenceManager.getDefaultSharedPreferences(context).getFloat(PREF_VOLUME, -1f).takeIf { it >= 0f }
-
-    internal fun saveBrightness(context: Context, value: Float) {
-        PreferenceManager.getDefaultSharedPreferences(context).edit().putFloat(PREF_BRIGHTNESS, value).apply()
-    }
-
-    internal fun saveVolume(context: Context, fraction: Float) {
-        PreferenceManager.getDefaultSharedPreferences(context).edit().putFloat(PREF_VOLUME, fraction).apply()
-    }
 
     internal fun fit(context: Context): VideoFit {
         val key = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_FIT, null)
@@ -101,23 +35,20 @@ object VideoPlayerSettings {
     internal fun saveFit(context: Context, fit: VideoFit) {
         PreferenceManager.getDefaultSharedPreferences(context).edit().putString(PREF_FIT, fit.key).apply()
     }
-}
 
-internal enum class VideoButton(val key: String, val label: Int) {
-    SPEED("speed", R.string.video_player_speed_title),
-    FIT("fit", R.string.video_player_fit),
-    PIP("pip", R.string.video_player_popup),
-    BACKGROUND("background", R.string.video_player_background),
-    ROTATE("rotate", R.string.video_player_rotate),
-    LOCK("lock", R.string.video_player_lock)
-}
+    internal fun savedFloatingPosition(context: Context): Pair<Float, Float>? {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val x = prefs.getFloat(PREF_FLOATING_X, -1f)
+        val y = prefs.getFloat(PREF_FLOATING_Y, -1f)
+        return if (x in 0f..1f && y in 0f..1f) x to y else null
+    }
 
-internal enum class VideoSeekStyle(val key: String, val label: Int) {
-    SLIDER("slider", R.string.video_player_seek_slider),
-    THIN("thin", R.string.video_player_seek_thin),
-    BAR("bar", R.string.video_player_seek_bar),
-    SQUIGGLE("squiggle", R.string.video_player_seek_squiggle),
-    DOTS("dots", R.string.video_player_seek_dots)
+    internal fun saveFloatingPosition(context: Context, fx: Float, fy: Float) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putFloat(PREF_FLOATING_X, fx.coerceIn(0f, 1f))
+            .putFloat(PREF_FLOATING_Y, fy.coerceIn(0f, 1f))
+            .apply()
+    }
 }
 
 internal enum class VideoFit(val key: String, val label: Int) {
@@ -146,7 +77,6 @@ internal const val VIDEO_TRACK_OFF = "off"
 internal class VideoUiState {
     var candidate by mutableStateOf<VideoCandidate?>(null)
     var dismissedId by mutableStateOf<String?>(null)
-    var floatingButton by mutableStateOf(true)
     var active by mutableStateOf(false)
     var paused by mutableStateOf(true)
     var positionMs by mutableLongStateOf(0L)
@@ -163,7 +93,6 @@ internal class VideoUiState {
     var pipPending = false
     var pipRequestedAt = 0L
     var resumeAfterPip = false
-    var levelsRestored = false
 
     fun reset() {
         active = false
@@ -179,7 +108,6 @@ internal class VideoUiState {
         subtitles = emptyList()
         pipPending = false
         resumeAfterPip = false
-        levelsRestored = false
     }
 }
 

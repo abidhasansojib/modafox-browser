@@ -442,11 +442,7 @@ internal fun ModaFoxHomeScreen(
         val showHero = heroStyle != HOMEPAGE_HERO_NONE
         val heroTitle = layout.title.ifBlank { stringResource(R.string.app_name) }
         val heroGreeting = if (layout.showGreeting) stringResource(greetingRes) else ""
-        val searchCorner = when (layout.searchShape) {
-            HOMEPAGE_SHAPE_ROUNDED -> 16.dp
-            HOMEPAGE_SHAPE_SQUARE -> 6.dp
-            else -> 28.dp
-        }
+        val searchCorner = 28.dp
         val openSearch: () -> Unit = { activity.openSearchOverlay(isBottom = isBottomBar) }
         val openVoice: () -> Unit = { activity.handleVoiceSearchTap() }
         val openSite: (HomeSite) -> Unit = { activity.loadUrl(it.url) }

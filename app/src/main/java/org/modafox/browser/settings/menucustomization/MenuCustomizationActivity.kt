@@ -24,10 +24,6 @@ class MenuCustomizationActivity : ModaFoxActivity() {
     private fun persist(prefs: android.content.SharedPreferences) {
         val (order, sections) = uiState.arrangement()
         BrowserMenuCustomizationStore.writeArrangement(prefs, order, sections)
-        BrowserMenuCustomizationStore.writeGridColumns(prefs, uiState.gridColumns)
-        BrowserMenuCustomizationStore.writeCompact(prefs, uiState.compact)
-        BrowserMenuCustomizationStore.writeShowHeader(prefs, uiState.showHeader)
-        BrowserMenuCustomizationStore.writeGridLabels(prefs, uiState.gridLabels)
         BrowserMenuCustomizationStore.writeNavSlots(prefs, uiState.navSlots.toList())
         BrowserMenuCustomizationStore.writeShowNavBar(prefs, uiState.showNavBar)
     }

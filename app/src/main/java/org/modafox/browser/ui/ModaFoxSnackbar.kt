@@ -199,7 +199,7 @@ fun ModaFoxSnackbarHost(hostState: SnackbarHostState) {
         modifier = Modifier
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(16.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
         SnackbarHost(hostState) { data ->

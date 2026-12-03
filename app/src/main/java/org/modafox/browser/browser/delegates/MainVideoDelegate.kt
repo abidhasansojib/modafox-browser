@@ -35,13 +35,20 @@ private val CANDIDATE_ID = Regex("[a-z0-9-]{1,48}")
 
 internal fun MainActivity.addVideoTakeoverScript() {
     val enabled = VideoPlayerSettings.isEnabled(this)
-    val code = if (enabled) {
-        loadJsAsset("video_takeover.js")
-            .replace("var TAKE_SITE = true;", "var TAKE_SITE = ${VideoPlayerSettings.isSiteFullscreen(this)};")
-    } else null
+    val code = if (enabled) loadJsAsset("video_takeover.js") else null
     ModaFoxGecko.setScript("videoTakeover", code)
-    if (!enabled) uiState.video.candidate = null
-    uiState.video.floatingButton = VideoPlayerSettings.isFloatingButton(this)
+    runOnUiThread {
+        if (enabled) {
+            tabManager.tabs.forEach { it.webView.ensureVideoTakeover() }
+        } else {
+            uiState.video.candidate = null
+            tabManager.tabs.forEach { it.webView.broadcastScript("window.__modafoxVt&&window.__modafoxVt.release()") }
+        }
+    }
+}
+
+internal fun MainActivity.ensureVideoTakeover(webView: ModaFoxWebView) {
+    if (VideoPlayerSettings.isEnabled(this)) webView.ensureVideoTakeover()
 }
 
 private fun MainActivity.isActiveWebView(webView: ModaFoxWebView): Boolean =
@@ -113,9 +120,14 @@ internal fun MainActivity.onVideoState(webView: ModaFoxWebView, json: String?) {
 
 internal fun MainActivity.onVideoPlaybackChanged() {
     val video = uiState.video
-    if (!video.active) return
     val webView = tabManager.activeTab?.webView ?: return
     val playing = org.modafox.browser.media.MediaPlaybackController.playingState(webView) ?: return
+    if (!video.active) {
+        if (playing && video.candidate == null && VideoPlayerSettings.isEnabled(this)) {
+            webView.ensureVideoTakeover()
+        }
+        return
+    }
     if (video.paused != playing) return
     video.paused = !playing
     if (video.inPip) runCatching { setPictureInPictureParams(videoPipParams(uiState.video)) }
@@ -143,7 +155,11 @@ internal fun MainActivity.onPageFullscreenHidden() {
 
 internal fun MainActivity.refreshVideoCandidates(webView: ModaFoxWebView) {
     uiState.video.candidate = null
-    webView.broadcastScript("window.__modafoxVt&&window.__modafoxVt.refresh()")
+    if (VideoPlayerSettings.isEnabled(this)) {
+        webView.ensureVideoTakeover()
+    } else {
+        webView.broadcastScript("window.__modafoxVt&&window.__modafoxVt.refresh()")
+    }
 }
 
 internal fun MainActivity.onVideoTakeoverEnded() {
@@ -219,8 +235,8 @@ internal fun MainActivity.onVideoPipModeChanged(inPip: Boolean) {
                 when (action) {
                     VideoPipAction.PLAY -> setVideoPaused(false)
                     VideoPipAction.PAUSE -> setVideoPaused(true)
-                    VideoPipAction.REWIND -> skipVideo(-VideoPlayerSettings.skipSeconds(this))
-                    VideoPipAction.FORWARD -> skipVideo(VideoPlayerSettings.skipSeconds(this))
+                    VideoPipAction.REWIND -> skipVideo(-VideoPlayerSettings.DEFAULT_SKIP_SECONDS)
+                    VideoPipAction.FORWARD -> skipVideo(VideoPlayerSettings.DEFAULT_SKIP_SECONDS)
                 }
                 runCatching { setPictureInPictureParams(videoPipParams(uiState.video)) }
             }
@@ -247,7 +263,7 @@ internal fun MainActivity.releaseVideoPipReceiver() {
 
 internal fun MainActivity.onVideoUserLeaveHint() {
     val video = uiState.video
-    if (uiState.isFullscreen && video.active && !video.paused && VideoPlayerSettings.isAutoPip(this)) enterVideoPip()
+    if (uiState.isFullscreen && video.active && !video.paused) enterVideoPip()
 }
 
 internal fun MainActivity.playVideoInBackground() {

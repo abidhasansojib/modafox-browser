@@ -30,9 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import org.modafox.browser.browser.toolbar.BottomBarAction
-import org.modafox.browser.browser.toolbar.icon
-import org.modafox.browser.browser.toolbar.titleRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -135,7 +132,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             )
         }
 
-        if (!state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen && state.video.floatingButton) {
+        if (!state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen) {
             org.modafox.browser.browser.video.VideoFloatingBar(activity, state)
         }
         org.modafox.browser.downloads.mega.MegaDownloadFab(
@@ -263,7 +260,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 value = withContext(Dispatchers.IO) { runCatching { activity.clipboardHasText() }.getOrDefault(false) }
             }
             SearchOverlay(
-                fieldShape = org.modafox.browser.browser.toolbar.searchBarShape(state.toolbarLayout.searchShape),
+                fieldShape = RoundedCornerShape(50),
                 initialText = state.searchQuery,
                 isBottom = state.searchOverlayIsBottom,
                 hint = stringResource(R.string.search_bar_hint, engineDisplayName(currentEngine, customEngine)),
@@ -298,8 +295,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     activity.closeSearchOverlay()
                     activity.navGoHome()
                 },
-                isVisible = state.searchOverlayOpen,
-                compact = state.toolbarLayout.compact
+                isVisible = state.searchOverlayOpen
             )
         }
 
@@ -659,21 +655,12 @@ private fun PageLoadProgress(state: MainUiState) {
                 animationSpec = tween(250),
                 label = "pageLoadProgress"
             )
-            if (state.toolbarLayout.progressStyle == org.modafox.browser.browser.toolbar.PROGRESS_SQUIGGLE) {
-                org.modafox.browser.browser.toolbar.SquigglyProgress(
-                    progress = { shownProgress.value },
-                    color = colors.primary,
-                    trackColor = colors.background,
-                    modifier = Modifier.fillMaxWidth().height(4.dp)
-                )
-            } else {
-                LinearProgressIndicator(
-                    progress = { shownProgress.value },
-                    color = colors.primary,
-                    trackColor = colors.background,
-                    modifier = Modifier.fillMaxWidth().height(4.dp)
-                )
-            }
+            LinearProgressIndicator(
+                progress = { shownProgress.value },
+                color = colors.primary,
+                trackColor = colors.background,
+                modifier = Modifier.fillMaxWidth().height(4.dp)
+            )
         }
     }
 }
@@ -743,147 +730,6 @@ private fun BottomToolbar(
                 openTabsSwipeDirection = -1,
                 isBottomBar = true
             )
-            if (state.toolbarLayout.showInBottomPosition) BottomNavButtons(activity, state, 0, onTabCountClick)
-        }
-    }
-}
-
-@Composable
-private fun BottomNavButtons(activity: MainActivity, state: MainUiState, navBarPaddingPx: Int, onTabCountClick: () -> Unit) {
-    val density = LocalDensity.current
-    val colors = LocalModaFoxColors.current
-    val layout = state.toolbarLayout
-    val barHeight = (if (layout.compact) 44.dp else 52.dp) + (if (layout.showLabels) 12.dp else 0.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(barHeight)
-            .padding(bottom = with(density) { navBarPaddingPx.toDp() }),
-        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceEvenly
-    ) {
-        layout.bottomActions.forEach { action ->
-            val label = stringResource(action.titleRes())
-            if (action == BottomBarAction.MENU) {
-                Box(
-                    modifier = Modifier.weight(1f).fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    org.modafox.browser.browser.menu.MenuTriggerButton(activity)
-                }
-            } else {
-                val longPressTarget = layout.longPress[action]
-                NavButton(
-                    label = label,
-                    enabled = bottomActionEnabled(action, state),
-                    showLabel = layout.showLabels,
-                    onLongClick = longPressTarget?.let { target -> { performBottomAction(activity, state, target, onTabCountClick) } },
-                    onClick = { performBottomAction(activity, state, action, onTabCountClick) }
-                ) {
-                    if (action == BottomBarAction.TABS) {
-                        Box(
-                            modifier = Modifier
-                                .defaultMinSize(minWidth = 26.dp, minHeight = 24.dp)
-                                .border(2.dp, colors.primary, RoundedCornerShape(5.dp))
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = state.tabCountText,
-                                color = colors.primary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                        }
-                    } else {
-                        Icon(
-                            imageVector = bottomActionIcon(action, state),
-                            contentDescription = label,
-                            tint = colors.iconTint
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun bottomActionEnabled(action: BottomBarAction, state: MainUiState): Boolean = when (action) {
-    BottomBarAction.BACK -> state.canGoBack
-    BottomBarAction.FORWARD -> state.canGoForward
-    BottomBarAction.BOOKMARK -> state.hasActiveUrl
-    BottomBarAction.SHARE, BottomBarAction.FIND_IN_PAGE -> state.hasActiveUrl && !state.isHomePage
-    else -> true
-}
-
-private fun bottomActionIcon(action: BottomBarAction, state: MainUiState): androidx.compose.ui.graphics.vector.ImageVector = when (action) {
-    BottomBarAction.RELOAD -> if (state.isPageLoading) androidx.compose.material.icons.Icons.Filled.Close else androidx.compose.material.icons.Icons.Filled.Refresh
-    BottomBarAction.BOOKMARK -> if (state.isBookmarked) androidx.compose.material.icons.Icons.Filled.Bookmark else androidx.compose.material.icons.Icons.Filled.BookmarkBorder
-    else -> action.icon()
-}
-
-private fun performBottomAction(activity: MainActivity, state: MainUiState, action: BottomBarAction, onTabCountClick: () -> Unit) {
-    when (action) {
-        BottomBarAction.BACK -> activity.navGoBack()
-        BottomBarAction.FORWARD -> activity.navGoForward()
-        BottomBarAction.HOME -> activity.navGoHome()
-        BottomBarAction.RELOAD -> activity.navRefreshOrStop()
-        BottomBarAction.BOOKMARK -> activity.navToggleBookmark()
-        BottomBarAction.SHARE -> activity.onMenuShare()
-        BottomBarAction.NEW_TAB -> if (state.isIncognito) activity.onNewIncognitoTab() else activity.onNewTab()
-        BottomBarAction.TABS -> onTabCountClick()
-        BottomBarAction.DOWNLOADS -> activity.onMenuDownloads()
-        BottomBarAction.HISTORY -> activity.onMenuHistory()
-        BottomBarAction.FIND_IN_PAGE -> activity.onMenuFindInPage()
-        BottomBarAction.MENU -> Unit
-    }
-}
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun androidx.compose.foundation.layout.RowScope.NavButton(
-    label: String,
-    enabled: Boolean,
-    showLabel: Boolean,
-    onLongClick: (() -> Unit)?,
-    onClick: () -> Unit,
-    glyph: @Composable () -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Box(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxSize()
-            .combinedClickable(
-                role = Role.Button,
-                onClickLabel = label,
-                onClick = onClick,
-                onLongClick = onLongClick?.let { action ->
-                    {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
-                        action()
-                    }
-                }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            modifier = Modifier.alpha(if (enabled) 1.0f else 0.38f),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(contentAlignment = Alignment.Center) { glyph() }
-            if (showLabel) {
-                Text(
-                    text = label,
-                    color = colors.iconTint,
-                    fontSize = 10.sp,
-                    lineHeight = 12.sp,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-            }
         }
     }
 }

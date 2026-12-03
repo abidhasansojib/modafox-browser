@@ -1,6 +1,5 @@
 package org.modafox.browser.settings.toolbarcustomization
 
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
@@ -20,11 +19,6 @@ import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 
 class ToolbarCustomizationActivity : ModaFoxActivity() {
 
-    private lateinit var uiState: ToolbarCustomizationUiState
-    private var restartBaseline = Triple(false, false, false)
-
-    private fun restartSettings() = Triple(uiState.compact, uiState.showLabels, uiState.showInBottomPosition)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -33,8 +27,7 @@ class ToolbarCustomizationActivity : ModaFoxActivity() {
         val theme = prefs.getString("app_theme", "system") ?: "system"
         val hideStatusBar = prefs.getBoolean("hide_status_bar", false)
         val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
-        uiState = ToolbarCustomizationUiState(ToolbarCustomizationStore.read(prefs))
-        restartBaseline = restartSettings()
+        val uiState = ToolbarCustomizationUiState(ToolbarCustomizationStore.read(prefs))
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
@@ -44,26 +37,9 @@ class ToolbarCustomizationActivity : ModaFoxActivity() {
                 Box {
                     ToolbarCustomizationScreen(
                         state = uiState,
-                        prefs = prefs,
                         maxContentWidth = maxContentWidth,
                         onExit = { finish() },
                         onChanged = { ToolbarCustomizationStore.write(prefs, uiState.toLayout()) },
-                        onRestartRequired = { revert ->
-                            confirm = ConfirmDialogConfig(
-                                title = getString(R.string.restart_required_title),
-                                message = getString(R.string.restart_required_message),
-                                cancelable = false,
-                                positiveLabel = getString(R.string.action_later),
-                                onPositive = { ToolbarCustomizationStore.write(prefs, uiState.toLayout()) },
-                                negativeLabel = getString(R.string.action_cancel),
-                                onNegative = revert,
-                                neutralLabel = getString(R.string.restart_required_confirm),
-                                onNeutral = {
-                                    ToolbarCustomizationStore.write(prefs, uiState.toLayout())
-                                    restartApp()
-                                }
-                            )
-                        },
                         onResetClick = {
                             confirm = ConfirmDialogConfig(
                                 title = getString(R.string.toolbar_customization_reset_confirm_title),
@@ -82,17 +58,5 @@ class ToolbarCustomizationActivity : ModaFoxActivity() {
                 }
             }
         }
-    }
-
-    override fun onStop() {
-        super.onStop()
-        if (restartSettings() != restartBaseline) restartApp()
-    }
-
-    private fun restartApp() {
-        restartBaseline = restartSettings()
-        val restartIntent = packageManager.getLaunchIntentForPackage(packageName) ?: return
-        restartIntent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK or Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(restartIntent)
     }
 }

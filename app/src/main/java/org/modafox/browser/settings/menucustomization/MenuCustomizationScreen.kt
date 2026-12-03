@@ -137,9 +137,6 @@ fun MenuCustomizationScreen(
                             contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 24.dp)
                         ) {
                             item(key = "preview") { MenuPreviewCard(state) { previewExpanded = true } }
-                            item(key = "layout") {
-                                MenuLayoutCard(state, onChanged)
-                            }
                             item(key = "nav") {
                                 MenuNavSlotsCard(state, onChanged)
                             }
@@ -364,98 +361,6 @@ private fun MenuPreviewOverlay(state: MenuCustomizationUiState, onClose: () -> U
         val byWidth = maxWidth - 48.dp
         val byHeight = (maxHeight - 64.dp) / MENU_PREVIEW_RATIO
         MenuPreviewFrame(state, width = if (byWidth < byHeight) byWidth else byHeight, scrollable = true)
-    }
-}
-
-@Composable
-private fun MenuLayoutCard(state: MenuCustomizationUiState, onChanged: () -> Unit) {
-    val colors = LocalModaFoxColors.current
-    Column {
-        MenuCardLabel(stringResource(R.string.menu_customization_layout))
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(colors.cardBackground)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            MenuOptionGroup(stringResource(R.string.menu_customization_grid_columns)) {
-                MenuSegmented(
-                    options = BrowserMenuCustomizationStore.GRID_COLUMN_OPTIONS.map { it to it.toString() },
-                    selected = state.gridColumns,
-                    onSelect = { state.gridColumns = it; onChanged() }
-                )
-            }
-            MenuOptionGroup(stringResource(R.string.menu_customization_density)) {
-                MenuSegmented(
-                    options = listOf(
-                        false to stringResource(R.string.menu_customization_density_comfortable),
-                        true to stringResource(R.string.menu_customization_density_compact)
-                    ),
-                    selected = state.compact,
-                    onSelect = { state.compact = it; onChanged() }
-                )
-            }
-            MenuSwitchRow(
-                title = stringResource(R.string.menu_customization_show_header),
-                summary = stringResource(R.string.menu_customization_show_header_desc),
-                checked = state.showHeader,
-                onToggle = { state.showHeader = !state.showHeader; onChanged() }
-            )
-            MenuSwitchRow(
-                title = stringResource(R.string.menu_customization_grid_labels),
-                summary = stringResource(R.string.menu_customization_grid_labels_desc),
-                checked = state.gridLabels,
-                onToggle = { state.gridLabels = !state.gridLabels; onChanged() }
-            )
-        }
-    }
-}
-
-@Composable
-private fun MenuOptionGroup(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, color = LocalModaFoxColors.current.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        content()
-    }
-}
-
-@Composable
-private fun <T> MenuSegmented(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    val colors = LocalModaFoxColors.current
-    val shape = RoundedCornerShape(50)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(colors.surfaceVariant)
-            .padding(4.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        options.forEach { (value, label) ->
-            val isSelected = value == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(40.dp)
-                    .clip(shape)
-                    .background(if (isSelected) colors.primary else Color.Transparent)
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(value) })
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    label,
-                    color = if (isSelected) colors.onPrimary else colors.onSurface,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
     }
 }
 

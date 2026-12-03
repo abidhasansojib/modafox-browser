@@ -484,6 +484,15 @@ function onNative(m) {
     try { cfxSet(m.cfx); } catch (e) {}
     return;
   }
+  if (m.k === "ensure") {
+    try {
+      if (m.iface && m.iface.n && (!W[m.iface.n] || typeof W[m.iface.n] !== "object")) {
+        exposeInterface(m.iface);
+      }
+      if (m.code) pageEval(m.code);
+    } catch (e) {}
+    return;
+  }
   if (m.k === "eval") {
     var out = "null";
     var r = pageEval(m.code);

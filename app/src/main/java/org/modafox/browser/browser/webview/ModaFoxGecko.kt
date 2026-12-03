@@ -486,6 +486,17 @@ object ModaFoxGecko {
         if (changed) scheduleBundle()
     }
 
+    fun scriptCode(id: String): String? = synchronized(scripts) { scripts[id]?.code }
+
+    fun interfaceSpecJson(name: String): JSONObject? {
+        val methods = specs[name] ?: return null
+        val arr = JSONArray()
+        for ((m, kind) in methods) {
+            arr.put(JSONObject().put("n", m).put("k", kind))
+        }
+        return JSONObject().put("n", name).put("m", arr)
+    }
+
     fun registerInterface(name: String, obj: Any) {
         val names = interfaceMethodNames.getOrPut(obj.javaClass) {
             obj.javaClass.methods.filter { it.isAnnotationPresent(JavascriptInterface::class.java) }.map { it.name }.distinct()

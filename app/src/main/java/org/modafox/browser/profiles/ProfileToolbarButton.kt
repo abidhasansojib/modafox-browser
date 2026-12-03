@@ -24,7 +24,6 @@ internal fun ProfileToolbarButton(activity: MainActivity) {
     val revision = activity.uiState.profileRevision
     val haptic = LocalHapticFeedback.current
     val profiles = remember(revision) { ProfileRepository.all(activity) }
-    if (profiles.isEmpty()) return
     val activeId = remember(revision) { activity.tabManager.activeProfileId }
     val defaultName = stringResource(R.string.profiles_default_name)
     val active = profiles.firstOrNull { it.id == activeId }
@@ -38,12 +37,14 @@ internal fun ProfileToolbarButton(activity: MainActivity) {
             .clip(CircleShape)
             .combinedClickable(
                 onClick = { activity.uiState.profilePickerOpen = true },
-                onLongClickLabel = stringResource(R.string.profiles_switch_next),
-                onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    val next = ids[(ids.indexOf(activeId).coerceAtLeast(0) + 1) % ids.size]
-                    activity.onSwitchProfile(next)
-                }
+                onLongClickLabel = if (ids.size > 1) stringResource(R.string.profiles_switch_next) else null,
+                onLongClick = if (ids.size > 1) {
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        val next = ids[(ids.indexOf(activeId).coerceAtLeast(0) + 1) % ids.size]
+                        activity.onSwitchProfile(next)
+                    }
+                } else null
             )
     ) {
         ProfileAvatar(name, color, 28)

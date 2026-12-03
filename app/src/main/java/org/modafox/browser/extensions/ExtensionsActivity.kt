@@ -47,7 +47,7 @@ class ExtensionsActivity : ModaFoxActivity() {
                     hideSystemNavigation = hideSystemNavigation,
                     onPickFile = { pickFile.launch(arrayOf("*/*")) },
                     onGetAddons = {
-                        ModaFoxExtensions.openInTab(ModaFoxExtensions.STORE_URL)
+                        ModaFoxExtensions.openInTab(ModaFoxExtensions.STORE_URL, this@ExtensionsActivity)
                         finish()
                     },
                     onExit = { finish() }

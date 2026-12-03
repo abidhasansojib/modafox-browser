@@ -93,7 +93,7 @@ private fun OnResume(action: () -> Unit) {
 }
 
 @Composable
-fun LookAndFeelPane(activity: SettingsActivity) {
+fun LookAndFeelPane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val uiState = remember {
         LookAndFeelUiState(
@@ -247,7 +247,8 @@ fun LookAndFeelPane(activity: SettingsActivity) {
         },
         onCustomizeToolbarRowClicked = {
             activity.startActivity(Intent(activity, org.modafox.browser.settings.toolbarcustomization.ToolbarCustomizationActivity::class.java))
-        }
+        },
+        onHomepageRowClicked = onHomepageClick
     )
     ConfirmDialogHost(confirmDialog, uiState.hideStatusBar, uiState.hideSystemNavigation) { confirmDialog = null }
 }
@@ -256,9 +257,7 @@ fun LookAndFeelPane(activity: SettingsActivity) {
 fun BrowserSettingsPane(
     activity: SettingsActivity,
     onTranslationsClick: () -> Unit,
-    onFindInPageClick: () -> Unit,
-    onHomepageClick: () -> Unit,
-    onVideoPlayerClick: () -> Unit
+    onFindInPageClick: () -> Unit
 ) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val uiState = remember {
@@ -269,6 +268,7 @@ fun BrowserSettingsPane(
             initialHideStatusBar = prefs.getBoolean("hide_status_bar", false),
             initialHideSystemNavigation = prefs.getBoolean("hide_system_navigation", false),
             initialBackgroundPlayback = org.modafox.browser.media.MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity),
+            initialVideoPlayerEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(activity),
             initialAboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
         )
     }
@@ -326,6 +326,12 @@ fun BrowserSettingsPane(
         uiState.backgroundPlayback = newValue
     }
 
+    fun onVideoPlayerRowClicked() {
+        val newValue = !uiState.videoPlayerEnabled
+        prefs.edit().putBoolean(org.modafox.browser.browser.video.VideoPlayerSettings.PREF_ENABLED, newValue).apply()
+        uiState.videoPlayerEnabled = newValue
+    }
+
     fun applyAboutConfig(newValue: Boolean) {
         val previous = !newValue
         prefs.edit().putBoolean("about_config_enabled", newValue).commit()
@@ -363,19 +369,15 @@ fun BrowserSettingsPane(
         state = uiState,
         onDefaultBrowserRowClicked = ::openDefaultBrowserPicker,
         onLanguageSelected = { newLanguage -> uiState.languageDialogOpen = false; activity.captureAndApplyLanguage(newLanguage) },
-        onHomepageRowClicked = onHomepageClick,
         onJavascriptRowClicked = ::onJavascriptRowClicked,
         onBackgroundPlaybackRowClicked = ::onBackgroundPlaybackRowClicked,
-        onVideoPlayerRowClicked = onVideoPlayerClick,
+        onVideoPlayerRowClicked = ::onVideoPlayerRowClicked,
         onAboutConfigRowClicked = ::onAboutConfigRowClicked,
         onShortcutManagerRowClicked = {
             activity.startActivity(Intent(activity, org.modafox.browser.settings.shortcutmanager.ShortcutManagerActivity::class.java))
         },
         onProfilesRowClicked = {
             activity.startActivity(Intent(activity, org.modafox.browser.profiles.ProfilesActivity::class.java))
-        },
-        onExtensionsRowClicked = {
-            org.modafox.browser.extensions.ExtensionsActivity.launch(activity)
         },
         onTranslationsRowClicked = onTranslationsClick,
         onFindInPageRowClicked = onFindInPageClick

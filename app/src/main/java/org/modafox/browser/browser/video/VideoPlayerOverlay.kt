@@ -8,8 +8,12 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,10 +22,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,10 +39,9 @@ import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.ClosedCaption
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.Forward30
-import androidx.compose.material.icons.filled.Forward5
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Lock
@@ -49,13 +50,9 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.Replay30
-import androidx.compose.material.icons.filled.Replay5
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -67,6 +64,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -119,6 +117,9 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
     var origin by remember { mutableStateOf(IntOffset.Zero) }
     var bounds by remember { mutableStateOf(IntSize.Zero) }
     var barSize by remember { mutableStateOf(IntSize.Zero) }
+    var savedFraction by remember { mutableStateOf(VideoPlayerSettings.savedFloatingPosition(activity)) }
+    var dragging by remember { mutableStateOf(false) }
+    var dragPos by remember { mutableStateOf<Offset?>(null) }
     Box(
         Modifier
             .fillMaxSize()
@@ -129,23 +130,90 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
             }
     ) {
         if (candidate == null || candidate.tabId != state.activeTabId || candidate.id == video.dismissedId) return@Box
+        if (bounds.width == 0 || bounds.height == 0) return@Box
         val margin = with(density) { 8.dp.roundToPx() }
-        val left = candidate.left - origin.x
-        val top = candidate.top - origin.y
-        val right = candidate.right - origin.x
-        val bottom = minOf(candidate.bottom - origin.y, bounds.height - state.contentPaddingBottomPx)
-        val y = bottom - barSize.height - margin
-        val x = (right - barSize.width - margin).coerceAtLeast(left + margin)
-        if (y < maxOf(top, state.contentPaddingTopPx) + margin) return@Box
+        val minX = margin.toFloat()
+        val maxX = (bounds.width - barSize.width - margin).coerceAtLeast(margin).toFloat()
+        val minY = (state.contentPaddingTopPx + margin).toFloat()
+        val maxY = (bounds.height - state.contentPaddingBottomPx - barSize.height - margin)
+            .coerceAtLeast(state.contentPaddingTopPx + margin)
+            .toFloat()
+
+        val activeDrag = dragPos
+        val saved = savedFraction
+        val x: Int
+        val y: Int
+        if (activeDrag != null) {
+            x = activeDrag.x.coerceIn(minX, maxX).roundToInt()
+            y = activeDrag.y.coerceIn(minY, maxY).roundToInt()
+        } else if (saved != null) {
+            x = (minX + saved.first * (maxX - minX)).roundToInt()
+            y = (minY + saved.second * (maxY - minY)).roundToInt()
+        } else {
+            val left = candidate.left - origin.x
+            val top = candidate.top - origin.y
+            val right = candidate.right - origin.x
+            val bottom = minOf(candidate.bottom - origin.y, bounds.height - state.contentPaddingBottomPx)
+            val defaultY = bottom - barSize.height - margin
+            val defaultX = (right - barSize.width - margin).coerceAtLeast(left + margin)
+            if (defaultY < maxOf(top, state.contentPaddingTopPx) + margin) return@Box
+            x = defaultX.coerceIn(minX.roundToInt(), maxX.roundToInt())
+            y = defaultY.coerceIn(minY.roundToInt(), maxY.roundToInt())
+        }
+
+        val latestX by rememberUpdatedState(x.toFloat())
+        val latestY by rememberUpdatedState(y.toFloat())
+        val latestMinX by rememberUpdatedState(minX)
+        val latestMaxX by rememberUpdatedState(maxX)
+        val latestMinY by rememberUpdatedState(minY)
+        val latestMaxY by rememberUpdatedState(maxY)
+
         Surface(
             color = colors.popupBackground.copy(alpha = 0.92f),
             shape = RoundedCornerShape(50),
-            shadowElevation = 4.dp,
+            shadowElevation = if (dragging) 10.dp else 4.dp,
             modifier = Modifier
                 .offset { IntOffset(x, y) }
                 .onSizeChanged { barSize = it }
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val anchor = down.position
+                        var curX = latestX
+                        var curY = latestY
+                        val dragStart = awaitTouchSlopOrCancellation(down.id) { change, _ ->
+                            change.consume()
+                            dragging = true
+                            curX = (curX + (change.position.x - anchor.x)).coerceIn(latestMinX, latestMaxX)
+                            curY = (curY + (change.position.y - anchor.y)).coerceIn(latestMinY, latestMaxY)
+                            dragPos = Offset(curX, curY)
+                        }
+                        if (dragStart != null) {
+                            drag(dragStart.id) { change ->
+                                change.consume()
+                                curX = (curX + (change.position.x - anchor.x)).coerceIn(latestMinX, latestMaxX)
+                                curY = (curY + (change.position.y - anchor.y)).coerceIn(latestMinY, latestMaxY)
+                                dragPos = Offset(curX, curY)
+                            }
+                            val spanX = (latestMaxX - latestMinX).coerceAtLeast(1f)
+                            val spanY = (latestMaxY - latestMinY).coerceAtLeast(1f)
+                            val fx = ((curX - latestMinX) / spanX).coerceIn(0f, 1f)
+                            val fy = ((curY - latestMinY) / spanY).coerceIn(0f, 1f)
+                            savedFraction = fx to fy
+                            VideoPlayerSettings.saveFloatingPosition(activity, fx, fy)
+                            dragPos = null
+                            dragging = false
+                        }
+                    }
+                }
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, end = 4.dp)) {
+                Icon(
+                    Icons.Filled.DragIndicator,
+                    contentDescription = null,
+                    tint = colors.iconTint.copy(alpha = 0.55f),
+                    modifier = Modifier.size(16.dp)
+                )
                 if (activity.canEnterVideoPip()) {
                     IconButton(onClick = { activity.enterVideoTakeover(pip = true) }) {
                         Icon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.video_player_popup), tint = colors.iconTint)
@@ -164,10 +232,8 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
 
 @Composable
 internal fun VideoPlayerOverlay(video: VideoUiState, controller: VideoPlayerController) {
-    val context = LocalContext.current
     val colors = LocalModaFoxColors.current
-    val accent = remember { VideoPlayerSettings.isAccentIcons(context) }
-    CompositionLocalProvider(LocalPlayerIconColor provides if (accent) colors.primary else Color.White) {
+    CompositionLocalProvider(LocalPlayerIconColor provides colors.primary) {
         VideoPlayerOverlayContent(video, controller)
     }
 }
@@ -177,31 +243,16 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val iconColor = LocalPlayerIconColor.current
-    val activeColor = if (iconColor == Color.White) colors.primary else Color.White
+    val activeColor = Color.White
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val maxVolume = remember { audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1) }
-    val rememberLevels = remember { VideoPlayerSettings.isRememberLevels(context) }
-    val gestures = remember { VideoPlayerSettings.isGestures(context) }
-    val doubleTap = remember { VideoPlayerSettings.isDoubleTap(context) }
-    val holdBoost = remember { VideoPlayerSettings.isHoldBoost(context) }
-    val skip = remember { VideoPlayerSettings.skipSeconds(context) }
-    val seekStyle = remember { VideoPlayerSettings.seekStyle(context) }
-    val hideDelayMs = remember { VideoPlayerSettings.hideDelaySeconds(context) * 1000L }
-    val hidden = remember { VideoPlayerSettings.hiddenButtons(context) }
-    val skipBackIcon = when (skip) {
-        5 -> Icons.Filled.Replay5
-        30 -> Icons.Filled.Replay30
-        else -> Icons.Filled.Replay10
-    }
-    val skipForwardIcon = when (skip) {
-        5 -> Icons.Filled.Forward5
-        30 -> Icons.Filled.Forward30
-        else -> Icons.Filled.Forward10
-    }
-    val canPip = controller.canPip && VideoButton.PIP.key !in hidden
-    val canBackground = controller.canBackground && VideoButton.BACKGROUND.key !in hidden
-    val canRotate = VideoButton.ROTATE.key !in hidden &&
-        (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || LocalConfiguration.current.smallestScreenWidthDp < 600)
+    val skip = VideoPlayerSettings.DEFAULT_SKIP_SECONDS
+    val hideDelayMs = VideoPlayerSettings.DEFAULT_HIDE_DELAY_MS
+    val skipBackIcon = Icons.Filled.Replay10
+    val skipForwardIcon = Icons.Filled.Forward10
+    val canPip = controller.canPip
+    val canBackground = controller.canBackground
+    val canRotate = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA || LocalConfiguration.current.smallestScreenWidthDp < 600
     var controlsVisible by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf<VideoPanel?>(null) }
@@ -217,14 +268,6 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
         if (controlsVisible && panel == null && (locked || !video.paused)) {
             delay(if (locked) 2000L else hideDelayMs)
             controlsVisible = false
-        }
-    }
-    LaunchedEffect(Unit) {
-        if (!rememberLevels || video.levelsRestored) return@LaunchedEffect
-        video.levelsRestored = true
-        VideoPlayerSettings.savedBrightness(context)?.let { controller.setBrightness(it) }
-        VideoPlayerSettings.savedVolume(context)?.let {
-            runCatching { audio.setStreamVolume(AudioManager.STREAM_MUSIC, (it * maxVolume).roundToInt().coerceIn(0, maxVolume), 0) }
         }
     }
     LaunchedEffect(feedbackStamp) {
@@ -250,12 +293,12 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                             panel = null
                             touchStamp++
                         },
-                        onDoubleTap = if (locked || !doubleTap) null else ({ offset ->
+                        onDoubleTap = if (locked) null else ({ offset ->
                             val forward = offset.x > size.width / 2f
                             controller.skip(if (forward) skip else -skip)
                             showFeedback(context.getString(if (forward) R.string.video_player_skip_forward else R.string.video_player_skip_back, skip))
                         }),
-                        onLongPress = if (locked || !holdBoost) null else ({
+                        onLongPress = if (locked) null else ({
                             if (!video.paused && !boosting) {
                                 boostRestore = video.rate
                                 boosting = true
@@ -272,7 +315,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                     )
                 }
                 .pointerInput(locked) {
-                    if (locked || !gestures) return@pointerInput
+                    if (locked) return@pointerInput
                     var mode = 0
                     var start = Offset.Zero
                     var total = Offset.Zero
@@ -287,10 +330,6 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         },
                         onDragEnd = {
                             if (mode == 1) scrubMs?.let { controller.seek(it) }
-                            if (rememberLevels) {
-                                if (mode == 2) VideoPlayerSettings.saveBrightness(context, controller.brightness())
-                                if (mode == 3) VideoPlayerSettings.saveVolume(context, audio.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVolume)
-                            }
                             scrubMs = null
                             mode = 0
                         },
@@ -456,8 +495,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 fontSize = 12.sp
                             )
                             Spacer(Modifier.width(12.dp))
-                            PlayerSeekBar(
-                                style = seekStyle,
+                            ModaFoxSlider(
                                 value = (position.toFloat() / video.durationMs).coerceIn(0f, 1f),
                                 onValueChange = {
                                     touchStamp++
@@ -488,7 +526,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         horizontalArrangement = Arrangement.End,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        if (VideoButton.SPEED.key !in hidden) Text(
+                        Text(
                             stringResource(R.string.video_player_speed_value, formatRate(video.rate)),
                             color = if (panel == VideoPanel.SPEED) activeColor else iconColor,
                             fontSize = 14.sp,
@@ -501,7 +539,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                                 }
                                 .padding(horizontal = 12.dp, vertical = 12.dp)
                         )
-                        if (VideoButton.FIT.key !in hidden) PlayerIcon(
+                        PlayerIcon(
                             Icons.Filled.AspectRatio,
                             stringResource(R.string.video_player_fit),
                             tint = if (panel == VideoPanel.FIT) activeColor else iconColor
@@ -524,7 +562,7 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
             }
         }
 
-        if (VideoButton.LOCK.key !in hidden) AnimatedVisibility(
+        AnimatedVisibility(
             visible = controlsVisible,
             enter = fadeIn(),
             exit = fadeOut(),
@@ -560,48 +598,6 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
             OverlayChip(text = it, modifier = Modifier.align(Alignment.TopCenter).padding(top = if (boosting) 104.dp else 56.dp))
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PlayerSeekBar(
-    style: VideoSeekStyle,
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    if (style == VideoSeekStyle.SLIDER) {
-        ModaFoxSlider(value = value, onValueChange = onValueChange, onValueChangeFinished = onValueChangeFinished, modifier = modifier)
-        return
-    }
-    if (style != VideoSeekStyle.THIN && style != VideoSeekStyle.BAR) {
-        CanvasSeekBar(style, value, onValueChange, onValueChangeFinished, modifier)
-        return
-    }
-    val colors = LocalModaFoxColors.current
-    val thin = style == VideoSeekStyle.THIN
-    Slider(
-        value = value,
-        onValueChange = onValueChange,
-        onValueChangeFinished = onValueChangeFinished,
-        modifier = modifier,
-        thumb = {
-            if (thin) Box(Modifier.size(12.dp).clip(CircleShape).background(colors.primary))
-            else Spacer(Modifier.size(width = 4.dp, height = 14.dp))
-        },
-        track = { state ->
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(if (thin) 3.dp else 14.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(Color.White.copy(alpha = 0.3f))
-            ) {
-                Box(Modifier.fillMaxWidth(state.value.coerceIn(0f, 1f)).fillMaxHeight().background(colors.primary))
-            }
-        }
-    )
 }
 
 @Composable

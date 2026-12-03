@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.SmartButton
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ManageSearch
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
@@ -159,12 +158,12 @@ import org.modafox.browser.settings.DEST_ACCESSIBILITY
 import org.modafox.browser.settings.DEST_BROWSER
 import org.modafox.browser.settings.DEST_DOWNLOADS
 import org.modafox.browser.settings.DEST_DOWNLOAD_ENGINE
+import org.modafox.browser.settings.DEST_EXTENSIONS
 import org.modafox.browser.settings.DEST_FIND_IN_PAGE
 import org.modafox.browser.settings.DEST_HOMEPAGE
 import org.modafox.browser.settings.DEST_SEARCH
 import org.modafox.browser.settings.DEST_SUGGESTIONS
 import org.modafox.browser.settings.DEST_TABS_NAV
-import org.modafox.browser.settings.DEST_VIDEO_PLAYER
 import org.modafox.browser.settings.DEST_LOOK_AND_FEEL
 import org.modafox.browser.settings.DEST_PRIVACY
 import org.modafox.browser.settings.DEST_SITE_SETTINGS
@@ -260,6 +259,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     category(DEST_SITE_SETTINGS, R.string.site_settings, R.string.site_settings_summary, Icons.Filled.WebAsset)
     category(DEST_DOWNLOADS, R.string.download_settings_title, R.string.download_settings_summary, Icons.Filled.Download)
     category(DEST_DOWNLOAD_ENGINE, R.string.download_engine_title, R.string.download_engine_summary, Icons.Filled.Tune)
+    category(DEST_EXTENSIONS, R.string.ext_title, R.string.ext_settings_summary, Icons.Filled.Extension)
     if (BuildConfig.IS_FOSS) {
         category(DEST_UPDATES, R.string.view_changelog_title, R.string.view_changelog_summary, Icons.Filled.Update)
     } else {
@@ -293,8 +293,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(
             R.string.menu_customization_title, R.string.menu_customization_settings_summary, R.string.menu,
             extras = listOf(
-                R.string.menu_customization_grid_columns, R.string.menu_customization_density,
-                R.string.menu_customization_show_header, R.string.menu_customization_grid_labels, R.string.menu_customization_show_nav_bar,
+                R.string.menu_customization_show_nav_bar,
                 R.string.menu_customization_nav_bar, R.string.menu_section_grid, R.string.menu_section_toggles,
                 R.string.menu_section_hidden
             ),
@@ -303,11 +302,8 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(
             R.string.toolbar_customization_title, R.string.toolbar_customization_settings_summary, R.string.pref_category_address_bar,
             extras = listOf(
-                R.string.toolbar_customization_top_section, R.string.toolbar_customization_bottom_section,
-                R.string.toolbar_customization_tab_counter, R.string.profiles_toolbar_button, R.string.toolbar_customization_add_action,
-                R.string.toolbar_customization_compact, R.string.toolbar_customization_labels, R.string.toolbar_customization_bottom_position,
-                R.string.homepage_search_shape_title, R.string.homepage_shape_pill, R.string.homepage_shape_rounded, R.string.homepage_shape_square,
-                R.string.toolbar_customization_progress_title, R.string.toolbar_customization_progress_classic, R.string.toolbar_customization_progress_squiggle
+                R.string.toolbar_customization_top_section,
+                R.string.toolbar_customization_tab_counter, R.string.profiles_toolbar_button
             ),
             icon = Icons.Filled.Reorder
         )
@@ -320,9 +316,9 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.pref_language_title, section = R.string.misc_section_app, extras = listOf(R.string.language_system), icon = Icons.Filled.Translate)
         item(R.string.javascript_enabled, R.string.javascript_enabled_summary, R.string.pref_category_web_content, icon = Icons.Filled.DesktopWindows)
         item(R.string.background_playback_title, R.string.background_playback_summary, R.string.pref_category_web_content, icon = androidx.compose.material.icons.Icons.Filled.Headphones)
-        item(R.string.ext_title, R.string.ext_settings_summary, R.string.pref_category_tools, icon = androidx.compose.material.icons.Icons.Filled.Extension)
-        item(R.string.translation_settings_title, R.string.translation_settings_summary, R.string.pref_category_tools, icon = Icons.Filled.Translate)
+        item(R.string.video_player_title, R.string.video_player_summary, R.string.pref_category_web_content, icon = Icons.Filled.SmartDisplay)
         item(R.string.profiles_title, R.string.profiles_settings_summary, R.string.pref_category_tools, icon = androidx.compose.material.icons.Icons.Filled.AccountCircle)
+        item(R.string.translation_settings_title, R.string.translation_settings_summary, R.string.pref_category_tools, icon = Icons.Filled.Translate)
         item(R.string.shortcut_manager_title, R.string.shortcut_manager_summary, R.string.pref_category_tools, icon = Icons.AutoMirrored.Filled.AddToHomeScreen)
         item(R.string.find_settings_title, R.string.find_settings_summary, R.string.pref_category_tools, icon = Icons.Filled.FindInPage)
         item(R.string.about_config_title, R.string.about_config_summary, R.string.settings_group_advanced, icon = Icons.Filled.Tune)
@@ -379,22 +375,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
             extras = listOf(R.string.popup_alert_style_dialog, R.string.popup_alert_style_snackbar)
         )
         item(R.string.pref_popup_extensions_first_title, R.string.pref_popup_extensions_first_summary, R.string.pref_category_navigation, icon = Icons.Filled.Extension)
-    }
-
-    page(DEST_VIDEO_PLAYER, R.string.video_player_title, Icons.Filled.SmartDisplay) {
-        item(R.string.video_player_title, R.string.video_player_summary)
-        item(R.string.video_player_site_fullscreen_title, R.string.video_player_site_fullscreen_summary, icon = Icons.Filled.Fullscreen)
-        item(R.string.video_player_floating_button_title, R.string.video_player_floating_button_summary, icon = Icons.Filled.SmartButton)
-        item(R.string.video_player_auto_pip_title, R.string.video_player_auto_pip_summary, icon = Icons.Filled.PictureInPictureAlt)
-        item(R.string.video_player_gestures_title, R.string.video_player_gestures_summary, icon = Icons.Filled.TouchApp)
-        item(R.string.video_player_remember_levels_title, R.string.video_player_remember_levels_summary, icon = Icons.Filled.BrightnessMedium)
-        item(R.string.video_player_double_tap_title, R.string.video_player_double_tap_summary, icon = Icons.Filled.FastForward)
-        item(R.string.video_player_hold_boost_title, R.string.video_player_hold_boost_summary, icon = Icons.Filled.Speed)
-        item(R.string.video_player_seek_style_title, icon = Icons.Filled.LinearScale)
-        item(R.string.video_player_buttons_title, R.string.video_player_buttons_summary, icon = Icons.Filled.Tune)
-        item(R.string.video_player_skip_title, icon = Icons.Filled.Forward10)
-        item(R.string.video_player_hide_delay_title, icon = Icons.Filled.Timer)
-        item(R.string.video_player_accent_icons_title, R.string.video_player_accent_icons_summary, icon = Icons.Filled.Palette)
     }
 
     page(DEST_HOMEPAGE, R.string.homepage_title, Icons.Filled.Home) {

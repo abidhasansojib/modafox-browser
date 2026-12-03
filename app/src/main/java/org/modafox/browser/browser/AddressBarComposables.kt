@@ -125,7 +125,6 @@ internal fun AddressBarRow(
 ) {
     val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
-    val compact = activity.uiState.toolbarLayout.compact
     val mediaCaptureCount = if (isMediaCaptureEnabled && activeTabId != null) {
         val items by org.modafox.browser.mediacapture.MediaCaptureStore.observe(activeTabId).collectAsState()
         items.size
@@ -202,16 +201,12 @@ internal fun AddressBarRow(
         }
     }
 
-    val barShape = org.modafox.browser.browser.toolbar.searchBarShape(activity.uiState.toolbarLayout.searchShape)
+    val barShape = RoundedCornerShape(50)
     val iconTint = colors.onSurface.copy(alpha = 0.9f)
     val hasSiteInfo = addressBarText.isNotEmpty()
     val isLoading = activity.uiState.isPageLoading && hasSiteInfo
 
-    val actionTouch = when {
-        compact -> 34.dp
-        hasSiteInfo -> 36.dp
-        else -> 40.dp
-    }
+    val actionTouch = if (hasSiteInfo) 36.dp else 40.dp
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -220,8 +215,8 @@ internal fun AddressBarRow(
             .padding(
                 start = if (showHomeButton) 6.dp else 12.dp,
                 end = 4.dp,
-                top = if (compact) 4.dp else 8.dp,
-                bottom = if (compact) 4.dp else 8.dp
+                top = 8.dp,
+                bottom = 8.dp
             )
     ) {
         if (showHomeButton) {
@@ -229,7 +224,7 @@ internal fun AddressBarRow(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .padding(end = 2.dp)
-                    .size(if (compact) 36.dp else 40.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .clickable(
                         onClickLabel = stringResource(R.string.home),
@@ -240,7 +235,7 @@ internal fun AddressBarRow(
                     imageVector = Icons.Outlined.Home,
                     contentDescription = stringResource(R.string.home),
                     tint = iconTint,
-                    modifier = Modifier.size(if (compact) 22.dp else 26.dp)
+                    modifier = Modifier.size(26.dp)
                 )
             }
         }
@@ -250,7 +245,7 @@ internal fun AddressBarRow(
             shape = barShape,
             modifier = Modifier
                 .weight(1f)
-                .height(if (compact) 42.dp else 48.dp)
+                .height(48.dp)
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -263,7 +258,7 @@ internal fun AddressBarRow(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .height(if (compact) 32.dp else 36.dp)
+                                .height(36.dp)
                                 .clip(CircleShape)
                                 .background(colors.background.copy(alpha = 0.72f))
                                 .clickable(
@@ -312,7 +307,7 @@ internal fun AddressBarRow(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(if (compact) 32.dp else 34.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .clickable(
                                 onClickLabel = stringResource(R.string.site_info_title),
@@ -323,7 +318,7 @@ internal fun AddressBarRow(
                             imageVector = if (isSecure) Icons.Outlined.VerifiedUser else Icons.Outlined.LockOpen,
                             contentDescription = stringResource(R.string.site_info_title),
                             tint = if (isSecure) iconTint else colors.primary,
-                            modifier = Modifier.size(if (compact) 18.dp else 20.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -445,7 +440,7 @@ internal fun AddressBarRow(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(if (compact) 34.dp else 40.dp)
+                            .size(40.dp)
                             .clip(CircleShape)
                             .clickable(
                                 onClickLabel = stringResource(R.string.voice_search),
@@ -456,7 +451,7 @@ internal fun AddressBarRow(
                             imageVector = Icons.Outlined.Mic,
                             contentDescription = stringResource(R.string.voice_search),
                             tint = colors.onSurface.copy(alpha = 0.86f),
-                            modifier = Modifier.size(if (compact) 20.dp else 23.dp)
+                            modifier = Modifier.size(23.dp)
                         )
                     }
                 } else {
@@ -464,7 +459,7 @@ internal fun AddressBarRow(
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
-                                .size(if (compact) 34.dp else 38.dp)
+                                .size(38.dp)
                                 .clip(CircleShape)
                                 .clickable(
                                     onClickLabel = stringResource(R.string.translation_menu_translate),
@@ -482,7 +477,7 @@ internal fun AddressBarRow(
                                     imageVector = Icons.Filled.Translate,
                                     contentDescription = stringResource(R.string.translation_menu_translate),
                                     tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
-                                    modifier = Modifier.size(if (compact) 19.dp else 21.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                         }
@@ -490,7 +485,7 @@ internal fun AddressBarRow(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(if (compact) 32.dp else 34.dp)
+                            .size(34.dp)
                             .clip(CircleShape)
                             .clickable(
                                 onClickLabel = stringResource(R.string.refresh),
@@ -501,7 +496,7 @@ internal fun AddressBarRow(
                             imageVector = if (isLoading) Icons.Filled.Close else Icons.Outlined.Refresh,
                             contentDescription = stringResource(R.string.refresh),
                             tint = colors.onSurface.copy(alpha = 0.84f),
-                            modifier = Modifier.size(if (compact) 19.dp else 20.dp)
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -535,7 +530,7 @@ internal fun AddressBarRow(
                                     imageVector = Icons.Outlined.VideoLibrary,
                                     contentDescription = stringResource(R.string.menu_media_capture),
                                     tint = iconTint,
-                                    modifier = Modifier.size(if (compact) 20.dp else 21.dp)
+                                    modifier = Modifier.size(21.dp)
                                 )
                             }
                             if (mediaCaptureCount > 0) {
@@ -586,22 +581,22 @@ internal fun AddressBarRow(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .defaultMinSize(
-                                    minWidth = if (compact) 23.dp else 26.dp,
-                                    minHeight = if (compact) 21.dp else 24.dp
+                                    minWidth = 26.dp,
+                                    minHeight = 24.dp
                                 )
-                                .clip(RoundedCornerShape(if (compact) 6.dp else 7.dp))
+                                .clip(RoundedCornerShape(7.dp))
                                 .border(
-                                    width = if (compact) 1.6.dp else 1.8.dp,
+                                    width = 1.8.dp,
                                     color = tabBoxColor,
-                                    shape = RoundedCornerShape(if (compact) 6.dp else 7.dp)
+                                    shape = RoundedCornerShape(7.dp)
                                 )
                                 .padding(horizontal = 5.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = tabCountText,
                                 color = tabBoxColor,
-                                fontSize = if (compact) 11.5.sp else 13.sp,
-                                lineHeight = if (compact) 11.5.sp else 13.sp,
+                                fontSize = 13.sp,
+                                lineHeight = 13.sp,
                                 letterSpacing = 0.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 textAlign = TextAlign.Center,
@@ -622,7 +617,7 @@ internal fun AddressBarRow(
                     org.modafox.browser.browser.menu.MenuTriggerButton(
                         activity = activity,
                         compact = true,
-                        iconSize = if (compact) 22.dp else 24.dp,
+                        iconSize = 24.dp,
                         touchSize = actionTouch
                     )
                 }

@@ -352,6 +352,8 @@ internal fun MainActivity.onTabUrlUpdated(webView: ModaFoxWebView, url: String) 
 
 internal fun MainActivity.onPageStarted(url: String) {
     swipeRefreshView.isRefreshing = false
+    uiState.video.candidate = null
+    uiState.video.dismissedId = null
     updateAddressBar(url)
     uiState.isPageLoading = true
     uiState.pageLoadProgress = 0
@@ -390,6 +392,7 @@ internal fun MainActivity.onPageFinished(url: String) {
         injectBottomNavDetector(wv)
         injectCanvasTouchDetector(wv)
         wv.evaluateJavascript(loadJsAsset("link_touch_tracker.js"), null)
+        ensureVideoTakeover(wv)
     }
     nestedScrollActive = false
     canvasTouchActive = false
@@ -457,13 +460,7 @@ internal fun MainActivity.updateMediaCaptureEnabledState() {
 }
 
 internal fun MainActivity.updateToolbarLayout() {
-    val layout = org.modafox.browser.browser.toolbar.ToolbarCustomizationStore.read(prefs)
-    val current = uiState.toolbarLayout
-    uiState.toolbarLayout = layout.copy(
-        compact = current.compact,
-        showLabels = current.showLabels,
-        showInBottomPosition = current.showInBottomPosition
-    )
+    uiState.toolbarLayout = org.modafox.browser.browser.toolbar.ToolbarCustomizationStore.read(prefs)
 }
 
 internal fun MainActivity.updateHomeButtonState() {

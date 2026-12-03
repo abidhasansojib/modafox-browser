@@ -4,10 +4,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.DesktopWindows
-import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.Translate
@@ -30,14 +28,12 @@ fun BrowserSettingsScreen(
     state: BrowserSettingsUiState,
     onDefaultBrowserRowClicked: () -> Unit,
     onLanguageSelected: (String) -> Unit,
-    onHomepageRowClicked: () -> Unit,
     onJavascriptRowClicked: () -> Unit,
     onBackgroundPlaybackRowClicked: () -> Unit,
     onVideoPlayerRowClicked: () -> Unit,
     onAboutConfigRowClicked: () -> Unit,
     onShortcutManagerRowClicked: () -> Unit,
     onProfilesRowClicked: () -> Unit,
-    onExtensionsRowClicked: () -> Unit,
     onTranslationsRowClicked: () -> Unit,
     onFindInPageRowClicked: () -> Unit
 ) {
@@ -73,15 +69,6 @@ fun BrowserSettingsScreen(
                 colors = colors,
                 onClick = { state.languageDialogOpen = true }
             )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = Icons.Filled.Home,
-                title = stringResource(R.string.homepage_title),
-                summary = stringResource(R.string.homepage_settings_summary),
-                colors = colors,
-                showChevron = true,
-                onClick = onHomepageRowClicked
-            )
         }
 
         SettingsSectionLabel(stringResource(R.string.pref_category_web_content))
@@ -109,20 +96,20 @@ fun BrowserSettingsScreen(
                 title = stringResource(R.string.video_player_title),
                 summary = stringResource(R.string.video_player_summary),
                 colors = colors,
-                showChevron = true,
-                onClick = onVideoPlayerRowClicked
+                onClick = onVideoPlayerRowClicked,
+                trailing = { ModaFoxSwitch(checked = state.videoPlayerEnabled) }
             )
         }
 
         SettingsSectionLabel(stringResource(R.string.pref_category_tools))
         SettingsSection(colors.cardBackground) {
             SettingsRow(
-                icon = Icons.Filled.Extension,
-                title = stringResource(R.string.ext_title),
-                summary = stringResource(R.string.ext_settings_summary),
+                icon = Icons.Filled.AccountCircle,
+                title = stringResource(R.string.profiles_title),
+                summary = stringResource(R.string.profiles_settings_summary),
                 colors = colors,
                 showChevron = true,
-                onClick = onExtensionsRowClicked
+                onClick = onProfilesRowClicked
             )
             RowDivider(colors.divider)
             SettingsRow(
@@ -132,15 +119,6 @@ fun BrowserSettingsScreen(
                 colors = colors,
                 showChevron = true,
                 onClick = onTranslationsRowClicked
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = Icons.Filled.AccountCircle,
-                title = stringResource(R.string.profiles_title),
-                summary = stringResource(R.string.profiles_settings_summary),
-                colors = colors,
-                showChevron = true,
-                onClick = onProfilesRowClicked
             )
             RowDivider(colors.divider)
             SettingsRow(

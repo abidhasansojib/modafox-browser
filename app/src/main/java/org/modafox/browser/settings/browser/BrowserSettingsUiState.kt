@@ -11,6 +11,7 @@ class BrowserSettingsUiState(
     initialHideStatusBar: Boolean,
     initialHideSystemNavigation: Boolean,
     initialBackgroundPlayback: Boolean,
+    initialVideoPlayerEnabled: Boolean,
     initialAboutConfigEnabled: Boolean
 ) {
     var defaultBrowserSummary by mutableStateOf(initialDefaultBrowserSummary)
@@ -19,6 +20,7 @@ class BrowserSettingsUiState(
     var hideStatusBar by mutableStateOf(initialHideStatusBar)
     var hideSystemNavigation by mutableStateOf(initialHideSystemNavigation)
     var backgroundPlayback by mutableStateOf(initialBackgroundPlayback)
+    var videoPlayerEnabled by mutableStateOf(initialVideoPlayerEnabled)
     var aboutConfigEnabled by mutableStateOf(initialAboutConfigEnabled)
     var languageDialogOpen by mutableStateOf(false)
 }

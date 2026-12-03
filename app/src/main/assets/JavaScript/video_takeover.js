@@ -1,9 +1,13 @@
 (function () {
-  if (window.__modafoxVt) return;
+  var TAKE_SITE = true;
+  if (window.__modafoxVt) {
+    if (window.__modafoxVt.setSite) window.__modafoxVt.setSite(TAKE_SITE);
+    window.__modafoxVt.refresh();
+    return;
+  }
   var B = window.ModaFoxVideoBridge;
   if (!B) return;
   var isTop = window === window.top;
-  var TAKE_SITE = true;
   var entering = false, enterTimer = 0;
   var rid = Math.random().toString(36).slice(2);
   var seq = 0, cand = null, candId = "", act = null, lastAct = null, pinned = false, saved = null, fit = "fit", timer = 0, scrollTimer = 0, scrolling = false, last = "";
@@ -11,6 +15,45 @@
   var want = "play", resumeTimer = 0;
   var nativePlay = HTMLMediaElement.prototype.play;
   var nativePause = HTMLMediaElement.prototype.pause;
+  var seenVideos = [];
+  function rememberVideo(v) {
+    if (!v || v.tagName !== "VIDEO") return;
+    if (seenVideos.indexOf(v) < 0) {
+      if (seenVideos.length > 32) {
+        seenVideos = seenVideos.filter(function (x) { return x && x.isConnected; });
+      }
+      seenVideos.push(v);
+    }
+    schedule();
+  }
+  try {
+    HTMLMediaElement.prototype.play = function () {
+      rememberVideo(this);
+      return nativePlay.apply(this, arguments);
+    };
+  } catch (e) {}
+  function collectVideos(root) {
+    var out = [];
+    function push(v) { if (v && out.indexOf(v) < 0) out.push(v); }
+    function walk(node) {
+      if (!node || !node.querySelectorAll) return;
+      if (node.tagName === "VIDEO") push(node);
+      var vids = node.getElementsByTagName ? node.getElementsByTagName("video") : node.querySelectorAll("video");
+      for (var i = 0; i < vids.length; i++) push(vids[i]);
+      if (node.shadowRoot) walk(node.shadowRoot);
+      var all = node.querySelectorAll("*");
+      for (var j = 0; j < all.length; j++) {
+        if (all[j].shadowRoot) walk(all[j].shadowRoot);
+      }
+    }
+    walk(root);
+    for (var k = 0; k < seenVideos.length; k++) {
+      var sv = seenVideos[k];
+      if (!sv || !sv.isConnected) continue;
+      if (root === document || (root.contains && root.contains(sv))) push(sv);
+    }
+    return out;
+  }
   var CSS = "video[data-modafox-vt]{position:fixed!important;left:0!important;top:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;box-sizing:border-box!important;transform:none!important;z-index:2147483647!important;background:#000!important;object-fit:contain!important;visibility:visible!important;opacity:1!important}" +
     "video[data-modafox-vt=fill]{object-fit:fill!important}" +
     "video[data-modafox-vt=cover]{object-fit:cover!important}" +
@@ -57,7 +100,7 @@
   }
 
   function pick() {
-    var list = document.getElementsByTagName("video"), best = null, ba = 0;
+    var list = collectVideos(document), best = null, ba = 0;
     for (var i = 0; i < list.length; i++) {
       var v = list[i];
       if ((v.muted && v.loop) || v.readyState < 1) continue;
@@ -85,6 +128,13 @@
     return null;
   }
 
+  function pingFrames() {
+    var list = document.getElementsByTagName("iframe");
+    for (var i = 0; i < list.length; i++) {
+      try { list[i].contentWindow.postMessage({ __modafoxVtPing: true }, "*"); } catch (e) {}
+    }
+  }
+
   function own() {
     var v = act ? null : pick();
     if (v !== cand) { cand = v; candId = v ? rid + "-" + (++seq) : ""; }
@@ -95,22 +145,29 @@
 
   function report() {
     var mine = own();
+    var combined = [];
+    if (mine) combined.push(mine);
+    for (var k in frames) {
+      var f = frames[k], fr = frameRect(f.w);
+      if (!fr) { delete frames[k]; continue; }
+      var items = f.list || [];
+      for (var j = 0; j < items.length; j++) {
+        var it = items[j], c = it.r;
+        combined.push({ id: it.id, r: [fr.left + c[0], fr.top + c[1], fr.left + c[2], fr.top + c[3]] });
+      }
+    }
     if (!isTop) {
-      var s = JSON.stringify(mine);
-      if (s !== last && window.parent === window.top) {
+      var s = JSON.stringify(combined);
+      if (s !== last) {
         last = s;
-        try { window.top.postMessage({ __modafoxVt: rid, c: mine }, "*"); } catch (e) {}
+        try { window.parent.postMessage({ __modafoxVt: rid, list: combined }, "*"); } catch (e) {}
       }
       return;
     }
     var out = [];
-    if (mine) out.push({ id: mine.id, r: toDevice(mine.r[0], mine.r[1], mine.r[2], mine.r[3]) });
-    for (var k in frames) {
-      var f = frames[k], fr = frameRect(f.w);
-      if (!fr) { delete frames[k]; continue; }
-      if (!f.c) continue;
-      var c = f.c.r;
-      out.push({ id: f.c.id, r: toDevice(fr.left + c[0], fr.top + c[1], fr.left + c[2], fr.top + c[3]) });
+    for (var i = 0; i < combined.length; i++) {
+      var m = combined[i], r = m.r;
+      out.push({ id: m.id, r: toDevice(r[0], r[1], r[2], r[3]) });
     }
     var json = scrolling || fsEl() ? "[]" : JSON.stringify(out);
     if (json !== last) { last = json; call("candidates", json); }
@@ -128,7 +185,7 @@
     if (f.tagName === "VIDEO") return f;
     var whole = f === document.documentElement || f === document.body;
     var min = window.innerWidth * window.innerHeight / 4;
-    var list = f.getElementsByTagName("video"), best = null, bs = -1;
+    var list = collectVideos(f), best = null, bs = -1;
     for (var i = 0; i < list.length; i++) {
       var v = list[i], r = v.getBoundingClientRect(), s = r.width * r.height;
       if (whole && ((v.muted && v.loop) || (v.paused && !(v.currentTime > 0)) || visible(v) < min)) continue;
@@ -141,7 +198,7 @@
 
   function retarget() {
     if (!act || (act.isConnected && !act.ended && (!act.paused || want === "pause"))) return false;
-    var list = document.getElementsByTagName("video");
+    var list = collectVideos(document);
     for (var i = 0; i < list.length; i++) {
       var v = list[i];
       if (v !== act && !v.paused && !v.ended && v.readyState > 1 && !(v.muted && v.loop)) {
@@ -309,7 +366,7 @@
     } catch (e) {}
   }
 
-  ["play", "playing", "pause", "ended", "loadedmetadata", "emptied", "volumechange"].forEach(function (n) {
+  ["play", "playing", "pause", "ended", "loadedmetadata", "loadeddata", "canplay", "emptied", "volumechange"].forEach(function (n) {
     document.addEventListener(n, function (e) {
       if (act && e.target === act) {
         if (n === "play") want = "play";
@@ -336,22 +393,41 @@
     clearTimeout(scrollTimer);
     scrollTimer = setTimeout(function () { scrolling = false; report(); }, 250);
   }, { capture: true, passive: true });
-  if (isTop) {
-    window.addEventListener("message", function (e) {
-      var m = e.data;
-      if (!m || typeof m !== "object" || typeof m.__modafoxVt !== "string" || !e.source) return;
-      frames[m.__modafoxVt] = { w: e.source, c: m.c && typeof m.c.id === "string" && m.c.r && m.c.r.length === 4 ? m.c : null };
+  window.addEventListener("message", function (e) {
+    var m = e.data;
+    if (!m || typeof m !== "object") return;
+    if (m.__modafoxVtPing && !isTop && e.source === window.parent) {
+      refresh();
+      return;
+    }
+    if (typeof m.__modafoxVt === "string" && e.source && Array.isArray(m.list)) {
+      var valid = [];
+      for (var i = 0; i < m.list.length; i++) {
+        var it = m.list[i];
+        if (it && typeof it.id === "string" && it.r && it.r.length === 4) valid.push(it);
+      }
+      frames[m.__modafoxVt] = { w: e.source, list: valid };
       schedule();
-    });
-  }
+    }
+  });
+  window.addEventListener("pageshow", refresh);
+  window.addEventListener("popstate", refresh);
+  window.addEventListener("hashchange", refresh);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
   setInterval(report, 1500);
 
   function refresh() {
     last = "";
+    pingFrames();
     schedule();
   }
 
-  window.__modafoxVt = { enter: enter, cmd: cmd, pin: pin, release: release, refresh: refresh };
+  function setSite(v) {
+    TAKE_SITE = !!v;
+  }
+
+  window.__modafoxVt = { enter: enter, cmd: cmd, pin: pin, release: release, refresh: refresh, setSite: setSite };
   if (fsEl() && TAKE_SITE) attach();
+  pingFrames();
   schedule();
 })();

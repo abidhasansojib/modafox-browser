@@ -70,12 +70,12 @@ internal const val DEST_SITE_SETTINGS = "site_settings"
 internal const val DEST_ACCESSIBILITY = "accessibility"
 internal const val DEST_DOWNLOADS = "downloads"
 internal const val DEST_DOWNLOAD_ENGINE = "download_engine"
+internal const val DEST_EXTENSIONS = "extensions"
 internal const val DEST_UPDATES = "updates"
 internal const val DEST_TRANSLATIONS = "translations"
 internal const val DEST_FIND_IN_PAGE = "find_in_page"
 internal const val DEST_HOMEPAGE = "homepage"
 internal const val DEST_SUGGESTIONS = "suggestions"
-internal const val DEST_VIDEO_PLAYER = "video_player"
 internal const val DEST_ABOUT = "about"
 
 class SettingsActivity : ModaFoxActivity(), OverlayHostActivity {
@@ -271,7 +271,11 @@ private fun SettingsListPane(
             )
             Box(Modifier.weight(1f)) {
                 SettingsSearchResults(query = searchQuery) { result ->
-                    onNavigate(result.destination, result.highlightTitle)
+                    if (result.destination == DEST_EXTENSIONS) {
+                        org.modafox.browser.extensions.ExtensionsActivity.launch(activity)
+                    } else {
+                        onNavigate(result.destination, result.highlightTitle)
+                    }
                 }
             }
         } else {
@@ -292,6 +296,7 @@ private fun SettingsListPane(
                     onPrivacyClick = { onNavigate(DEST_PRIVACY, null) },
                     onSiteSettingsClick = { onNavigate(DEST_SITE_SETTINGS, null) },
                     onDownloadsClick = { onNavigate(DEST_DOWNLOADS, null) },
+                    onExtensionsClick = { org.modafox.browser.extensions.ExtensionsActivity.launch(activity) },
                     onUpdatesClick = { onNavigate(DEST_UPDATES, null) },
                     onAboutClick = { onNavigate(DEST_ABOUT, null) }
                 )
@@ -317,9 +322,9 @@ private fun SettingsDetailPane(
         Box(Modifier.weight(1f)) {
             CompositionLocalProvider(LocalSettingsSearchTarget provides searchTarget) {
                 when (destination) {
-                    DEST_LOOK_AND_FEEL -> LookAndFeelPane(activity)
+                    DEST_LOOK_AND_FEEL -> LookAndFeelPane(activity, onHomepageClick = { onNavigate(DEST_HOMEPAGE) })
                     DEST_ACCESSIBILITY -> AccessibilityPane(activity)
-                    DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) }, onHomepageClick = { onNavigate(DEST_HOMEPAGE) }, onVideoPlayerClick = { onNavigate(DEST_VIDEO_PLAYER) })
+                    DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) })
                     DEST_SEARCH -> org.modafox.browser.settings.browser.SearchSettingsPane(activity, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) })
                     DEST_TABS_NAV -> org.modafox.browser.settings.browser.TabsNavigationPane(activity)
                     DEST_PRIVACY -> PrivacySettingsPane(activity)
@@ -331,7 +336,6 @@ private fun SettingsDetailPane(
                     DEST_FIND_IN_PAGE -> org.modafox.browser.settings.find.FindSettingsPane(activity)
                     DEST_HOMEPAGE -> org.modafox.browser.settings.browser.HomepageSettingsPane(activity)
                     DEST_SUGGESTIONS -> org.modafox.browser.settings.browser.SuggestionsSettingsPane(activity)
-                    DEST_VIDEO_PLAYER -> org.modafox.browser.settings.browser.VideoPlayerSettingsPane(activity)
                     DEST_ABOUT -> AboutPane(activity)
                 }
             }
@@ -340,10 +344,10 @@ private fun SettingsDetailPane(
 }
 
 private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destination) {
-    DEST_BROWSER, DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_VIDEO_PLAYER -> MainSettingsEntry.GENERAL
+    DEST_BROWSER, DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> MainSettingsEntry.GENERAL
     DEST_SEARCH, DEST_SUGGESTIONS -> MainSettingsEntry.SEARCH
     DEST_TABS_NAV -> MainSettingsEntry.TABS_NAV
-    DEST_LOOK_AND_FEEL -> MainSettingsEntry.APPEARANCE
+    DEST_LOOK_AND_FEEL, DEST_HOMEPAGE -> MainSettingsEntry.APPEARANCE
     DEST_ACCESSIBILITY -> MainSettingsEntry.ACCESSIBILITY
     DEST_PRIVACY -> MainSettingsEntry.PRIVACY
     DEST_SITE_SETTINGS -> MainSettingsEntry.SITE_SETTINGS
@@ -354,7 +358,8 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
 }
 
 private fun parentDestination(destination: String): String? = when (destination) {
-    DEST_TRANSLATIONS, DEST_FIND_IN_PAGE, DEST_HOMEPAGE, DEST_VIDEO_PLAYER -> DEST_BROWSER
+    DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> DEST_BROWSER
+    DEST_HOMEPAGE -> DEST_LOOK_AND_FEEL
     DEST_SUGGESTIONS -> DEST_SEARCH
     DEST_DOWNLOAD_ENGINE -> DEST_DOWNLOADS
     else -> null
@@ -375,7 +380,6 @@ private fun destinationTitleRes(destination: String): Int = when (destination) {
     DEST_FIND_IN_PAGE -> R.string.find_settings_title
     DEST_HOMEPAGE -> R.string.homepage_title
     DEST_SUGGESTIONS -> R.string.pref_category_suggestions
-    DEST_VIDEO_PLAYER -> R.string.video_player_title
     DEST_ABOUT -> R.string.about
     else -> R.string.settings
 }

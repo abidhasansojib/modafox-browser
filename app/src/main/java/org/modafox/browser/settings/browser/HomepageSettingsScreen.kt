@@ -118,7 +118,6 @@ import org.modafox.browser.browser.home.PREF_HOMEPAGE_IMAGE_SEPARATE_DARK
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_IMAGE_VERSION
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_QUICK_ACTIONS
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_RECENT_COUNT
-import org.modafox.browser.browser.home.PREF_HOMEPAGE_SEARCH_SHAPE
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_SECTION_ORDER
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_SEPARATE_TILES
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_SHOW_FAVORITES

@@ -129,9 +129,8 @@ internal fun ModaFoxSheetMenuLayout(
     preview: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val compact = snapshot.layout.compact
-    val rowHeight = if (compact) 48.dp else 54.dp
-    val groupGap = if (compact) 10.dp else 12.dp
+    val rowHeight = 54.dp
+    val groupGap = 12.dp
     var moreExpanded by remember { mutableStateOf(false) }
 
     val quickTabEntries = listOf(
@@ -169,8 +168,8 @@ internal fun ModaFoxSheetMenuLayout(
         modifier = modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(groupGap)
     ) {
-        // 1. Optional compact webpage header (favicon, title, host, site info)
-        if (snapshot.layout.showHeader && snapshot.isWebPage) {
+        // 1. Compact webpage header (favicon, title, host, site info)
+        if (snapshot.isWebPage) {
             MenuSheetPageHeaderCard(snapshot = snapshot, preview = preview, onSiteInfo = actions.onSiteInfo)
         }
 
@@ -181,7 +180,7 @@ internal fun ModaFoxSheetMenuLayout(
 
         // 3. Quick Tabs segmented row (New tab | Incognito | Profiles)
         if (quickTabEntries.isNotEmpty()) {
-            MenuSheetSegmentedRow(entries = quickTabEntries, compact = compact)
+            MenuSheetSegmentedRow(entries = quickTabEntries)
         }
 
         // 4. Primary Tools & Page Actions grouped container 
@@ -225,7 +224,7 @@ internal fun ModaFoxSheetMenuLayout(
 
         // 5. Library segmented row (History | Bookmarks | Downloads)
         if (libraryEntries.isNotEmpty()) {
-            MenuSheetSegmentedRow(entries = libraryEntries, compact = compact)
+            MenuSheetSegmentedRow(entries = libraryEntries)
         }
 
         // 6. Settings & Customize grouped container
@@ -404,7 +403,6 @@ private fun MenuSheetNavAction(
 @Composable
 private fun MenuSheetSegmentedRow(
     entries: List<MenuEntryUi>,
-    compact: Boolean,
     modifier: Modifier = Modifier
 ) {
     val count = entries.size
@@ -435,7 +433,6 @@ private fun MenuSheetSegmentedRow(
             MenuSheetSegmentedTile(
                 entry = entry,
                 shape = shape,
-                compact = compact,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
@@ -449,7 +446,6 @@ private fun MenuSheetSegmentedRow(
 private fun MenuSheetSegmentedTile(
     entry: MenuEntryUi,
     shape: Shape,
-    compact: Boolean,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
@@ -474,7 +470,7 @@ private fun MenuSheetSegmentedTile(
             verticalArrangement = Arrangement.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = if (compact) 10.dp else 13.dp)
+                .padding(horizontal = 6.dp, vertical = 13.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(

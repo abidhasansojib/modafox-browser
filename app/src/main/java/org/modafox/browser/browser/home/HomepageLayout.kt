@@ -21,7 +21,6 @@ import org.modafox.browser.ui.theme.ModaFoxColors
 const val PREF_HOMEPAGE_HERO_STYLE = "homepage_hero_style"
 const val PREF_HOMEPAGE_TITLE_TEXT = "homepage_title_text"
 const val PREF_HOMEPAGE_SHOW_GREETING = "homepage_show_greeting"
-const val PREF_HOMEPAGE_SEARCH_SHAPE = "homepage_search_shape"
 const val PREF_HOMEPAGE_SHOW_VOICE = "homepage_show_voice"
 const val PREF_HOMEPAGE_COLUMNS = "homepage_columns"
 const val PREF_HOMEPAGE_RECENT_COUNT = "homepage_recent_count"
@@ -49,10 +48,6 @@ const val HOMEPAGE_HERO_FULL = "full"
 const val HOMEPAGE_HERO_LOGO = "logo"
 const val HOMEPAGE_HERO_TEXT = "text"
 const val HOMEPAGE_HERO_NONE = "none"
-
-const val HOMEPAGE_SHAPE_PILL = "pill"
-const val HOMEPAGE_SHAPE_ROUNDED = "rounded"
-const val HOMEPAGE_SHAPE_SQUARE = "square"
 
 const val HOMEPAGE_TILE_SQUIRCLE = "squircle"
 const val HOMEPAGE_TILE_CIRCLE = "circle"
@@ -139,7 +134,6 @@ data class HomepageLayout(
     val heroStyle: String = HOMEPAGE_HERO_FULL,
     val title: String = "",
     val showGreeting: Boolean = true,
-    val searchShape: String = HOMEPAGE_SHAPE_PILL,
     val showVoice: Boolean = true,
     val columns: Int = 0,
     val recentCount: Int = 5,
@@ -224,7 +218,6 @@ fun readHomepageLayout(context: Context, prefs: SharedPreferences, profileId: St
         heroStyle = scope.string(PREF_HOMEPAGE_HERO_STYLE, HOMEPAGE_HERO_FULL),
         title = scope.string(PREF_HOMEPAGE_TITLE_TEXT, ""),
         showGreeting = scope.bool(PREF_HOMEPAGE_SHOW_GREETING, true),
-        searchShape = org.modafox.browser.browser.toolbar.resolveSearchBarShape(prefs),
         showVoice = scope.bool(PREF_HOMEPAGE_SHOW_VOICE, true),
         columns = scope.int(PREF_HOMEPAGE_COLUMNS, 4).coerceIn(0, 6),
         recentCount = scope.int(PREF_HOMEPAGE_RECENT_COUNT, 5).coerceIn(1, 10),

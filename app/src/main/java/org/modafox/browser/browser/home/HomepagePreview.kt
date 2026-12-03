@@ -121,11 +121,7 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
         else HomeAction(homepageActionIcon(key), homepageActionLabel(key)) {}
     }
     val columns = if (layout.columns > 0) layout.columns else PREVIEW_COLUMNS
-    val searchCorner = when (layout.searchShape) {
-        HOMEPAGE_SHAPE_ROUNDED -> 16.dp
-        HOMEPAGE_SHAPE_SQUARE -> 6.dp
-        else -> 28.dp
-    }
+    val searchCorner = 28.dp
     val continueSite = recent.firstOrNull()
     val visibleWidgets = layout.widgets.filter { it != HOMEPAGE_WIDGET_CONTINUE || continueSite != null }
     val blocks = layout.sectionOrder.filter {

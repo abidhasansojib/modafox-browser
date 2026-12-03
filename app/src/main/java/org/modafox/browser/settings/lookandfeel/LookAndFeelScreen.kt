@@ -61,7 +61,8 @@ fun LookAndFeelScreen(
     onShowHomeButtonRowClicked: () -> Unit,
     onStripUrlSchemeRowClicked: () -> Unit,
     onCustomizeMenuRowClicked: () -> Unit,
-    onCustomizeToolbarRowClicked: () -> Unit
+    onCustomizeToolbarRowClicked: () -> Unit,
+    onHomepageRowClicked: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
 
@@ -116,6 +117,18 @@ fun LookAndFeelScreen(
                 summary = stringResource(intensitySummaryRes(state.intensity)),
                 colors = colors,
                 onClick = { state.openDialog = LookAndFeelDialog.SURFACE_INTENSITY }
+            )
+        }
+
+        SettingsSectionLabel(stringResource(R.string.pref_category_homepage))
+        SettingsSection(colors.cardBackground) {
+            SettingsRow(
+                icon = Icons.Filled.Home,
+                title = stringResource(R.string.homepage_title),
+                summary = stringResource(R.string.homepage_settings_summary),
+                colors = colors,
+                showChevron = true,
+                onClick = onHomepageRowClicked
             )
         }
 

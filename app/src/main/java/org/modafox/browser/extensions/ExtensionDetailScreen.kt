@@ -570,6 +570,6 @@ private fun formatDate(raw: String?): String? {
 }
 
 private fun openLink(context: Context, url: String) {
-    ModaFoxExtensions.openInTab(url)
+    ModaFoxExtensions.openInTab(url, context)
     (context as? android.app.Activity)?.finish()
 }

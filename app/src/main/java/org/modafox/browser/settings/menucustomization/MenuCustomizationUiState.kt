@@ -1,7 +1,6 @@
 package org.modafox.browser.settings.menucustomization
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -25,10 +24,6 @@ class MenuItemEntryRow(val item: CustomizableMenuItem) : MenuCustomizeRow {
 class MenuCustomizationUiState(layout: BrowserMenuLayout) {
     val rows = mutableStateListOf<MenuCustomizeRow>()
     val navSlots = mutableStateListOf<MenuNavSlot>()
-    var gridColumns by mutableIntStateOf(layout.gridColumns)
-    var compact by mutableStateOf(layout.compact)
-    var showHeader by mutableStateOf(layout.showHeader)
-    var gridLabels by mutableStateOf(layout.gridLabels)
     var showNavBar by mutableStateOf(layout.showNavBar)
 
     init {
@@ -43,10 +38,6 @@ class MenuCustomizationUiState(layout: BrowserMenuLayout) {
         }
         navSlots.clear()
         navSlots.addAll(layout.navSlots)
-        gridColumns = layout.gridColumns
-        compact = layout.compact
-        showHeader = layout.showHeader
-        gridLabels = layout.gridLabels
         showNavBar = layout.showNavBar
     }
 
@@ -73,7 +64,7 @@ class MenuCustomizationUiState(layout: BrowserMenuLayout) {
 
     fun toLayout(): BrowserMenuLayout {
         val (order, sections) = arrangement()
-        return BrowserMenuLayout(order, sections, gridColumns, compact, showHeader, gridLabels, navSlots.toList(), showNavBar)
+        return BrowserMenuLayout(order, sections, navSlots.toList(), showNavBar)
     }
 
     fun moveToSection(item: CustomizableMenuItem, section: MenuSection) {
