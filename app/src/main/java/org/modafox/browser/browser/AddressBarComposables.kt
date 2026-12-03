@@ -218,13 +218,13 @@ internal fun AddressBarRow(
         modifier = modifier
             .fillMaxWidth()
             .padding(
-                start = if (showHomeButton && hasSiteInfo) 6.dp else 12.dp,
+                start = if (showHomeButton) 6.dp else 12.dp,
                 end = 4.dp,
                 top = if (compact) 4.dp else 8.dp,
                 bottom = if (compact) 4.dp else 8.dp
             )
     ) {
-        if (showHomeButton && hasSiteInfo) {
+        if (showHomeButton) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier

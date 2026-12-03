@@ -164,6 +164,9 @@ internal object HomeTileStore {
     private const val PREF_ACTIONS_MIGRATED = "homepage_action_tiles_migrated_v1"
 
     @Synchronized
+    fun peekCached(profileId: String? = null): List<HomeTile>? = caches[cacheKey(profileId)]
+
+    @Synchronized
     fun load(context: Context, profileId: String? = null): List<HomeTile> {
         val key = cacheKey(profileId)
         caches[key]?.let { return it }

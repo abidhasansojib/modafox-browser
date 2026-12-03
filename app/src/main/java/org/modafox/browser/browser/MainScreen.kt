@@ -292,7 +292,14 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 currentEngine = currentEngine,
                 onSearchWithEngine = { query, engine -> activity.onSearchSubmitted(query, engine) },
                 canPaste = canPaste,
-                onPasteAndGo = { activity.pasteAndGo(state.searchOverlayIsBottom) }
+                onPasteAndGo = { activity.pasteAndGo(state.searchOverlayIsBottom) },
+                showHomeButton = state.showHomeButton,
+                onHomeClick = {
+                    activity.closeSearchOverlay()
+                    activity.navGoHome()
+                },
+                isVisible = state.searchOverlayOpen,
+                compact = state.toolbarLayout.compact
             )
         }
 

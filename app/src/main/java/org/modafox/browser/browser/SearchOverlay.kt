@@ -21,9 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -95,7 +93,19 @@ import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.flow.drop
+import android.content.Context
+import android.content.res.Configuration
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.preference.PreferenceManager
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -107,6 +117,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.unit.Dp
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Tab
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -138,6 +149,32 @@ private val SuggestionRowShape = RoundedCornerShape(14.dp)
 
 internal data class SearchEngineOption(val key: String, val name: String, val homeUrl: String)
 
+private object ImeHeightCache {
+    private const val PREF_PORTRAIT = "search_overlay_ime_height_portrait"
+    private const val PREF_LANDSCAPE = "search_overlay_ime_height_landscape"
+    @Volatile private var portraitPx = -1
+    @Volatile private var landscapePx = -1
+
+    fun get(context: Context, isLandscape: Boolean): Int {
+        val mem = if (isLandscape) landscapePx else portraitPx
+        if (mem >= 0) return mem
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+        val loaded = prefs.getInt(if (isLandscape) PREF_LANDSCAPE else PREF_PORTRAIT, 0).coerceAtLeast(0)
+        if (isLandscape) landscapePx = loaded else portraitPx = loaded
+        return loaded
+    }
+
+    fun save(context: Context, isLandscape: Boolean, heightPx: Int) {
+        val prev = if (isLandscape) landscapePx else portraitPx
+        if (prev == heightPx) return
+        if (isLandscape) landscapePx = heightPx else portraitPx = heightPx
+        PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+            .edit()
+            .putInt(if (isLandscape) PREF_LANDSCAPE else PREF_PORTRAIT, heightPx)
+            .apply()
+    }
+}
+
 private data class SuggestionSection(val type: SuggestionType?, val items: List<SuggestionItem>)
 
 @Composable
@@ -162,7 +199,11 @@ internal fun SearchOverlay(
     currentEngine: String = "",
     onSearchWithEngine: (query: String, engine: String) -> Unit = { _, _ -> },
     canPaste: Boolean = false,
-    onPasteAndGo: () -> Unit = {}
+    onPasteAndGo: () -> Unit = {},
+    showHomeButton: Boolean = false,
+    onHomeClick: () -> Unit = {},
+    isVisible: Boolean = true,
+    compact: Boolean = false
 ) {
     val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
@@ -198,8 +239,13 @@ internal fun SearchOverlay(
         keyboardController?.show()
     }
 
-    val favorites by produceState(emptyList<HomeSiteTile>(), display.showFavorites) {
-        if (display.showFavorites) value = withContext(Dispatchers.IO) { HomeTileStore.load(context).allSites() }
+    val cachedFavorites = remember(display.showFavorites) {
+        if (display.showFavorites) HomeTileStore.peekCached()?.allSites() else emptyList()
+    }
+    val favorites by produceState(cachedFavorites ?: emptyList(), display.showFavorites) {
+        if (display.showFavorites && cachedFavorites == null) {
+            value = withContext(Dispatchers.IO) { HomeTileStore.load(context).allSites() }
+        }
     }
 
     fun fill(text: String) {
@@ -222,12 +268,15 @@ internal fun SearchOverlay(
         }
     }
 
-    val sections = remember(suggestions, display.order) {
+    var stableSuggestions by remember { mutableStateOf(suggestions) }
+    if (isVisible) stableSuggestions = suggestions
+
+    val sections = remember(stableSuggestions, display.order) {
         if (display.order == SUGGESTIONS_ORDER_MIXED) {
-            listOf(SuggestionSection(null, rankMixed(suggestions, fieldState.text.toString().trim()))).filter { it.items.isNotEmpty() }
+            listOf(SuggestionSection(null, rankMixed(stableSuggestions, fieldState.text.toString().trim()))).filter { it.items.isNotEmpty() }
         } else {
             sectionOrder(display.order).mapNotNull { type ->
-                suggestions.filter { it.type == type }.takeIf { it.isNotEmpty() }?.let { SuggestionSection(type, it) }
+                stableSuggestions.filter { it.type == type }.takeIf { it.isNotEmpty() }?.let { SuggestionSection(type, it) }
             }
         }
     }
@@ -246,15 +295,43 @@ internal fun SearchOverlay(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = SuggestionContentMaxWidth)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(
+                    start = if (showHomeButton) 6.dp else 12.dp,
+                    end = 12.dp,
+                    top = if (compact) 4.dp else 8.dp,
+                    bottom = if (compact) 4.dp else 8.dp
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (showHomeButton) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .padding(end = 2.dp)
+                        .size(if (compact) 36.dp else 40.dp)
+                        .clip(CircleShape)
+                        .clickable(
+                            onClickLabel = stringResource(R.string.home),
+                            onClick = {
+                                keyboardController?.hide()
+                                onHomeClick()
+                            }
+                        )
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Home,
+                        contentDescription = stringResource(R.string.home),
+                        tint = colors.onSurface.copy(alpha = 0.9f),
+                        modifier = Modifier.size(if (compact) 22.dp else 26.dp)
+                    )
+                }
+            }
             val showEngineButton = display.showEngines && activeEngine != null
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .height(if (compact) 42.dp else 48.dp)
                     .clip(fieldShape)
                     .background(colors.addressBarColor)
                     .padding(start = if (showEngineButton) 6.dp else 16.dp, end = 4.dp)
@@ -264,14 +341,14 @@ internal fun SearchOverlay(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .height(40.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                                .height(if (compact) 32.dp else 36.dp)
+                                .clip(CircleShape)
                                 .background(colors.background)
                                 .clickable { engineMenuOpen = true }
                                 .semantics { contentDescription = activeEngine.name }
-                                .padding(start = 10.dp, end = 6.dp)
+                                .padding(start = 6.dp, end = 6.dp)
                         ) {
-                            EngineIcon(activeEngine, 24.dp)
+                            EngineIcon(activeEngine, 22.dp)
                             Icon(
                                 imageVector = Icons.Filled.ExpandMore,
                                 contentDescription = null,
@@ -383,14 +460,103 @@ internal fun SearchOverlay(
         }
     }
 
-    val bottomInsets = WindowInsets.ime.union(WindowInsets(bottom = navBarPaddingPx))
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val minImePx = with(density) { 150.dp.roundToPx() }
+    val maxImePx = with(density) { (configuration.screenHeightDp.dp.toPx() * 0.65f).roundToInt() }
+    val cachedImePx = remember(isLandscape) {
+        ImeHeightCache.get(context, isLandscape).takeIf { it in minImePx..maxImePx } ?: 0
+    }
+    val initialBottomPx = remember(isBottom, isLandscape, navBarPaddingPx) {
+        if (isBottom && cachedImePx > navBarPaddingPx) cachedImePx else navBarPaddingPx
+    }
+    val bottomPaddingPx = remember(isBottom, isLandscape) { Animatable(initialBottomPx.toFloat()) }
+    val currentIsVisible by rememberUpdatedState(isVisible)
+    val currentNavBarPx by rememberUpdatedState(navBarPaddingPx)
+    val imeInsets = WindowInsets.ime
+
+    LaunchedEffect(isBottom, isLandscape) {
+        var holdCachedFloor = isBottom && cachedImePx > currentNavBarPx
+        var imeEverOpened = false
+        var peakImePx = 0
+        var settleJob: Job? = null
+
+        val fallbackJob = if (holdCachedFloor) {
+            launch {
+                delay(550)
+                if (currentIsVisible && holdCachedFloor && !imeEverOpened) {
+                    holdCachedFloor = false
+                    val target = maxOf(imeInsets.getBottom(density), currentNavBarPx).toFloat()
+                    bottomPaddingPx.animateTo(target, tween(180, easing = FastOutSlowInEasing))
+                }
+            }
+        } else null
+
+        try {
+            snapshotFlow { imeInsets.getBottom(density) }.collect { liveIme ->
+                if (!currentIsVisible) return@collect
+
+                if (liveIme > peakImePx) peakImePx = liveIme
+                if (liveIme >= minImePx) imeEverOpened = true
+
+                if (holdCachedFloor && imeEverOpened && liveIme < peakImePx - 16) {
+                    holdCachedFloor = false
+                    settleJob?.cancel()
+                }
+
+                settleJob?.cancel()
+                if (liveIme in minImePx..maxImePx) {
+                    settleJob = launch {
+                        delay(180)
+                        if (!currentIsVisible) return@launch
+                        ImeHeightCache.save(context, isLandscape, liveIme)
+                        if (holdCachedFloor) {
+                            holdCachedFloor = false
+                            val target = maxOf(liveIme, currentNavBarPx).toFloat()
+                            if (abs(bottomPaddingPx.value - target) > 2f) {
+                                bottomPaddingPx.animateTo(target, tween(140, easing = FastOutSlowInEasing))
+                            }
+                        }
+                    }
+                }
+
+                val desired = if (holdCachedFloor) {
+                    maxOf(liveIme, cachedImePx, currentNavBarPx).toFloat()
+                } else {
+                    maxOf(liveIme, currentNavBarPx).toFloat()
+                }
+
+                if (abs(bottomPaddingPx.value - desired) >= 1f) {
+                    if (!bottomPaddingPx.isRunning || !holdCachedFloor) {
+                        bottomPaddingPx.snapTo(desired)
+                    }
+                }
+            }
+        } finally {
+            fallbackJob?.cancel()
+            settleJob?.cancel()
+        }
+    }
+
     Surface(color = colors.background, modifier = modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(top = with(density) { statusBarPaddingPx.toDp() })
-                .windowInsetsPadding(bottomInsets)
+                .layout { measurable, constraints ->
+                    val padBottom = bottomPaddingPx.value.roundToInt().coerceIn(0, constraints.maxHeight)
+                    val childHeight = (constraints.maxHeight - padBottom).coerceAtLeast(0)
+                    val placeable = measurable.measure(
+                        constraints.copy(
+                            minHeight = childHeight,
+                            maxHeight = childHeight
+                        )
+                    )
+                    layout(constraints.maxWidth, constraints.maxHeight) {
+                        placeable.placeRelative(0, 0)
+                    }
+                }
         ) {
             if (isBottom) {
                 Box(modifier = Modifier.weight(1f, fill = true), contentAlignment = Alignment.BottomCenter) { suggestionsList() }
