@@ -114,9 +114,9 @@ fun SearchEngineDialog(
         data class EngineOption(val key: String, val titleRes: Int, val descRes: Int, val showDefault: Boolean)
         listOf(
             EngineOption("brave", R.string.engine_brave, R.string.engine_brave_desc, true),
+            EngineOption("google", R.string.engine_google, R.string.engine_google_desc, false),
             EngineOption("duckduckgo", R.string.engine_duckduckgo, R.string.engine_duckduckgo_desc, false),
-            EngineOption("ecosia", R.string.engine_ecosia, R.string.engine_ecosia_desc, false),
-            EngineOption("google", R.string.engine_google, R.string.engine_google_desc, false)
+            EngineOption("ecosia", R.string.engine_ecosia, R.string.engine_ecosia_desc, false)
         ).forEach { option ->
             val sel = selected == option.key
             SelectableCard(

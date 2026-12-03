@@ -1,17 +1,12 @@
 package org.modafox.browser.browser.sheets
-import org.modafox.browser.ui.theme.SystemDarkState
-import androidx.compose.material.icons.automirrored.filled.ChromeReaderMode
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.filled.Public
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
-import android.os.Handler
-import android.os.Looper
-import org.modafox.browser.browser.webview.ModaFoxWebView
-import org.modafox.browser.browser.webview.ModaFoxWebChromeClient
-import org.modafox.browser.browser.webview.ContextMenuInfo
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.layout.Box
@@ -23,6 +18,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ChromeReaderMode
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,18 +35,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,16 +55,16 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.browser.reader.ReaderAppearancePanel
+import org.modafox.browser.browser.reader.ReaderSettings
+import org.modafox.browser.browser.webview.ContextMenuInfo
+import org.modafox.browser.browser.webview.ModaFoxWebChromeClient
+import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.ModaFoxWebViewClient
-import org.modafox.browser.browser.webview.loadJsAsset
-import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
-import org.modafox.browser.settings.sitepermissions.SitePermissionManager
-import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.FaviconCache
+import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.theme.LocalModaFoxColors
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import org.modafox.browser.ui.theme.SystemDarkState
 
 data class ContentPreviewRequest(
     val url: String,
@@ -71,13 +72,21 @@ data class ContentPreviewRequest(
     val isDesktop: Boolean = false,
     val isReaderMode: Boolean = false,
     val readerHtml: String = "",
-    val readerTitle: String = ""
+    val readerTitle: String = "",
+    val readerFragment: String = ""
 ) {
     companion object {
         fun forImage(imageUrl: String) = ContentPreviewRequest(url = imageUrl, isPage = false)
         fun forPage(pageUrl: String, isDesktop: Boolean) = ContentPreviewRequest(url = pageUrl, isPage = true, isDesktop = isDesktop)
-        fun forReaderMode(pageUrl: String, pageTitle: String, html: String) =
-            ContentPreviewRequest(url = pageUrl, isPage = false, isReaderMode = true, readerHtml = html, readerTitle = pageTitle)
+        fun forReaderMode(pageUrl: String, pageTitle: String, html: String, initialFragment: String = "") =
+            ContentPreviewRequest(
+                url = pageUrl,
+                isPage = false,
+                isReaderMode = true,
+                readerHtml = html,
+                readerTitle = pageTitle,
+                readerFragment = initialFragment
+            )
     }
 }
 
@@ -86,9 +95,11 @@ data class ContentPreviewRequest(
 internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainActivity, onDismiss: () -> Unit) {
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
-    val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
+    val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
+    val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
+    val appTheme = remember { prefs.getString("app_theme", "system") ?: "system" }
+    val systemDark = SystemDarkState.isDark
 
     val host = remember(request.url) { runCatching { java.net.URL(request.url).host }.getOrElse { "" } }
 
@@ -98,12 +109,15 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
     var webViewRef by remember { mutableStateOf<ModaFoxWebView?>(null) }
     var webViewScrollY by remember { mutableIntStateOf(0) }
 
+    var readerSettings by remember { mutableStateOf(ReaderSettings.load(prefs)) }
+    var showReaderAppearance by remember { mutableStateOf(false) }
+
     var nestedImageRequest by remember { mutableStateOf<ImageLongPressRequest?>(null) }
     var nestedPreviewLinkRequest by remember { mutableStateOf<PreviewLinkLongPressRequest?>(null) }
 
     val quiverGuardPreviewTabId = remember { "preview-" + System.identityHashCode(request) }
 
-    androidx.compose.runtime.LaunchedEffect(request.url, request.isReaderMode, request.isPage) {
+    LaunchedEffect(request.url, request.isReaderMode, request.isPage) {
         if ((request.isReaderMode || request.isPage) && request.url.isNotEmpty()) {
             val faviconUrl = FaviconCache.faviconUrlFor(request.url)
             if (faviconUrl.isNotEmpty()) {
@@ -112,7 +126,13 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
         }
     }
 
-    androidx.compose.runtime.DisposableEffect(Unit) {
+    LaunchedEffect(systemDark, request.isReaderMode) {
+        if (request.isReaderMode && readerSettings.theme == ReaderSettings.THEME_AUTO) {
+            webViewRef?.updateHtmlFragment(readerSettings.fragment(appTheme))
+        }
+    }
+
+    DisposableEffect(Unit) {
         onDispose {
             webViewRef?.destroy()
         }
@@ -137,7 +157,7 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
                         Image(favicon!!.asImageBitmap(), contentDescription = null, modifier = Modifier.size(20.dp))
                     } else {
                         Icon(
-                            if (request.isReaderMode) androidx.compose.material.icons.Icons.AutoMirrored.Filled.ChromeReaderMode else androidx.compose.material.icons.Icons.Filled.Public,
+                            if (request.isReaderMode) Icons.AutoMirrored.Filled.ChromeReaderMode else Icons.Filled.Public,
                             contentDescription = null,
                             tint = colors.iconTint,
                             modifier = Modifier.size(20.dp)
@@ -147,30 +167,65 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
                         Text(titleText, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(urlText, color = colors.secondaryText, fontSize = 11.sp, maxLines = 1)
                     }
+                    if (request.isReaderMode) {
+                        IconButton(
+                            onClick = { showReaderAppearance = !showReaderAppearance },
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Icon(
+                                Icons.Filled.FormatSize,
+                                contentDescription = stringResource(R.string.reader_appearance),
+                                tint = if (showReaderAppearance) colors.primary else colors.iconTint
+                            )
+                        }
+                    }
                     IconButton(onClick = {
                         val currentUrl = if (request.isPage) webViewRef?.url?.takeIf { it.isNotEmpty() } ?: request.url else request.url
                         onDismiss()
                         activity.onPreviewOpenInNewTab(currentUrl)
                     }, modifier = Modifier.size(44.dp)) {
-                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.link_open_in_new_tab), tint = colors.iconTint)
+                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = stringResource(R.string.link_open_in_new_tab), tint = colors.iconTint)
                     }
                     IconButton(onClick = onDismiss, modifier = Modifier.size(44.dp)) {
-                        Icon(androidx.compose.material.icons.Icons.Filled.Close, contentDescription = stringResource(R.string.close_tab), tint = Color.White)
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close_tab), tint = colors.iconTint)
                     }
                 }
             }
             HorizontalDivider(color = colors.divider, thickness = 1.dp)
+
+            AnimatedVisibility(
+                visible = request.isReaderMode && showReaderAppearance,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut()
+            ) {
+                Column {
+                    ReaderAppearancePanel(
+                        settings = readerSettings,
+                        onChange = { next ->
+                            readerSettings = next
+                            next.save(prefs)
+                            webViewRef?.updateHtmlFragment(next.fragment(appTheme))
+                        }
+                    )
+                    HorizontalDivider(color = colors.divider, thickness = 1.dp)
+                }
+            }
 
             Box(Modifier.weight(1f)) {
                 PreviewWebView(
                     request = request,
                     activity = activity,
                     quiverGuardPreviewTabId = quiverGuardPreviewTabId,
-                    scope = scope,
                     onWebViewCreated = { webViewRef = it },
                     onScrollYChanged = { webViewScrollY = it },
                     onTitleChanged = { titleText = it },
                     onUrlChanged = { urlText = it },
+                    onReaderLinkClick = { linkUrl ->
+                        activity.runOnUiThread {
+                            onDismiss()
+                            activity.onPreviewOpenInNewTab(linkUrl)
+                        }
+                    },
                     onImageLongPress = { nestedImageRequest = it },
                     onPreviewLinkLongPress = { nestedPreviewLinkRequest = it }
                 )
@@ -192,86 +247,91 @@ private fun PreviewWebView(
     request: ContentPreviewRequest,
     activity: MainActivity,
     quiverGuardPreviewTabId: String,
-    scope: kotlinx.coroutines.CoroutineScope,
     onWebViewCreated: (ModaFoxWebView) -> Unit,
     onScrollYChanged: (Int) -> Unit,
     onTitleChanged: (String) -> Unit,
     onUrlChanged: (String) -> Unit,
+    onReaderLinkClick: (String) -> Unit,
     onImageLongPress: (ImageLongPressRequest) -> Unit,
     onPreviewLinkLongPress: (PreviewLinkLongPressRequest) -> Unit
 ) {
-
-    val systemDark = SystemDarkState.isDark
     CompositionLocalProvider(LocalOverscrollFactory provides null) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
-            AndroidView(
-                modifier = Modifier.fillParentMaxSize(),
-                update = { wv -> if (!request.isReaderMode) applyPreviewDarkMode(wv.context, wv, systemDark) },
-                factory = { ctx ->
-                    val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                AndroidView(
+                    modifier = Modifier.fillParentMaxSize(),
+                    factory = { ctx ->
+                        val prefs = PreferenceManager.getDefaultSharedPreferences(ctx)
 
-                    val wv = ModaFoxWebView(ctx)
-                    onWebViewCreated(wv)
+                        val wv = ModaFoxWebView(ctx)
+                        onWebViewCreated(wv)
 
-                    wv.settings.apply {
-                        javaScriptEnabled = request.isPage
-                        userAgentString = buildPreviewUserAgent(ctx, request.isDesktop)
-                        mediaPlaybackRequiresUserGesture = false
-                    }
+                        wv.settings.apply {
+                            javaScriptEnabled = request.isPage || request.isReaderMode
+                            userAgentString = buildPreviewUserAgent(ctx, request.isDesktop)
+                            mediaPlaybackRequiresUserGesture = false
+                        }
 
-                    if (!request.isReaderMode) applyPreviewDarkMode(ctx, wv, systemDark)
+                        wv.scrollListener = { scrollY, _ -> onScrollYChanged(scrollY) }
+                        wv.touchObserver = { wv.parent?.requestDisallowInterceptTouchEvent(true) }
 
-                    wv.scrollListener = { scrollY, _ -> onScrollYChanged(scrollY) }
-                    wv.touchObserver = { wv.parent?.requestDisallowInterceptTouchEvent(true) }
-
-                    wv.webViewClient = ModaFoxWebViewClient(
-                        prefs = prefs,
-                        isActive = { true },
-                        onPageFinishedCallback = { pageUrl ->
-                            if (request.isPage) {
-                                val pageTitle = wv.title
-                                val pageHost = runCatching { java.net.URL(pageUrl).host }.getOrElse { "" }
-                                if (!pageTitle.isNullOrEmpty()) onTitleChanged(pageTitle)
-                                if (pageHost.isNotEmpty()) onUrlChanged(pageHost)
-                            }
-                        },
-                        getTabId = { quiverGuardPreviewTabId }
-                    )
-
-                    if (request.isPage) {
-                        wv.webChromeClient = ModaFoxWebChromeClient(
-                            onTitleChanged = { title -> if (title.isNotEmpty()) onTitleChanged(title) }
+                        wv.webViewClient = ModaFoxWebViewClient(
+                            prefs = prefs,
+                            isActive = { true },
+                            onPageFinishedCallback = { pageUrl ->
+                                if (request.isPage) {
+                                    val pageTitle = wv.title
+                                    val pageHost = runCatching { java.net.URL(pageUrl).host }.getOrElse { "" }
+                                    if (!pageTitle.isNullOrEmpty()) onTitleChanged(pageTitle)
+                                    if (pageHost.isNotEmpty()) onUrlChanged(pageHost)
+                                }
+                            },
+                            getTabId = { quiverGuardPreviewTabId },
+                            onOverrideHttpUrl = if (request.isReaderMode) { url ->
+                                onReaderLinkClick(url)
+                                true
+                            } else null
                         )
-                        wv.contextMenuListener = { info ->
-                            val linkUrl = info.linkUrl
-                            val hitUrl = info.srcUrl
-                            when {
-                                !linkUrl.isNullOrEmpty() -> showPreviewLinkFromWebView(wv, linkUrl, onPreviewLinkLongPress)
-                                info.type == ContextMenuInfo.TYPE_IMAGE && !hitUrl.isNullOrEmpty() ->
-                                    onImageLongPress(ImageLongPressRequest(hitUrl, "", isStandalone = false, isPreviewContext = true))
+
+                        if (request.isPage) {
+                            wv.webChromeClient = ModaFoxWebChromeClient(
+                                onTitleChanged = { title -> if (title.isNotEmpty()) onTitleChanged(title) }
+                            )
+                            wv.contextMenuListener = { info ->
+                                val linkUrl = info.linkUrl
+                                val hitUrl = info.srcUrl
+                                when {
+                                    !linkUrl.isNullOrEmpty() -> showPreviewLinkFromWebView(wv, linkUrl, onPreviewLinkLongPress)
+                                    info.type == ContextMenuInfo.TYPE_IMAGE && !hitUrl.isNullOrEmpty() ->
+                                        onImageLongPress(ImageLongPressRequest(hitUrl, "", isStandalone = false, isPreviewContext = true))
+                                }
+                            }
+                        } else {
+                            wv.contextMenuListener = { info ->
+                                val linkUrl = info.linkUrl
+                                val hitUrl = info.srcUrl
+                                when {
+                                    request.isReaderMode && !linkUrl.isNullOrEmpty() ->
+                                        onPreviewLinkLongPress(PreviewLinkLongPressRequest(linkUrl, ""))
+                                    info.type == ContextMenuInfo.TYPE_IMAGE -> {
+                                        val imgUrl = hitUrl ?: request.url
+                                        onImageLongPress(ImageLongPressRequest(imgUrl, "", isStandalone = false, isPreviewContext = true))
+                                    }
+                                }
                             }
                         }
-                    } else {
-                        wv.contextMenuListener = { info ->
-                            if (info.type == ContextMenuInfo.TYPE_IMAGE) {
-                                val hitUrl = info.srcUrl ?: request.url
-                                onImageLongPress(ImageLongPressRequest(hitUrl, "", isStandalone = false, isPreviewContext = true))
-                            }
+
+                        if (request.isReaderMode) {
+                            wv.loadHtml(request.readerHtml, request.readerFragment.takeIf { it.isNotEmpty() })
+                        } else if (request.url.isNotEmpty()) {
+                            wv.loadUrl(request.url)
                         }
-                    }
 
-                    if (request.isReaderMode) {
-                        wv.loadHtml(request.readerHtml)
-                    } else if (request.url.isNotEmpty()) {
-                        wv.loadUrl(request.url)
+                        wv
                     }
-
-                    wv
-                }
-            )
+                )
+            }
         }
-    }
     }
 }
 
@@ -291,5 +351,3 @@ private fun buildPreviewUserAgent(context: android.content.Context, isDesktop: B
     val major = org.modafox.browser.browser.webview.ModaFoxGecko.geckoVersion.substringBefore('.')
     return "Mozilla/5.0 (X11; Linux x86_64; rv:$major.0) Gecko/20100101 Firefox/$major.0"
 }
-
-private fun applyPreviewDarkMode(context: android.content.Context, webView: ModaFoxWebView, systemDark: Boolean) {}

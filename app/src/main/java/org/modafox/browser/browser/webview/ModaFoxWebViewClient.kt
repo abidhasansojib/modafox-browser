@@ -30,7 +30,8 @@ class ModaFoxWebViewClient(
     private val onHttpAuthRequest: (HttpAuthRequest) -> Unit = {},
     private val onSslWarning: (SslWarningRequest) -> Unit = {},
     private val isIncognito: () -> Boolean = { false },
-    private val onHttpsOnlyBlocked: (HttpsOnlyRequest) -> Unit = {}
+    private val onHttpsOnlyBlocked: (HttpsOnlyRequest) -> Unit = {},
+    private val onOverrideHttpUrl: ((String) -> Boolean)? = null
 ) {
 
     @Volatile private var cachedPageUrl: String? = null
@@ -117,6 +118,10 @@ class ModaFoxWebViewClient(
 
         if (scheme != "http" && scheme != "https") {
             return handleCustomScheme(view, uri)
+        }
+
+        if (onOverrideHttpUrl?.invoke(uri.toString()) == true) {
+            return true
         }
 
         if (scheme == "http") {

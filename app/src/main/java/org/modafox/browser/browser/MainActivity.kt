@@ -3,6 +3,9 @@ import org.modafox.browser.browser.home.MODAFOX_HOME_HOST
 import org.modafox.browser.browser.home.isModaFoxHomeUrl
 import org.modafox.browser.browser.delegates.*
 import org.modafox.browser.browser.find.*
+import org.modafox.browser.browser.reader.ReaderArticle
+import org.modafox.browser.browser.reader.ReaderSettings
+import org.modafox.browser.browser.reader.toHtml
 import org.modafox.browser.browser.sheets.*
 import org.modafox.browser.browser.suggestions.*
 import org.modafox.browser.browser.webview.*
@@ -940,42 +943,22 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         val pageUrl = wv.url ?: return
         wv.extractReaderContent { raw ->
             if (isFinishing) return@extractReaderContent
-            val json = runCatching { org.json.JSONObject(raw ?: "") }.getOrNull()
-            val content = json?.optString("content", "").orEmpty()
-            if (json == null || content.isBlank()) {
+            val article = ReaderArticle.parse(pageUrl, raw)
+            if (article == null) {
                 runOnUiThread { Toast.makeText(this, R.string.reader_mode_unavailable, Toast.LENGTH_SHORT).show() }
                 return@extractReaderContent
             }
-            val title = json.optString("title", "")
-            val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(this)
+            val prefs = PreferenceManager.getDefaultSharedPreferences(this)
             val theme = prefs.getString("app_theme", "system") ?: "system"
-            val isDark = !ThemeMode.isLight(theme)
-            val bgColor = if (isDark) "#121212" else "#ffffff"
-            val textColor = if (isDark) "#e0e0e0" else "#1a1a1a"
-            val secondaryColor = if (isDark) "#aaaaaa" else "#555555"
-            val linkColor = if (isDark) "#90caf9" else "#1a73e8"
-            val html = """<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<style>
-body{font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.75;max-width:700px;margin:0 auto;padding:16px 20px 32px;background-color:$bgColor;color:$textColor;}
-h1,h2,h3,h4,h5,h6{font-family:-apple-system,sans-serif;line-height:1.3;color:$textColor;}
-a{color:$linkColor;}
-img{max-width:100%;height:auto;display:block;margin:12px auto;}
-pre,code{overflow-x:auto;font-size:14px;}
-blockquote{border-left:3px solid $secondaryColor;margin:0;padding:4px 16px;color:$secondaryColor;}
-figure{margin:12px 0;}
-figcaption{font-size:13px;color:$secondaryColor;text-align:center;margin-top:4px;}
-table{border-collapse:collapse;width:100%;}
-td,th{border:1px solid $secondaryColor;padding:6px 8px;}
-</style>
-</head>
-<body>$content</body>
-</html>"""
+            val settings = ReaderSettings.load(prefs)
+            val html = article.toHtml(this, settings, theme)
             runOnUiThread {
-                uiState.contentPreviewRequest = org.modafox.browser.browser.sheets.ContentPreviewRequest.forReaderMode(pageUrl, title, html)
+                uiState.contentPreviewRequest = ContentPreviewRequest.forReaderMode(
+                    pageUrl = pageUrl,
+                    pageTitle = article.title,
+                    html = html,
+                    initialFragment = settings.fragment(theme)
+                )
             }
         }
     }

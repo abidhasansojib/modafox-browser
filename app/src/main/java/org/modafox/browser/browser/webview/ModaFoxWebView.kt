@@ -119,6 +119,7 @@ class ModaFoxWebView(
     var dragScrollListener: ((Int) -> Unit)? = null
     var touchObserver: ((MotionEvent) -> Unit)? = null
     var cookieStoreId: String? = null
+    private var htmlDataUri: String? = null
     var selectPromptHandler: ((String, List<org.modafox.browser.browser.dialogs.SelectPickerOption>, Boolean, (List<String>) -> Unit, () -> Unit) -> Unit)? = null
     var autofillAllowed: Boolean = true
         set(value) {
@@ -389,16 +390,27 @@ class ModaFoxWebView(
         ModaFoxGecko.main.post { loadUrl(url) }
     }
 
-    fun loadHtml(html: String) {
+    fun loadHtml(html: String, fragment: String? = null) {
         ModaFoxGecko.whenReady {
             if (destroyed) return@whenReady
             ensureOpen()
             val encoded = Base64.encodeToString(html.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-            session.load(GeckoSession.Loader().uri(ERROR_PAGE_PREFIX + encoded))
+            val uri = ERROR_PAGE_PREFIX + encoded
+            htmlDataUri = uri
+            session.load(GeckoSession.Loader().uri(if (fragment.isNullOrEmpty()) uri else "$uri#$fragment"))
+        }
+    }
+
+    fun updateHtmlFragment(fragment: String) {
+        ModaFoxGecko.whenReady {
+            val base = htmlDataUri ?: return@whenReady
+            if (destroyed || !session.isOpen) return@whenReady
+            session.load(GeckoSession.Loader().uri("$base#$fragment").flags(GeckoSession.LOAD_FLAGS_REPLACE_HISTORY))
         }
     }
 
     private fun doLoad(url: String) {
+        htmlDataUri = null
         if (isModaFoxHomeUrl(url)) {
             showHome()
             return
@@ -633,6 +645,7 @@ class ModaFoxWebView(
         downloadListener = null
         contextMenuListener = null
         scrollListener = null
+        htmlDataUri = null
         dragScrollListener = null
         touchObserver = null
         selectPromptHandler = null

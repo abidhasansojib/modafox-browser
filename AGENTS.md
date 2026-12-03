@@ -192,7 +192,7 @@ Adapt `.github/workflows/` for ModaFox (no external runner needed):
 - [x] **`.github/workflows/release.yml`** *(triggers on `v*` tags)*: Builds `assembleGithubRelease`, renames APKs to `ModaFox-<version>-<arch>.apk`, writes SHA-256 checksums, updates `Update/Stable.json` / `Beta.json`, publishes GitHub Release.
   - **Rule:** Never push upstream's `v*` tags to `origin` (always `git fetch upstream main` without `--tags`).
 - [x] **`.github/workflows/sync-upstream.yml`** *(manual / weekly)*: Fast-forwards `origin/upstream` from `jhaiian/ClintGecko:main` without touching `main`.
-- [ ] **GitHub Secrets configured by user:** `BASE_64_SIGNING_KEY`, `LOCAL_PROPERTIES`, `GIT_USERNAME`, `GIT_EMAIL`, `PERSONAL_GITHUB_TOKEN`.
+- [x] **GitHub Secrets configured by user:** `BASE_64_SIGNING_KEY`, `LOCAL_PROPERTIES`, `GIT_USERNAME`, `GIT_EMAIL`, `PERSONAL_GITHUB_TOKEN`.
 
 ---
 

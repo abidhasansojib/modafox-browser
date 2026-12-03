@@ -158,9 +158,9 @@ internal fun AddressBarRow(
     val engines = remember(braveName, duckName, ecosiaName, googleName, customEngines, engineRevision) {
         buildList {
             add(SearchEngineOption("brave", braveName, "https://search.brave.com"))
+            add(SearchEngineOption("google", googleName, "https://www.google.com"))
             add(SearchEngineOption("duckduckgo", duckName, "https://duckduckgo.com"))
             add(SearchEngineOption("ecosia", ecosiaName, "https://www.ecosia.org"))
-            add(SearchEngineOption("google", googleName, "https://www.google.com"))
             customEngines.forEach {
                 add(SearchEngineOption(it.key, it.name, searchHomeUrlFor(activity.prefs, it.key)))
             }

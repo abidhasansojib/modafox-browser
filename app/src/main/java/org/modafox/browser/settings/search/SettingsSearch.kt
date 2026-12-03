@@ -331,7 +331,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     page(DEST_SEARCH, R.string.pref_category_search, Icons.Filled.Search) {
         item(
             R.string.search_engine, section = R.string.pref_category_search,
-            extras = listOf(R.string.engine_brave, R.string.engine_duckduckgo, R.string.engine_ecosia, R.string.engine_google, R.string.engine_custom)
+            extras = listOf(R.string.engine_brave, R.string.engine_google, R.string.engine_duckduckgo, R.string.engine_ecosia, R.string.engine_custom)
         )
         item(R.string.search_suggestions_toggle_title, section = R.string.pref_category_search, icon = Icons.AutoMirrored.Filled.ManageSearch)
         item(R.string.incognito_search_engine_title, section = R.string.pref_category_incognito, icon = Icons.Filled.Search)

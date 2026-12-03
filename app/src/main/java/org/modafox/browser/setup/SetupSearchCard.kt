@@ -71,9 +71,9 @@ private data class OnboardingSearchEngine(
 
 private val OnboardingSearchEngines = listOf(
     OnboardingSearchEngine("brave", R.string.engine_brave, R.string.engine_brave_desc, "https://search.brave.com", true),
+    OnboardingSearchEngine("google", R.string.engine_google, R.string.engine_google_desc, "https://www.google.com", false),
     OnboardingSearchEngine("duckduckgo", R.string.engine_duckduckgo, R.string.engine_duckduckgo_desc, "https://duckduckgo.com", false),
-    OnboardingSearchEngine("ecosia", R.string.engine_ecosia, R.string.engine_ecosia_desc, "https://www.ecosia.org", false),
-    OnboardingSearchEngine("google", R.string.engine_google, R.string.engine_google_desc, "https://www.google.com", false)
+    OnboardingSearchEngine("ecosia", R.string.engine_ecosia, R.string.engine_ecosia_desc, "https://www.ecosia.org", false)
 )
 
 @Composable

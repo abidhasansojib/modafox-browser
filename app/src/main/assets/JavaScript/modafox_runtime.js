@@ -267,6 +267,71 @@ try {
 
 var CFX_OVERLAY = "__modafox_cfx";
 var CFX_FILTERS = { grayscale: "grayscale(1)", sepia: "sepia(1)", black_white: "grayscale(1) contrast(1000%)" };
+var READER_LAZY_SRC = ["data-src", "data-lazy-src", "data-original", "data-url", "data-hi-res-src", "data-lazyload"];
+var READER_LAZY_SRCSET = ["data-srcset", "data-lazy-srcset"];
+
+function readerClone() {
+  var clone = document.cloneNode(true);
+  var live = document.images;
+  var copies = clone.images;
+  for (var i = 0; i < copies.length; i++) {
+    var img = copies[i];
+    var src = img.getAttribute("src") || "";
+    var placeholder = !src || src.indexOf("data:") === 0 || /blank|placeholder|spacer|lazy|pixel/i.test(src);
+    var current = live[i] && live[i].currentSrc;
+    if (current && current.indexOf("data:") !== 0) {
+      img.setAttribute("src", current);
+    } else if (placeholder) {
+      for (var j = 0; j < READER_LAZY_SRC.length; j++) {
+        var lazy = img.getAttribute(READER_LAZY_SRC[j]);
+        if (lazy) { img.setAttribute("src", lazy); break; }
+      }
+    }
+    if (!img.getAttribute("srcset")) {
+      for (var k = 0; k < READER_LAZY_SRCSET.length; k++) {
+        var set = img.getAttribute(READER_LAZY_SRCSET[k]);
+        if (set) { img.setAttribute("srcset", set); break; }
+      }
+    }
+    img.removeAttribute("loading");
+  }
+  var sources = clone.querySelectorAll("source[data-srcset]");
+  for (var s = 0; s < sources.length; s++) {
+    if (!sources[s].getAttribute("srcset")) sources[s].setAttribute("srcset", sources[s].getAttribute("data-srcset"));
+  }
+  return clone;
+}
+
+function readerMinutes(text, lang) {
+  var t = (text || "").trim();
+  if (!t) return 0;
+  if (/^(zh|ja|ko)/i.test(lang || "")) return Math.max(1, Math.round(t.replace(/\s+/g, "").length / 400));
+  return Math.max(1, Math.round(t.split(/\s+/).length / 230));
+}
+
+function readerParse() {
+  var art = null;
+  try { art = new Readability(readerClone()).parse(); } catch (e) {}
+  if (!art || !art.content || (art.length || 0) < 500) {
+    try {
+      var retry = new Readability(readerClone(), { charThreshold: 100 }).parse();
+      if (retry && retry.content && (!art || !art.content || (retry.length || 0) > (art.length || 0))) art = retry;
+    } catch (e) {}
+  }
+  if (!art || !art.content) return null;
+  var lang = art.lang || document.documentElement.lang || "";
+  return {
+    title: art.title || document.title || "",
+    byline: art.byline || "",
+    siteName: art.siteName || "",
+    publishedTime: art.publishedTime || "",
+    lang: lang,
+    dir: art.dir || document.documentElement.dir || "",
+    minutes: readerMinutes(art.textContent, lang),
+    content: art.content
+  };
+}
+
 var cfxCfg = null;
 var cfxKey = "";
 var cfxApplied = "";
@@ -409,10 +474,8 @@ function onNative(m) {
   if (m.k === "reader") {
     var rout = "null";
     try {
-      var art = new Readability(document.cloneNode(true)).parse();
-      if (art && art.content) {
-        rout = JSON.stringify({ title: art.title || document.title || "", content: art.content });
-      }
+      var art = readerParse();
+      if (art) rout = JSON.stringify(art);
     } catch (e) {}
     if (m.id) post({ k: "evalRes", id: m.id, v: rout });
     return;
