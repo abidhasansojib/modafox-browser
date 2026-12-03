@@ -135,6 +135,8 @@ class ModaFoxWebView(
     var clipboardDismissHandler: (() -> Unit)? = null
     var findRequestHandler: ((String) -> Unit)? = null
     var webAuthnRelatedOriginHandler: ((origin: String, rpId: String, isCreate: Boolean, onResult: (Boolean) -> Unit) -> Unit)? = null
+    var androidPermissionsHandler: ((Array<String>, (Boolean) -> Unit) -> Unit)? = null
+    var contentPermissionPromptHandler: ((permission: Int, uri: String, thirdPartyOrigin: String, isPrivate: Boolean, onResult: (Boolean) -> Unit) -> Unit)? = null
 
     @Volatile var rawUrl: String? = null
         private set
@@ -1089,6 +1091,16 @@ class ModaFoxWebView(
                 GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE,
                 GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS ->
                     GeckoResult.fromValue(allow)
+                GeckoSession.PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS,
+                GeckoSession.PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS,
+                GeckoSession.PermissionDelegate.PERMISSION_STORAGE_ACCESS -> {
+                    val handler = contentPermissionPromptHandler ?: return GeckoResult.fromValue(deny)
+                    val result = GeckoResult<Int>()
+                    handler(perm.permission, perm.uri.orEmpty(), perm.thirdPartyOrigin.orEmpty(), perm.privateMode) { ok ->
+                        result.complete(if (ok) allow else deny)
+                    }
+                    result
+                }
                 else -> GeckoResult.fromValue(deny)
             }
         }
@@ -1098,10 +1110,26 @@ class ModaFoxWebView(
             permissions: Array<out String>?,
             callback: GeckoSession.PermissionDelegate.Callback
         ) {
-            val granted = permissions.orEmpty().all {
+            val requested = permissions?.filter { it.isNotBlank() }?.toTypedArray() ?: emptyArray()
+            if (requested.isEmpty()) {
+                callback.grant()
+                return
+            }
+            val allGranted = requested.all {
                 ContextCompat.checkSelfPermission(context, it) == android.content.pm.PackageManager.PERMISSION_GRANTED
             }
-            if (granted) callback.grant() else callback.reject()
+            if (allGranted) {
+                callback.grant()
+                return
+            }
+            val handler = androidPermissionsHandler
+            if (handler == null) {
+                callback.reject()
+                return
+            }
+            handler(requested) { granted ->
+                if (granted) callback.grant() else callback.reject()
+            }
         }
 
         override fun onMediaPermissionRequest(

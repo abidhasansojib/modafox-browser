@@ -32,6 +32,50 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
     webView.clipboardPermissionHandler = { uri, onResult -> showWebClipboardPermission(webView, uri, onResult) }
     webView.clipboardDismissHandler = { dismissWebClipboardPermission() }
     webView.findRequestHandler = { text -> if (tabManager.activeTab?.webView === webView) openFind(text) }
+    webView.androidPermissionsHandler = { permissions, onResult ->
+        if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
+            onResult(false)
+        } else {
+            requestGeckoAndroidPermissions(permissions, onResult)
+        }
+    }
+    webView.contentPermissionPromptHandler = { permission, uri, thirdPartyOrigin, _, onResult ->
+        if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
+            onResult(false)
+        } else {
+            val siteHost = runCatching { android.net.Uri.parse(uri).host }.getOrNull()?.ifBlank { uri } ?: uri
+            val embeddedHost = runCatching { android.net.Uri.parse(thirdPartyOrigin).host }.getOrNull()?.ifBlank { thirdPartyOrigin } ?: siteHost
+            val promptCopy = when (permission) {
+                org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_LOCAL_NETWORK_ACCESS ->
+                    org.modafox.browser.R.string.perm_local_network_title to getString(org.modafox.browser.R.string.perm_local_network_message, siteHost)
+                org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_LOCAL_DEVICE_ACCESS ->
+                    org.modafox.browser.R.string.perm_local_device_title to getString(org.modafox.browser.R.string.perm_local_device_message, siteHost)
+                org.mozilla.geckoview.GeckoSession.PermissionDelegate.PERMISSION_STORAGE_ACCESS ->
+                    org.modafox.browser.R.string.perm_storage_access_title to getString(org.modafox.browser.R.string.perm_storage_access_message, embeddedHost, siteHost)
+                else -> null
+            }
+            if (promptCopy == null) {
+                onResult(false)
+            } else {
+                val (titleRes, message) = promptCopy
+                var answered = false
+                fun finish(allow: Boolean) {
+                    if (answered) return
+                    answered = true
+                    onResult(allow)
+                }
+                uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
+                    title = getString(titleRes),
+                    message = message,
+                    positiveLabel = getString(org.modafox.browser.R.string.action_allow),
+                    onPositive = { finish(true) },
+                    negativeLabel = getString(org.modafox.browser.R.string.action_deny),
+                    onNegative = { finish(false) },
+                    cancelable = false
+                )
+            }
+        }
+    }
     webView.webAuthnRelatedOriginHandler = { origin, rpId, isCreate, onResult ->
         if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
             onResult(false)

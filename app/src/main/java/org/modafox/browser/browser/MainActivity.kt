@@ -300,6 +300,45 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         callback?.invoke(bitmap)
     }
 
+    private var pendingGeckoAndroidPermCallback: ((Boolean) -> Unit)? = null
+
+    private val geckoAndroidPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val cb = pendingGeckoAndroidPermCallback
+        pendingGeckoAndroidPermCallback = null
+        if (cb == null) return@registerForActivityResult
+        val isLocationPair = results.keys.contains(Manifest.permission.ACCESS_FINE_LOCATION) &&
+            results.keys.contains(Manifest.permission.ACCESS_COARSE_LOCATION) &&
+            results.size == 2
+        val granted = results.isNotEmpty() && if (isLocationPair) results.values.any { it } else results.values.all { it }
+        cb(granted)
+    }
+
+    internal fun requestGeckoAndroidPermissions(permissions: Array<String>, onResult: (Boolean) -> Unit) {
+        runOnUiThread {
+            if (isFinishing || isDestroyed || permissions.isEmpty()) {
+                onResult(false)
+                return@runOnUiThread
+            }
+            val missing = permissions.filter {
+                ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED
+            }.toTypedArray()
+            if (missing.isEmpty()) {
+                onResult(true)
+                return@runOnUiThread
+            }
+            pendingGeckoAndroidPermCallback?.invoke(false)
+            pendingGeckoAndroidPermCallback = onResult
+            try {
+                geckoAndroidPermissionLauncher.launch(missing)
+            } catch (_: Exception) {
+                if (pendingGeckoAndroidPermCallback === onResult) pendingGeckoAndroidPermCallback = null
+                onResult(false)
+            }
+        }
+    }
+
     private var pendingWebAuthnResult: org.mozilla.geckoview.GeckoResult<android.content.Intent>? = null
 
     private val webAuthnLauncher = registerForActivityResult(
@@ -670,6 +709,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         teardownTranslations()
         prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
         org.modafox.browser.browser.webview.ModaFoxGecko.clearActivityDelegate(geckoActivityDelegate)
+        pendingGeckoAndroidPermCallback?.invoke(false)
+        pendingGeckoAndroidPermCallback = null
         pendingWebAuthnResult?.completeExceptionally(IllegalStateException("Activity destroyed"))
         pendingWebAuthnResult = null
         if (org.modafox.browser.browser.webview.ModaFoxGecko.configProvider === requestConfigProvider) {

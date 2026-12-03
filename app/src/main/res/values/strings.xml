@@ -1475,6 +1475,12 @@
     <string name="webauthn_related_origin_title">Passkey request</string>
     <string name="webauthn_related_origin_create_message">Allow %1$s to create a passkey for %2$s?</string>
     <string name="webauthn_related_origin_use_message">Allow %1$s to use a passkey for %2$s?</string>
+    <string name="perm_local_network_title">Local network access</string>
+    <string name="perm_local_network_message">Allow %1$s to find and connect to devices on your local network?</string>
+    <string name="perm_local_device_title">Local device access</string>
+    <string name="perm_local_device_message">Allow %1$s to connect to services running on this device?</string>
+    <string name="perm_storage_access_title">Cookies &amp; site data</string>
+    <string name="perm_storage_access_message">Allow %1$s to use its cookies and site data while you browse %2$s?</string>
 
     <string name="site_section_permissions">PERMISSIONS</string>
     <string name="site_section_desktop_mode">DESKTOP MODE</string>
