@@ -300,6 +300,44 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         callback?.invoke(bitmap)
     }
 
+    private var pendingWebAuthnResult: org.mozilla.geckoview.GeckoResult<android.content.Intent>? = null
+
+    private val webAuthnLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        val pending = pendingWebAuthnResult
+        pendingWebAuthnResult = null
+        if (pending == null) return@registerForActivityResult
+        val data = result.data
+        if (result.resultCode == android.app.Activity.RESULT_OK && data != null) {
+            pending.complete(data)
+        } else {
+            pending.completeExceptionally(RuntimeException("WebAuthn cancelled"))
+        }
+    }
+
+    private val geckoActivityDelegate = org.mozilla.geckoview.GeckoRuntime.ActivityDelegate { pendingIntent ->
+        val result = org.mozilla.geckoview.GeckoResult<android.content.Intent>()
+        runOnUiThread {
+            if (isFinishing || isDestroyed) {
+                result.completeExceptionally(IllegalStateException("Activity not available"))
+                return@runOnUiThread
+            }
+            pendingWebAuthnResult?.completeExceptionally(RuntimeException("Replaced by newer request"))
+            pendingWebAuthnResult = result
+            if (uiState.isFullscreen) exitFullscreen()
+            try {
+                webAuthnLauncher.launch(
+                    androidx.activity.result.IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+                )
+            } catch (e: Exception) {
+                if (pendingWebAuthnResult === result) pendingWebAuthnResult = null
+                result.completeExceptionally(e)
+            }
+        }
+        result
+    }
+
     private val closeIncognitoTabsHandler: () -> Unit = { closeAllIncognitoTabs() }
 
     private val downloadIncognitoSource: () -> Boolean = {
@@ -355,6 +393,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         org.modafox.browser.media.MediaPlaybackController.onPlaybackChanged = { onVideoPlaybackChanged() }
         org.modafox.browser.media.MediaPlaybackController.pauseHandler = { view -> pauseVideoTakeover(view) }
         org.modafox.browser.browser.webview.ModaFoxGecko.init(this)
+        org.modafox.browser.browser.webview.ModaFoxGecko.setActivityDelegate(geckoActivityDelegate)
         org.modafox.browser.browser.webview.ModaFoxGecko.configProvider = requestConfigProvider
         org.modafox.browser.browser.webview.ModaFoxGecko.pushConfig()
         ModaFoxDownloadManager.incognitoSource = downloadIncognitoSource
@@ -577,6 +616,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
 
     override fun onStart() {
         super.onStart()
+        org.modafox.browser.browser.webview.ModaFoxGecko.setActivityDelegate(geckoActivityDelegate)
         tabManager.activeTab?.webView?.onResume()
     }
 
@@ -629,6 +669,9 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         teardownExtensions()
         teardownTranslations()
         prefs.unregisterOnSharedPreferenceChangeListener(prefsListener)
+        org.modafox.browser.browser.webview.ModaFoxGecko.clearActivityDelegate(geckoActivityDelegate)
+        pendingWebAuthnResult?.completeExceptionally(IllegalStateException("Activity destroyed"))
+        pendingWebAuthnResult = null
         if (org.modafox.browser.browser.webview.ModaFoxGecko.configProvider === requestConfigProvider) {
             org.modafox.browser.browser.webview.ModaFoxGecko.configProvider = null
         }

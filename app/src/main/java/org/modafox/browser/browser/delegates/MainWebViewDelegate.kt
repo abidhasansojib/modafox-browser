@@ -32,6 +32,33 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
     webView.clipboardPermissionHandler = { uri, onResult -> showWebClipboardPermission(webView, uri, onResult) }
     webView.clipboardDismissHandler = { dismissWebClipboardPermission() }
     webView.findRequestHandler = { text -> if (tabManager.activeTab?.webView === webView) openFind(text) }
+    webView.webAuthnRelatedOriginHandler = { origin, rpId, isCreate, onResult ->
+        if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
+            onResult(false)
+        } else {
+            val host = runCatching { android.net.Uri.parse(origin).host }.getOrNull()?.ifBlank { origin } ?: origin
+            val messageRes = if (isCreate) {
+                org.modafox.browser.R.string.webauthn_related_origin_create_message
+            } else {
+                org.modafox.browser.R.string.webauthn_related_origin_use_message
+            }
+            var answered = false
+            fun finish(allow: Boolean) {
+                if (answered) return
+                answered = true
+                onResult(allow)
+            }
+            uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
+                title = getString(org.modafox.browser.R.string.webauthn_related_origin_title),
+                message = getString(messageRes, host, rpId),
+                positiveLabel = getString(org.modafox.browser.R.string.action_allow),
+                onPositive = { finish(true) },
+                negativeLabel = getString(org.modafox.browser.R.string.action_deny),
+                onNegative = { finish(false) },
+                cancelable = false
+            )
+        }
+    }
     webView.addJavascriptInterface(BlobDownloadBridge(), "BlobDownloadBridge")
     webView.addJavascriptInterface(DateTimePickerBridge(this, webView), "DateTimePickerBridge")
     webView.addJavascriptInterface(ColorPickerBridge(this, webView), "ColorPickerBridge")

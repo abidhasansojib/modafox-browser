@@ -85,6 +85,18 @@ object ModaFoxGecko {
     @Volatile var foregroundView: WeakReference<ModaFoxWebView>? = null
 
     @Volatile var configProvider: (() -> JSONObject)? = null
+    @Volatile private var pendingActivityDelegate: GeckoRuntime.ActivityDelegate? = null
+
+    fun setActivityDelegate(delegate: GeckoRuntime.ActivityDelegate?) {
+        pendingActivityDelegate = delegate
+        runtimeRef?.activityDelegate = delegate
+    }
+
+    fun clearActivityDelegate(delegate: GeckoRuntime.ActivityDelegate) {
+        if (pendingActivityDelegate === delegate) pendingActivityDelegate = null
+        val rt = runtimeRef
+        if (rt != null && rt.activityDelegate === delegate) rt.activityDelegate = null
+    }
 
     private class ScriptEntry(val code: String, val topOnly: Boolean)
 
@@ -150,7 +162,9 @@ object ModaFoxGecko {
             .consoleOutput(false)
             .crashHandler(org.modafox.browser.crash.GeckoCrashService::class.java)
             .build()
-        runtimeRef = GeckoRuntime.create(appContext, settings)
+        runtimeRef = GeckoRuntime.create(appContext, settings).also { rt ->
+            pendingActivityDelegate?.let { rt.activityDelegate = it }
+        }
         disableTelemetry()
         applyFindColors()
         applyFontSize(appContext)
@@ -559,6 +573,7 @@ object ModaFoxGecko {
         cfg.put("snap", snap)
 
         cfg.put("perm", JSONObject())
+        cfg.put("credMan", ModaFoxAutofill.isPlatformPasskeyAvailable(appContext))
         colorFilter?.let { cfg.put("cfx", JSONObject(it.toString())) }
 
         val list = JSONArray()

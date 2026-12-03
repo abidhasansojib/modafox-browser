@@ -492,8 +492,47 @@ function onNative(m) {
   }
 }
 
+function patchWebAuthnCapabilities() {
+  if (!CFG.credMan || !window.isSecureContext) return;
+  var pkc = W && W.PublicKeyCredential;
+  if (!pkc) return;
+  if (typeof pkc.isUserVerifyingPlatformAuthenticatorAvailable === "function") {
+    exportFunction(function () {
+      return W.Promise.resolve(true);
+    }, pkc, { defineAs: "isUserVerifyingPlatformAuthenticatorAvailable" });
+  }
+  if (typeof pkc.getClientCapabilities === "function") {
+    var origCaps = pkc.getClientCapabilities.bind(pkc);
+    exportFunction(function () {
+      return new W.Promise(exportFunction(function (resolve, reject) {
+        try {
+          origCaps().then(
+            exportFunction(function (caps) {
+              try {
+                var out = {};
+                if (caps && typeof caps === "object") {
+                  Object.keys(caps).forEach(function (k) { out[k] = caps[k]; });
+                }
+                out.userVerifyingPlatformAuthenticator = true;
+                if ("passkeyPlatformAuthenticator" in out) out.passkeyPlatformAuthenticator = true;
+                resolve(cloneInto(out, W));
+              } catch (e2) {
+                resolve(caps);
+              }
+            }, W),
+            exportFunction(function (err) { reject(err); }, W)
+          );
+        } catch (e) {
+          reject(e);
+        }
+      }, W));
+    }, pkc, { defineAs: "getClientCapabilities" });
+  }
+}
+
 try {
   CFG.ifaces.forEach(exposeInterface);
+  patchWebAuthnCapabilities();
 } catch (e) {}
 
 function connect(attempt) {

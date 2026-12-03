@@ -134,6 +134,7 @@ class ModaFoxWebView(
     var clipboardPermissionHandler: ((String, (Boolean) -> Unit) -> Unit)? = null
     var clipboardDismissHandler: (() -> Unit)? = null
     var findRequestHandler: ((String) -> Unit)? = null
+    var webAuthnRelatedOriginHandler: ((origin: String, rpId: String, isCreate: Boolean, onResult: (Boolean) -> Unit) -> Unit)? = null
 
     @Volatile var rawUrl: String? = null
         private set
@@ -1271,6 +1272,19 @@ class ModaFoxWebView(
             return result
         }
 
+        override fun onWebAuthnRelatedOriginPrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.WebAuthnRelatedOriginPrompt
+        ): GeckoResult<PromptResponse> {
+            val handler = webAuthnRelatedOriginHandler
+                ?: return GeckoResult.fromValue(prompt.confirm(AllowOrDeny.DENY))
+            val result = GeckoResult<PromptResponse>()
+            handler(prompt.origin.orEmpty(), prompt.rpId.orEmpty(), prompt.isCreate) { allow ->
+                result.complete(prompt.confirm(if (allow) AllowOrDeny.ALLOW else AllowOrDeny.DENY))
+            }
+            return result
+        }
+
         private fun webClientOrNull(): ModaFoxWebViewClient? = webViewClient
     }
 
@@ -1360,6 +1374,7 @@ class ModaFoxWebView(
         )
         session.translationsSessionDelegate = translator.delegate
         findActivity()?.let { session.selectionActionDelegate = ClipboardSelectionDelegate(it) }
+        geckoView.setActivityContextDelegate { findActivity() }
         autofillAllowed = !isPrivate
         if (!deferOpen && adoptSession == null) {
             session.open(ModaFoxGecko.runtime)

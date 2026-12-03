@@ -1472,6 +1472,9 @@
     <string name="autofill_service_summary_active">A service is active. Tap to change it</string>
     <string name="autofill_service_summary_none">No service selected. Tap to choose one</string>
     <string name="autofill_service_open_failed">Couldn\'t open autofill settings. Look for Autofill in your device settings</string>
+    <string name="webauthn_related_origin_title">Passkey request</string>
+    <string name="webauthn_related_origin_create_message">Allow %1$s to create a passkey for %2$s?</string>
+    <string name="webauthn_related_origin_use_message">Allow %1$s to use a passkey for %2$s?</string>
 
     <string name="site_section_permissions">PERMISSIONS</string>
     <string name="site_section_desktop_mode">DESKTOP MODE</string>

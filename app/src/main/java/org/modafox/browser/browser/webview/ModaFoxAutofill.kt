@@ -1,9 +1,12 @@
 package org.modafox.browser.browser.webview
 
+import android.app.KeyguardManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.view.View
 import android.view.autofill.AutofillManager
@@ -21,16 +24,30 @@ object ModaFoxAutofill {
     fun hasService(context: Context): Boolean {
         val autofillManager = manager(context) ?: return false
         if (!autofillManager.isAutofillSupported) return false
-        val configured = runCatching {
+        val configuredAutofill = runCatching {
             Settings.Secure.getString(context.contentResolver, "autofill_service")
         }.getOrNull()
-        return !configured.isNullOrBlank() || autofillManager.isEnabled
+        val configuredCredProvider = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            runCatching {
+                Settings.Secure.getString(context.contentResolver, "credential_service_primary")
+            }.getOrNull()
+        } else null
+        return !configuredAutofill.isNullOrBlank() || !configuredCredProvider.isNullOrBlank() || autofillManager.isEnabled
+    }
+
+    fun isPlatformPasskeyAvailable(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return false
+        if (!context.packageManager.hasSystemFeature(PackageManager.FEATURE_CREDENTIALS)) return false
+        val keyguard = context.getSystemService(KeyguardManager::class.java)
+        if (keyguard?.isDeviceSecure != true) return false
+        return context.getSystemService(android.credentials.CredentialManager::class.java) != null
     }
 
     fun apply(webView: ModaFoxWebView, isIncognito: Boolean, enabled: Boolean) {
-        webView.autofillAllowed = enabled && !isIncognito
-        webView.importantForAutofill = if (enabled && !isIncognito) {
-            View.IMPORTANT_FOR_AUTOFILL_YES
+        val allowed = enabled && !isIncognito
+        webView.autofillAllowed = allowed
+        webView.importantForAutofill = if (allowed) {
+            View.IMPORTANT_FOR_AUTOFILL_AUTO
         } else {
             View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         }
@@ -41,9 +58,15 @@ object ModaFoxAutofill {
     }
 
     fun openServicePicker(context: Context): Boolean {
-        val picker = Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:android"))
-        val fallback = Intent(Settings.ACTION_SETTINGS)
-        return listOf(picker, fallback).any { intent ->
+        val pkgUri = Uri.parse("package:${context.packageName}")
+        val intents = buildList {
+            add(Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, pkgUri))
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                add(Intent(Settings.ACTION_CREDENTIAL_PROVIDER, pkgUri))
+            }
+            add(Intent(Settings.ACTION_SETTINGS))
+        }
+        return intents.any { intent ->
             if (context !is android.app.Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             try {
                 context.startActivity(intent)
