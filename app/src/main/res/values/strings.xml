@@ -1481,6 +1481,13 @@
     <string name="perm_local_device_message">Allow %1$s to connect to services running on this device?</string>
     <string name="perm_storage_access_title">Cookies &amp; site data</string>
     <string name="perm_storage_access_message">Allow %1$s to use its cookies and site data while you browse %2$s?</string>
+    <string name="repost_confirm_title">Resend form data?</string>
+    <string name="repost_confirm_message">To display this page, ModaFox must send information that will repeat any action (such as a search or order confirmation) performed earlier.</string>
+    <string name="repost_confirm_action">Resend</string>
+    <string name="folder_upload_title">Upload folder?</string>
+    <string name="folder_upload_message">Upload all files from \"%1$s\" to this site? Only do this if you trust the site.</string>
+    <string name="folder_upload_unknown_name">selected folder</string>
+    <string name="folder_upload_action">Upload</string>
 
     <string name="site_section_permissions">PERMISSIONS</string>
     <string name="site_section_desktop_mode">DESKTOP MODE</string>

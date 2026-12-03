@@ -137,6 +137,9 @@ class ModaFoxWebView(
     var webAuthnRelatedOriginHandler: ((origin: String, rpId: String, isCreate: Boolean, onResult: (Boolean) -> Unit) -> Unit)? = null
     var androidPermissionsHandler: ((Array<String>, (Boolean) -> Unit) -> Unit)? = null
     var contentPermissionPromptHandler: ((permission: Int, uri: String, thirdPartyOrigin: String, isPrivate: Boolean, onResult: (Boolean) -> Unit) -> Unit)? = null
+    var sharePromptHandler: ((title: String?, text: String?, uri: String?, onResult: (Int) -> Unit) -> Unit)? = null
+    var repostConfirmHandler: ((onResult: (Boolean) -> Unit) -> Unit)? = null
+    var folderUploadHandler: ((directoryName: String, onResult: (Boolean) -> Unit) -> Unit)? = null
 
     @Volatile var rawUrl: String? = null
         private set
@@ -1308,6 +1311,45 @@ class ModaFoxWebView(
                 ?: return GeckoResult.fromValue(prompt.confirm(AllowOrDeny.DENY))
             val result = GeckoResult<PromptResponse>()
             handler(prompt.origin.orEmpty(), prompt.rpId.orEmpty(), prompt.isCreate) { allow ->
+                result.complete(prompt.confirm(if (allow) AllowOrDeny.ALLOW else AllowOrDeny.DENY))
+            }
+            return result
+        }
+
+        override fun onSharePrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.SharePrompt
+        ): GeckoResult<PromptResponse> {
+            val handler = sharePromptHandler
+                ?: return GeckoResult.fromValue(prompt.confirm(GeckoSession.PromptDelegate.SharePrompt.Result.ABORT))
+            val result = GeckoResult<PromptResponse>()
+            handler(prompt.title, prompt.text, prompt.uri) { code ->
+                result.complete(prompt.confirm(code))
+            }
+            return result
+        }
+
+        override fun onRepostConfirmPrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.RepostConfirmPrompt
+        ): GeckoResult<PromptResponse> {
+            val handler = repostConfirmHandler
+                ?: return GeckoResult.fromValue(prompt.confirm(AllowOrDeny.DENY))
+            val result = GeckoResult<PromptResponse>()
+            handler { allow ->
+                result.complete(prompt.confirm(if (allow) AllowOrDeny.ALLOW else AllowOrDeny.DENY))
+            }
+            return result
+        }
+
+        override fun onFolderUploadPrompt(
+            session: GeckoSession,
+            prompt: GeckoSession.PromptDelegate.FolderUploadPrompt
+        ): GeckoResult<PromptResponse> {
+            val handler = folderUploadHandler
+                ?: return GeckoResult.fromValue(prompt.confirm(AllowOrDeny.DENY))
+            val result = GeckoResult<PromptResponse>()
+            handler(prompt.directoryName.orEmpty()) { allow ->
                 result.complete(prompt.confirm(if (allow) AllowOrDeny.ALLOW else AllowOrDeny.DENY))
             }
             return result

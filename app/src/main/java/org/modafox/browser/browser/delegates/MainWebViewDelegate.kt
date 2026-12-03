@@ -76,6 +76,77 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
             }
         }
     }
+    webView.sharePromptHandler = { title, text, uri, onResult ->
+        if (isFinishing || isDestroyed) {
+            onResult(org.mozilla.geckoview.GeckoSession.PromptDelegate.SharePrompt.Result.ABORT)
+        } else {
+            val body = listOfNotNull(
+                text?.takeIf { it.isNotBlank() },
+                uri?.takeIf { it.isNotBlank() }
+            ).joinToString("\n").ifBlank { title.orEmpty() }
+            if (body.isBlank()) {
+                onResult(org.mozilla.geckoview.GeckoSession.PromptDelegate.SharePrompt.Result.ABORT)
+            } else {
+                val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(android.content.Intent.EXTRA_TEXT, body)
+                    title?.takeIf { it.isNotBlank() }?.let { putExtra(android.content.Intent.EXTRA_SUBJECT, it) }
+                }
+                val chooserTitle = title?.takeIf { it.isNotBlank() } ?: getString(org.modafox.browser.R.string.download_menu_share)
+                val ok = runCatching {
+                    startActivity(android.content.Intent.createChooser(shareIntent, chooserTitle))
+                    true
+                }.getOrDefault(false)
+                onResult(
+                    if (ok) org.mozilla.geckoview.GeckoSession.PromptDelegate.SharePrompt.Result.SUCCESS
+                    else org.mozilla.geckoview.GeckoSession.PromptDelegate.SharePrompt.Result.FAILURE
+                )
+            }
+        }
+    }
+    webView.repostConfirmHandler = { onResult ->
+        if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
+            onResult(false)
+        } else {
+            var answered = false
+            fun finish(allow: Boolean) {
+                if (answered) return
+                answered = true
+                onResult(allow)
+            }
+            uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
+                title = getString(org.modafox.browser.R.string.repost_confirm_title),
+                message = getString(org.modafox.browser.R.string.repost_confirm_message),
+                positiveLabel = getString(org.modafox.browser.R.string.repost_confirm_action),
+                onPositive = { finish(true) },
+                negativeLabel = getString(org.modafox.browser.R.string.action_cancel),
+                onNegative = { finish(false) },
+                cancelable = false
+            )
+        }
+    }
+    webView.folderUploadHandler = { directoryName, onResult ->
+        if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
+            onResult(false)
+        } else {
+            var answered = false
+            fun finish(allow: Boolean) {
+                if (answered) return
+                answered = true
+                onResult(allow)
+            }
+            val displayName = directoryName.ifBlank { getString(org.modafox.browser.R.string.folder_upload_unknown_name) }
+            uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
+                title = getString(org.modafox.browser.R.string.folder_upload_title),
+                message = getString(org.modafox.browser.R.string.folder_upload_message, displayName),
+                positiveLabel = getString(org.modafox.browser.R.string.folder_upload_action),
+                onPositive = { finish(true) },
+                negativeLabel = getString(org.modafox.browser.R.string.action_cancel),
+                onNegative = { finish(false) },
+                cancelable = false
+            )
+        }
+    }
     webView.webAuthnRelatedOriginHandler = { origin, rpId, isCreate, onResult ->
         if (tabManager.activeTab?.webView !== webView || isFinishing || isDestroyed) {
             onResult(false)
