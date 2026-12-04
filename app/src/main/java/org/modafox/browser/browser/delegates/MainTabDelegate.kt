@@ -43,7 +43,7 @@ internal fun MainActivity.closeAllIncognitoTabs() {
         val index = tabManager.tabs.indexOfFirst { it.id == id }
         if (index >= 0) onTabClosed(index)
     }
-    if (tabManager.activeTab?.isIncognito != false) switchToTabMode(false)
+    if (tabManager.activeTab?.isIncognito != false && !uiState.tabSwitcherOpen) switchToTabMode(false)
     onTabGroupsChanged()
     recordBrowsingMode()
     if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) {
@@ -195,13 +195,26 @@ internal fun MainActivity.openNewTabSilent(
     title: String? = null,
     profileId: String = WebProfiles.DEFAULT_ID,
     groupId: String? = null,
-    isPinned: Boolean = false
+    isPinned: Boolean = false,
+    isIncognito: Boolean = false
 ) {
-    val webView = createModaFoxWebView(false, WebProfiles.resolve(this, profileId), deferLoad)
-    val tab = BrowserTab(id = id, url = url, shortcutId = shortcutId, profileId = WebProfiles.profileOf(webView), groupId = groupId, isPinned = isPinned, webView = webView)
+    val resolvedProfile = if (isIncognito) WebProfiles.DEFAULT_ID else WebProfiles.resolve(this, profileId)
+    val shouldDefer = deferLoad && !isIncognito && !org.modafox.browser.browser.home.isModaFoxHomeUrl(url)
+    val webView = createModaFoxWebView(isIncognito, resolvedProfile, shouldDefer)
+    val tab = BrowserTab(
+        id = id,
+        url = url,
+        isIncognito = isIncognito,
+        shortcutId = shortcutId,
+        profileId = WebProfiles.profileOf(webView),
+        groupId = groupId,
+        isPinned = isPinned,
+        webView = webView
+    )
     if (!title.isNullOrBlank()) tab.title = title
     tabManager.add(tab)
     if (isDesktopMode) addDesktopScript(tab)
+    addDoNotTrackScript(tab)
     webView.webViewClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -234,7 +247,7 @@ internal fun MainActivity.openNewTabSilent(
             showPopupAlertDialog(popup, tab.isIncognito, tab.id)
         }
     )
-    if (deferLoad) tab.pendingUrl = url else {
+    if (shouldDefer) tab.pendingUrl = url else {
         webView.loadUrl(url)
     }
 }
@@ -423,6 +436,22 @@ internal fun MainActivity.switchToTabMode(incognito: Boolean) {
     captureActiveTabThumbnail()
     tabManager.switchTo(index)
     attachActiveWebView()
+}
+
+internal fun MainActivity.detachEmptyWebViewState() {
+    ModaFoxAutofill.cancel(this)
+    webContainer.removeAllViews()
+    org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(null)
+    uiState.activeTabId = null
+    uiState.isIncognito = false
+    uiState.isHomePage = true
+    uiState.hasActiveUrl = false
+    uiState.isBookmarked = false
+    uiState.canGoBack = false
+    uiState.canGoForward = false
+    uiState.translateBarRequest = null
+    updateAddressBar("")
+    updateTabCount()
 }
 
 internal fun MainActivity.attachActiveWebView() {

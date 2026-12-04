@@ -224,7 +224,6 @@
     <string name="desktop_mode">Desktop Mode</string>
     <string name="close_tab">Close tab</string>
     <string name="incognito">Incognito</string>
-    <string name="no_tabs">No tabs</string>
     <string name="about">About</string>
     <string name="about_summary">Version %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1366,6 +1365,9 @@
         <item quantity="other">Closed %1$d tabs</item>
     </plurals>
     <string name="tab_group_created_message">Tab group created</string>
+    <string name="tab_closed_toast">Closed %1$s</string>
+    <string name="no_tabs_open">No tabs open</string>
+    <string name="tap_plus_to_open_tab">Tap + to open a new tab</string>
     <string name="tab_menu_search_hint">Search tabs</string>
     <string name="tab_menu_search_no_results">No tabs match your search</string>
     <string name="tab_menu_recently_closed">Recently closed</string>
@@ -1375,7 +1377,6 @@
 
     <string name="tab_menu_pin_tab">Pin tab</string>
     <string name="tab_menu_unpin_tab">Unpin tab</string>
-    <string name="tab_menu_more_options">More options</string>
     <string name="tab_pinned">Pinned</string>
     <string name="tab_menu_sort_tabs">Sort tabs</string>
     <string name="tab_sort_last_used">Last used</string>

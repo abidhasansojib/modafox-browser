@@ -221,7 +221,6 @@
     <string name="desktop_mode">Mode ordinateur</string>
     <string name="close_tab">Fermer l\'onglet</string>
     <string name="incognito">Navigation privée</string>
-    <string name="no_tabs">Aucun onglet</string>
     <string name="about">À propos</string>
     <string name="about_summary">Version %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1241,6 +1240,9 @@
         <item quantity="other">%1$d onglets fermés</item>
     </plurals>
     <string name="tab_group_created_message">Groupe d\'onglets créé</string>
+    <string name="tab_closed_toast">%1$s fermé</string>
+    <string name="no_tabs_open">Aucun onglet ouvert</string>
+    <string name="tap_plus_to_open_tab">Appuyez sur + pour ouvrir un nouvel onglet</string>
     <string name="tab_menu_search_hint">Rechercher des onglets</string>
     <string name="tab_menu_search_no_results">Aucun onglet ne correspond à votre recherche</string>
     <string name="tab_menu_recently_closed">Fermés récemment</string>
@@ -1249,7 +1251,6 @@
     <string name="recently_closed_remove_desc">Retirer de la liste</string>
     <string name="tab_menu_pin_tab">Épingler l\'onglet</string>
     <string name="tab_menu_unpin_tab">Désépingler l\'onglet</string>
-    <string name="tab_menu_more_options">Plus d\'options</string>
     <string name="tab_pinned">Épinglé</string>
     <string name="tab_menu_sort_tabs">Trier les onglets</string>
     <string name="tab_sort_last_used">Dernière utilisation</string>

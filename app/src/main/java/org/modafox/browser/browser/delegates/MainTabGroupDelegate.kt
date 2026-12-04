@@ -17,11 +17,33 @@ import org.modafox.browser.ui.showModaFoxSnackbar
 private data class ClosedTabSnapshot(
     val url: String,
     val title: String,
+    val isIncognito: Boolean,
     val profileId: String,
     val groupId: String?,
     val index: Int,
-    val isPinned: Boolean = false
+    val isPinned: Boolean = false,
+    val wasActive: Boolean = false
 )
+
+internal fun MainActivity.closedTabDisplayTitle(tab: BrowserTab): String {
+    val rawTitle = tab.title.trim()
+    val newTabLabel = getString(R.string.new_tab)
+    val rawUrl = (tab.pendingUrl ?: tab.webView.url ?: tab.url).trim()
+    val meaningfulUrl = rawUrl.takeUnless {
+        it.isEmpty() || it.equals("about:blank", ignoreCase = true) || isModaFoxHomeUrl(it)
+    }
+    return when {
+        rawTitle.isNotBlank() && !rawTitle.equals("New Tab", ignoreCase = true) && !rawTitle.equals(newTabLabel, ignoreCase = true) -> rawTitle
+        meaningfulUrl != null -> runCatching { android.net.Uri.parse(meaningfulUrl).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: meaningfulUrl
+        else -> newTabLabel
+    }
+}
+
+private fun MainActivity.closedTabsToastMessage(targets: List<BrowserTab>, customMessage: String?): String = when {
+    customMessage != null -> customMessage
+    targets.size == 1 -> getString(R.string.tab_closed_toast, closedTabDisplayTitle(targets.first()))
+    else -> resources.getQuantityString(R.plurals.tab_menu_closed_tabs, targets.size, targets.size)
+}
 
 internal fun MainActivity.refreshTabGroupBar() {
     val active = tabManager.activeTab
@@ -65,19 +87,34 @@ internal fun MainActivity.createTabGroupWithNewTab(name: String, color: Int, isI
     onTabGroupsChanged()
 }
 
-internal fun MainActivity.closeTabsWithUndo(ids: List<String>, message: String) {
+internal fun MainActivity.closeTabsWithUndo(
+    ids: List<String>,
+    message: String? = null,
+    onUndoPrompt: ((message: String, onUndo: () -> Unit) -> Unit)? = null
+) {
     val targets = ids.distinct().mapNotNull { id -> tabManager.tabs.firstOrNull { it.id == id } }
     if (targets.isEmpty()) return
     val previousActiveId = tabManager.activeTab?.id
-    val closingAll = targets.map { it.id }.toSet().containsAll(tabManager.previews().map { it.id })
+    val allowEmpty = uiState.tabSwitcherOpen
+    val closingAll = !allowEmpty && targets.map { it.id }.toSet().containsAll(tabManager.previews().map { it.id })
+    val toastMessage = closedTabsToastMessage(targets, message)
     val snapshots = targets
-        .filter { !it.isIncognito && !it.isRefreshLinkTab && !tabManager.isGhostTab(it) }
-        .mapNotNull { tab ->
+        .filter { !it.isRefreshLinkTab && !tabManager.isGhostTab(it) }
+        .map { tab ->
             val url = tab.pendingUrl?.takeIf { it.isNotEmpty() && it != "about:blank" }
                 ?: tab.webView.url?.takeIf { it.isNotEmpty() && it != "about:blank" }
                 ?: tab.url.takeIf { it.isNotEmpty() && it != "about:blank" }
-                ?: return@mapNotNull null
-            ClosedTabSnapshot(url, tab.title, tab.profileId, tab.groupId, tabManager.tabs.indexOf(tab), tab.isPinned)
+                ?: getHomepageUrl(tab.isIncognito)
+            ClosedTabSnapshot(
+                url = url,
+                title = tab.title,
+                isIncognito = tab.isIncognito,
+                profileId = tab.profileId,
+                groupId = tab.groupId,
+                index = tabManager.tabs.indexOf(tab),
+                isPinned = tab.isPinned,
+                wasActive = tab.id == previousActiveId
+            )
         }
         .sortedBy { it.index }
     val closedGroups = snapshots.mapNotNull { it.groupId }.distinct().mapNotNull { tabManager.group(it) }
@@ -86,14 +123,19 @@ internal fun MainActivity.closeTabsWithUndo(ids: List<String>, message: String) 
     recordClosedTabs(targets, closedAt)
     targets.forEach { tab ->
         val index = tabManager.tabs.indexOfFirst { it.id == tab.id }
-        if (index >= 0) onTabClosed(index)
+        if (index >= 0) onTabClosed(index, allowEmpty = allowEmpty)
     }
     val placeholderTabId = if (closingAll) tabManager.activeTab?.id else null
     onTabGroupsChanged()
     if (snapshots.isEmpty()) return
-    showModaFoxSnackbar(message, getString(R.string.action_undo), timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS) {
+    val performUndo: () -> Unit = {
         TabSessionManager.removeClosedBatchAsync(this, closedAt)
         reopenClosedTabs(snapshots, closedGroups, placeholderTabId, if (activeWasClosed) null else previousActiveId)
+    }
+    if (onUndoPrompt != null) {
+        onUndoPrompt(toastMessage, performUndo)
+    } else {
+        showModaFoxSnackbar(toastMessage, getString(R.string.action_undo), timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS, onAction = performUndo)
     }
 }
 
@@ -118,7 +160,11 @@ internal fun MainActivity.closeTabsSilently(ids: List<String>) {
     }
     resetProgressBar()
     if (tabManager.previews().isEmpty()) {
-        openNewTab(false, profileId = WebProfiles.DEFAULT_ID)
+        if (uiState.tabSwitcherOpen) {
+            detachEmptyWebViewState()
+        } else {
+            openNewTab(false, profileId = WebProfiles.DEFAULT_ID)
+        }
     } else {
         val activeTab = tabManager.activeTab
         if (activeTab != null && tabManager.isGhostTab(activeTab)) {
@@ -126,6 +172,8 @@ internal fun MainActivity.closeTabsSilently(ids: List<String>) {
             if (idx != -1) {
                 tabManager.switchTo(idx)
                 attachActiveWebView()
+            } else if (uiState.tabSwitcherOpen) {
+                detachEmptyWebViewState()
             } else {
                 openNewTab(false, profileId = WebProfiles.DEFAULT_ID)
             }
@@ -202,14 +250,20 @@ private fun MainActivity.reopenClosedTabs(
     val currentActiveId = tabManager.activeTab?.id
     val reopenedIds = snapshots.map { snapshot ->
         val id = java.util.UUID.randomUUID().toString()
+        val profileId = when {
+            snapshot.isIncognito -> WebProfiles.DEFAULT_ID
+            snapshot.profileId == WebProfiles.DEFAULT_ID || ProfileRepository.get(this, snapshot.profileId) != null -> snapshot.profileId
+            else -> WebProfiles.DEFAULT_ID
+        }
         openNewTabSilent(
-            snapshot.url,
+            url = snapshot.url,
             id = id,
             deferLoad = true,
             title = snapshot.title,
-            profileId = snapshot.profileId,
+            profileId = profileId,
             groupId = snapshot.groupId.takeIf { groupsEnabled },
-            isPinned = snapshot.isPinned
+            isPinned = snapshot.isPinned,
+            isIncognito = snapshot.isIncognito
         )
         id
     }
@@ -222,9 +276,10 @@ private fun MainActivity.reopenClosedTabs(
     if (placeholderUntouched) {
         tabManager.closeTab(tabManager.tabs.indexOf(placeholder))
     }
+    val activeReopenedId = snapshots.indexOfFirst { it.wasActive }.takeIf { it >= 0 }?.let { reopenedIds[it] } ?: reopenedIds.first()
     val targetId = when {
         keepActiveId != null && tabManager.tabs.any { it.id == keepActiveId } -> keepActiveId
-        placeholderUntouched || keepActiveId == null -> reopenedIds.first()
+        placeholderUntouched || keepActiveId == null -> activeReopenedId
         else -> currentActiveId
     }
     val targetIndex = tabManager.tabs.indexOfFirst { it.id == targetId }

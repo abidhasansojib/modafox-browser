@@ -47,7 +47,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -60,7 +59,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -74,8 +72,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -85,8 +83,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -173,7 +169,7 @@ internal fun TabGroupCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(0.74f)
+            .aspectRatio(TabMenuCardAspectRatio)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .combinedClickable(
                 onClick = { if (selectionMode) onToggleSelection() else onOpenGroup() },
@@ -303,7 +299,6 @@ private fun GroupMiniTile(
     overflowTextColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val colors = LocalModaFoxColors.current
     val tileShape = RoundedCornerShape(10.dp)
 
@@ -328,9 +323,7 @@ private fun GroupMiniTile(
         return
     }
 
-    val thumbnail by produceState(TabThumbnailCache.peek(tab.id), tab.id) {
-        if (value == null) value = withContext(Dispatchers.IO) { TabThumbnailCache.get(context, tab.id) }
-    }
+    val thumbnail = rememberTabThumbnail(tab)
     val favicon = rememberTabFavicon(tab)
 
     Box(
@@ -339,13 +332,14 @@ private fun GroupMiniTile(
             .background(if (tab.isIncognito) IncognitoGroupSlotBg else colors.surfaceVariant)
     ) {
         val thumb = thumbnail
-        if (thumb != null) {
+        if (thumb != null && tab.url.isNotBlank()) {
             val thumbBitmap = remember(thumb) { thumb.asImageBitmap() }
             Image(
                 bitmap = thumbBitmap,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
                 filterQuality = FilterQuality.Medium
             )
         }
@@ -366,9 +360,16 @@ private fun GroupMiniTile(
                 ) {
                     Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(12.dp))
                 }
+            } else if (tab.isIncognito) {
+                Icon(
+                    org.modafox.browser.ui.IncognitoIcon,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(13.dp)
+                )
             } else {
                 Icon(
-                    if (tab.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
+                    painter = painterResource(R.drawable.ic_tab_menu_globe),
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(13.dp)
@@ -393,14 +394,12 @@ internal fun TabGroupModal(
     onCloseTab: (String) -> Unit,
     onLongPressTab: (String) -> Unit,
     onToggleMute: (String) -> Unit,
-    onTogglePin: (String) -> Unit,
     onEdit: () -> Unit,
     onSelectTabs: () -> Unit,
     onUngroup: () -> Unit,
     onCloseGroup: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     var titleText by remember(group.id, group.name) { mutableStateOf(group.name) }
     var titleFocused by remember { mutableStateOf(false) }
@@ -604,24 +603,19 @@ internal fun TabGroupModal(
                                 enabled = true,
                                 onClose = { onCloseTab(tab.id) }
                             ) {
-                                val thumbnail by produceState(TabThumbnailCache.peek(tab.id), tab.id) {
-                                    if (value == null) value = withContext(Dispatchers.IO) { TabThumbnailCache.get(context, tab.id) }
-                                }
+                                val thumbnail = rememberTabThumbnail(tab)
                                 TabMenuCard(
                                     preview = tab,
                                     isActive = tab.id == activeTabId,
                                     thumbnail = thumbnail,
                                     selectionMode = false,
                                     selected = false,
-                                    dragHandleModifier = Modifier,
                                     onOpen = { commitTitle(); onOpenTab(tab.id) },
                                     onEnterSelection = { commitTitle(); onLongPressTab(tab.id) },
                                     onToggleSelect = {},
                                     onClose = { onCloseTab(tab.id) },
                                     metrics = metrics,
-                                    onToggleMute = { onToggleMute(tab.id) },
-                                    onTogglePin = { onTogglePin(tab.id) },
-                                    showDragHandle = false
+                                    onToggleMute = { onToggleMute(tab.id) }
                                 )
                             }
                         }

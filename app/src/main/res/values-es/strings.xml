@@ -225,7 +225,6 @@
     <string name="desktop_mode">Modo escritorio</string>
     <string name="close_tab">Cerrar pestaña</string>
     <string name="incognito">Incógnito</string>
-    <string name="no_tabs">Sin pestañas</string>
     <string name="about">Acerca de</string>
     <string name="about_summary">Versión %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1274,6 +1273,9 @@
         <item quantity="other">Se cerraron %1$d pestañas</item>
     </plurals>
     <string name="tab_group_created_message">Grupo de pestañas creado</string>
+    <string name="tab_closed_toast">Se cerró %1$s</string>
+    <string name="no_tabs_open">No hay pestañas abiertas</string>
+    <string name="tap_plus_to_open_tab">Toca + para abrir una nueva pestaña</string>
     <string name="tab_menu_search_hint">Buscar pestañas</string>
     <string name="tab_menu_search_no_results">Ninguna pestaña coincide con tu búsqueda</string>
     <string name="tab_menu_recently_closed">Cerradas recientemente</string>
@@ -1283,7 +1285,6 @@
 
     <string name="tab_menu_pin_tab">Fijar pestaña</string>
     <string name="tab_menu_unpin_tab">Desfijar pestaña</string>
-    <string name="tab_menu_more_options">Más opciones</string>
     <string name="tab_pinned">Fijada</string>
     <string name="tab_menu_sort_tabs">Ordenar pestañas</string>
     <string name="tab_sort_last_used">Uso más reciente</string>

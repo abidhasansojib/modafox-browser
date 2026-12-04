@@ -229,7 +229,6 @@
     <string name="desktop_mode">Режим ПК</string>
     <string name="close_tab">Закрыть вкладку</string>
     <string name="incognito">Инкогнито</string>
-    <string name="no_tabs">Нет вкладок</string>
     <string name="about">О приложении</string>
     <string name="about_summary">Версия %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1307,6 +1306,9 @@
         <item quantity="other">Закрыто %1$d вкладки</item>
     </plurals>
     <string name="tab_group_created_message">Группа вкладок создана</string>
+    <string name="tab_closed_toast">Закрыта: %1$s</string>
+    <string name="no_tabs_open">Нет открытых вкладок</string>
+    <string name="tap_plus_to_open_tab">Нажмите +, чтобы открыть новую вкладку</string>
     <string name="tab_menu_search_hint">Поиск по вкладкам</string>
     <string name="tab_menu_search_no_results">Ничего не найдено среди вкладок</string>
     <string name="tab_menu_recently_closed">Недавно закрытые</string>
@@ -1316,7 +1318,6 @@
 
     <string name="tab_menu_pin_tab">Закрепить вкладку</string>
     <string name="tab_menu_unpin_tab">Открепить вкладку</string>
-    <string name="tab_menu_more_options">Ещё</string>
     <string name="tab_pinned">Закреплена</string>
     <string name="tab_menu_sort_tabs">Сортировать вкладки</string>
     <string name="tab_sort_last_used">По времени использования</string>

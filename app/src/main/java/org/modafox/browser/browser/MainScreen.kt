@@ -77,7 +77,7 @@ import org.modafox.browser.ui.theme.LocalModaFoxColors
 internal fun MainScreen(activity: MainActivity, state: MainUiState) {
     val density = LocalDensity.current
     val colors = LocalModaFoxColors.current
-    var tabSwitcherOpen by remember { mutableStateOf(false) }
+    val tabSwitcherOpen = state.tabSwitcherOpen
     val hideStatusBar = state.hideStatusBar
     val hideSystemNavigation = state.hideSystemNavigation
     val rawStatusBarPx = WindowInsets.statusBars.getTop(density)
@@ -147,7 +147,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
 
         val openTabSwitcher: () -> Unit = {
             activity.captureActiveTabThumbnail()
-            tabSwitcherOpen = true
+            state.tabSwitcherOpen = true
         }
         val openTabGroup: (String) -> Unit = { groupId ->
             state.tabMenuFocusGroupId = groupId
@@ -304,7 +304,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)),
             exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.94f, animationSpec = tween(160))
         ) {
-            TabMenuScreen(activity = activity, onDismiss = { tabSwitcherOpen = false })
+            TabMenuScreen(activity = activity, onDismiss = { state.tabSwitcherOpen = false })
         }
 
         state.imageLongPressRequest?.let { req ->

@@ -221,7 +221,6 @@
     <string name="desktop_mode">Desktop-Modus</string>
     <string name="close_tab">Tab schließen</string>
     <string name="incognito">Inkognito</string>
-    <string name="no_tabs">Keine Tabs</string>
     <string name="about">Über</string>
     <string name="about_summary">Version %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1241,6 +1240,9 @@
         <item quantity="other">%1$d Tabs geschlossen</item>
     </plurals>
     <string name="tab_group_created_message">Tab-Gruppe erstellt</string>
+    <string name="tab_closed_toast">%1$s geschlossen</string>
+    <string name="no_tabs_open">Keine Tabs geöffnet</string>
+    <string name="tap_plus_to_open_tab">Tippe auf +, um einen neuen Tab zu öffnen</string>
     <string name="tab_menu_search_hint">Tabs durchsuchen</string>
     <string name="tab_menu_search_no_results">Keine Tabs entsprechen deiner Suche</string>
     <string name="tab_menu_recently_closed">Zuletzt geschlossen</string>
@@ -1249,7 +1251,6 @@
     <string name="recently_closed_remove_desc">Aus der Liste entfernen</string>
     <string name="tab_menu_pin_tab">Tab anheften</string>
     <string name="tab_menu_unpin_tab">Tab lösen</string>
-    <string name="tab_menu_more_options">Weitere Optionen</string>
     <string name="tab_pinned">Angeheftet</string>
     <string name="tab_menu_sort_tabs">Tabs sortieren</string>
     <string name="tab_sort_last_used">Zuletzt verwendet</string>

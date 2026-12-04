@@ -217,7 +217,6 @@
     <string name="desktop_mode">桌面版模式</string>
     <string name="close_tab">关闭标签页</string>
     <string name="incognito">无痕</string>
-    <string name="no_tabs">没有标签页</string>
     <string name="about">关于</string>
     <string name="about_summary">版本 %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1220,6 +1219,9 @@
         <item quantity="other">已关闭 %1$d 个标签页</item>
     </plurals>
     <string name="tab_group_created_message">已创建标签页分组</string>
+    <string name="tab_closed_toast">已关闭 %1$s</string>
+    <string name="no_tabs_open">没有打开的标签页</string>
+    <string name="tap_plus_to_open_tab">点按 + 打开新标签页</string>
     <string name="tab_menu_search_hint">搜索标签页</string>
     <string name="tab_menu_search_no_results">暂无内容</string>
     <string name="tab_menu_recently_closed">最近关闭</string>
@@ -1228,7 +1230,6 @@
     <string name="recently_closed_remove_desc">从列表中移除</string>
     <string name="tab_menu_pin_tab">固定标签页</string>
     <string name="tab_menu_unpin_tab">取消固定标签页</string>
-    <string name="tab_menu_more_options">更多选项</string>
     <string name="tab_pinned">已固定</string>
     <string name="tab_menu_sort_tabs">排序标签页</string>
     <string name="tab_sort_last_used">最近使用</string>

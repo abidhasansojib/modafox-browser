@@ -111,6 +111,8 @@ internal class MainUiState {
     var profileRevision by mutableIntStateOf(0)
     var tabGroupBar by mutableStateOf<org.modafox.browser.tabs.TabGroupBarState?>(null)
     var tabMenuFocusGroupId by mutableStateOf<String?>(null)
+    var tabSwitcherOpen by mutableStateOf(false)
+    var tabMenuToastDismissTick by mutableIntStateOf(0)
     var tabsRevision by mutableIntStateOf(0)
     var tabStrip by mutableStateOf<org.modafox.browser.tabs.TabStripState?>(null)
     var tabStripNewGroupTabId by mutableStateOf<String?>(null)

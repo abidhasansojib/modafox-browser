@@ -41,7 +41,7 @@ internal fun MainActivity.openNewTabFromStrip() {
 }
 
 internal fun MainActivity.closeTabFromStrip(tabId: String) {
-    closeTabsWithUndo(listOf(tabId), resources.getQuantityString(org.modafox.browser.R.plurals.tab_menu_closed_tabs, 1, 1))
+    closeTabsWithUndo(listOf(tabId))
 }
 
 internal fun MainActivity.closeOtherTabsFromStrip(tabId: String) {

@@ -583,6 +583,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             val notifKey = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_KEY)
             val notifUrl = intent.getStringExtra(org.modafox.browser.browser.webview.GeckoWebNotifications.EXTRA_URL)
             setIntent(android.content.Intent())
+            uiState.tabSwitcherOpen = false
             val dispatched = notifKey != null && org.modafox.browser.browser.webview.GeckoWebNotifications.handleClick(notifKey)
             if (!dispatched && !notifUrl.isNullOrBlank()) openNewTab(isIncognito = false, url = notifUrl)
             return
@@ -590,6 +591,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         val mediaTabId = intent.getStringExtra(org.modafox.browser.media.MediaPlaybackService.EXTRA_TAB_ID)
         if (mediaTabId != null) {
             setIntent(android.content.Intent())
+            uiState.tabSwitcherOpen = false
             focusTabById(mediaTabId)
             return
         }
@@ -605,6 +607,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             val originalReferer = intent.getStringExtra(EXTRA_REFRESH_LINK_ORIGINAL_REFERER) ?: ""
             val pageUrl = intent.getStringExtra(EXTRA_REFRESH_LINK_PAGE_URL) ?: ""
             setIntent(android.content.Intent())
+            uiState.tabSwitcherOpen = false
             if (downloadId != -1) {
                 refreshLinkSession = RefreshLinkSession(downloadId, filename, originalUrl, originalReferer, tabManager.activeIndex, pageUrl)
                 openRefreshLinkTab(refreshLinkStartUrl(pageUrl, originalReferer, originalUrl))
@@ -614,11 +617,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (shortcutId != null) {
             val fallbackUrl = getUrlFromIntent(intent)
             setIntent(android.content.Intent())
+            uiState.tabSwitcherOpen = false
             openOrResumeShortcutTab(shortcutId, fallbackUrl)
             return
         }
         extractXpiUri(intent)?.let { xpiUri ->
             setIntent(android.content.Intent())
+            uiState.tabSwitcherOpen = false
             org.modafox.browser.extensions.ModaFoxExtensions.installFromFile(this, xpiUri)
             return
         }
@@ -628,6 +633,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             exitShortcutFramelessToNormal()
         }
         if (!url.isNullOrEmpty()) {
+            uiState.tabSwitcherOpen = false
             openNewTab(isIncognito = false, url = url)
         }
     }
@@ -644,6 +650,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (storedProfile != tabManager.activeProfileId) switchProfile(storedProfile)
         if (org.modafox.browser.privacy.BrowsingDataCleaner.consumeDismissUndoRequest()) {
             snackbarHostState.currentSnackbarData?.dismiss()
+            uiState.tabMenuToastDismissTick++
         }
         org.modafox.browser.privacy.BrowsingDataCleaner.consumeCloseTabsRequest()?.let { since ->
             val activeTabId = tabManager.activeTab?.id
@@ -879,7 +886,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
     }
 
-    fun onTabClosed(index: Int) {
+    fun onTabClosed(index: Int, allowEmpty: Boolean = uiState.tabSwitcherOpen) {
         val tab = tabManager.tabs.getOrNull(index)
         tab?.let {
             removeDesktopScript(it)
@@ -893,14 +900,25 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         tabManager.closeTab(index)
         resetProgressBar()
         if (tabManager.previews().isEmpty()) {
-            openNewTab(false, profileId = org.modafox.browser.profiles.WebProfiles.DEFAULT_ID)
+            if (allowEmpty) {
+                detachEmptyWebViewState()
+            } else {
+                openNewTab(false, profileId = org.modafox.browser.profiles.WebProfiles.DEFAULT_ID)
+            }
             closedProfile?.let { wipeTemporaryIfUnused(it) }
             return
         }
         val activeTab = tabManager.activeTab
         if (activeTab != null && tabManager.isGhostTab(activeTab)) {
             val idx = tabManager.tabs.indexOfFirst { !tabManager.isGhostTab(it) }
-            if (idx != -1) { tabManager.switchTo(idx); attachActiveWebView() } else openNewTab(false, profileId = org.modafox.browser.profiles.WebProfiles.DEFAULT_ID)
+            if (idx != -1) {
+                tabManager.switchTo(idx)
+                attachActiveWebView()
+            } else if (allowEmpty) {
+                detachEmptyWebViewState()
+            } else {
+                openNewTab(false, profileId = org.modafox.browser.profiles.WebProfiles.DEFAULT_ID)
+            }
         } else if (wasActive) attachActiveWebView()
         else updateTabCount()
         closedProfile?.let { wipeTemporaryIfUnused(it) }

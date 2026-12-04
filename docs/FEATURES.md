@@ -11,7 +11,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 - **Web Platform:** Android 14+ Credential Manager WebAuthn passkeys and Autofill (`ModaFoxAutofill`), native Gecko Web Notifications (`GeckoWebNotifications`), Web Share API, form resubmission confirmation, folder upload prompts, runtime/local-network/storage/vibrate permissions, Desktop Mode, Find in Page, Site Info, Cookies Control, and Android Custom Tabs.
 
 ### Tabs & Groups (`tabs/`)
-- **Tab Switcher:** Segmented Normal/Incognito switcher, active tab highlighting, drag reorder, multi-select, recently closed tabs, and Delete Browsing Data / Close All Tabs actions.
+- **Tab Switcher:** Segmented Normal/Incognito switcher, active tab highlighting, drag reorder, multi-select, recently closed tabs, empty state without auto-spawning tabs, floating title-based close Undo toast, and Delete Browsing Data / Close All Tabs actions.
 - **Tab Groups:** Chrome-style 2×2 preview folder cards with a floating inline-editable group modal.
 - **Tab Suspension:** Manual suspension and configurable inactive auto-suspend (`InactiveTabsPolicy`), Sleeping card badges, and session/translation restoration on resume.
 

@@ -237,7 +237,6 @@
     <string name="desktop_mode">وضع سطح المكتب</string>
     <string name="close_tab">إغلاق علامة التبويب</string>
     <string name="incognito">التصفح المتخفي</string>
-    <string name="no_tabs">لا توجد علامات تبويب</string>
     <string name="about">حول</string>
     <string name="about_summary">الإصدار %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1325,6 +1324,9 @@
         <item quantity="other">تم إغلاق %1$d علامة تبويب</item>
     </plurals>
     <string name="tab_group_created_message">تم إنشاء مجموعة علامات التبويب</string>
+    <string name="tab_closed_toast">تم إغلاق %1$s</string>
+    <string name="no_tabs_open">لا توجد علامات تبويب مفتوحة</string>
+    <string name="tap_plus_to_open_tab">اضغط على + لفتح علامة تبويب جديدة</string>
     <string name="tab_menu_search_hint">بحث في علامات التبويب</string>
     <string name="tab_menu_search_no_results">لا توجد علامات تبويب مطابقة لبحثك</string>
     <string name="tab_menu_recently_closed">أُغلقت مؤخرًا</string>
@@ -1333,7 +1335,6 @@
     <string name="recently_closed_remove_desc">إزالة من القائمة</string>
     <string name="tab_menu_pin_tab">تثبيت علامة التبويب</string>
     <string name="tab_menu_unpin_tab">إلغاء تثبيت علامة التبويب</string>
-    <string name="tab_menu_more_options">خيارات إضافية</string>
     <string name="tab_pinned">مثبّتة</string>
     <string name="tab_menu_sort_tabs">ترتيب علامات التبويب</string>
     <string name="tab_sort_last_used">آخر استخدام</string>

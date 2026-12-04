@@ -217,7 +217,6 @@
     <string name="desktop_mode">Chế độ máy tính</string>
     <string name="close_tab">Đóng thẻ</string>
     <string name="incognito">Ẩn danh</string>
-    <string name="no_tabs">Không có thẻ nào</string>
     <string name="about">Giới thiệu</string>
     <string name="about_summary">Phiên bản %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1220,6 +1219,9 @@
         <item quantity="other">Đã đóng %1$d thẻ</item>
     </plurals>
     <string name="tab_group_created_message">Đã tạo nhóm thẻ</string>
+    <string name="tab_closed_toast">Đã đóng %1$s</string>
+    <string name="no_tabs_open">Không có thẻ nào đang mở</string>
+    <string name="tap_plus_to_open_tab">Chạm + để mở thẻ mới</string>
     <string name="tab_menu_search_hint">Tìm thẻ</string>
     <string name="tab_menu_search_no_results">Không có thẻ nào khớp với tìm kiếm của bạn</string>
     <string name="tab_menu_recently_closed">Mới đóng gần đây</string>
@@ -1228,7 +1230,6 @@
     <string name="recently_closed_remove_desc">Xóa khỏi danh sách</string>
     <string name="tab_menu_pin_tab">Ghim thẻ</string>
     <string name="tab_menu_unpin_tab">Bỏ ghim thẻ</string>
-    <string name="tab_menu_more_options">Tùy chọn khác</string>
     <string name="tab_pinned">Đã ghim</string>
     <string name="tab_menu_sort_tabs">Sắp xếp thẻ</string>
     <string name="tab_sort_last_used">Dùng gần nhất</string>

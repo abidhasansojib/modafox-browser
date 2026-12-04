@@ -217,7 +217,6 @@
     <string name="desktop_mode">Mode Desktop</string>
     <string name="close_tab">Tutup tab</string>
     <string name="incognito">Samaran</string>
-    <string name="no_tabs">Tidak ada tab</string>
     <string name="about">Tentang</string>
     <string name="about_summary">Versi %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1244,6 +1243,9 @@
         <item quantity="other">%1$d tab ditutup</item>
     </plurals>
     <string name="tab_group_created_message">Grup tab dibuat</string>
+    <string name="tab_closed_toast">Menutup %1$s</string>
+    <string name="no_tabs_open">Tidak ada tab terbuka</string>
+    <string name="tap_plus_to_open_tab">Ketuk + untuk membuka tab baru</string>
     <string name="tab_menu_search_hint">Cari tab</string>
     <string name="tab_menu_search_no_results">Tidak ada tab yang cocok dengan penelusuran Anda</string>
     <string name="tab_menu_recently_closed">Baru saja ditutup</string>
@@ -1253,7 +1255,6 @@
 
     <string name="tab_menu_pin_tab">Sematkan tab</string>
     <string name="tab_menu_unpin_tab">Lepas sematan tab</string>
-    <string name="tab_menu_more_options">Opsi lainnya</string>
     <string name="tab_pinned">Disematkan</string>
     <string name="tab_menu_sort_tabs">Urutkan tab</string>
     <string name="tab_sort_last_used">Terakhir dipakai</string>

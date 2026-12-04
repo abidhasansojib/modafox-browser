@@ -6,18 +6,18 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,10 +29,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.Surface
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
@@ -43,44 +40,46 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.LocalPinnableContainer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.delegates.closeTabsWithUndo
@@ -91,14 +90,10 @@ import org.modafox.browser.browser.delegates.saveTabs
 import org.modafox.browser.browser.delegates.suspendBackgroundTabs
 import org.modafox.browser.browser.delegates.suspendTabs
 import org.modafox.browser.browser.delegates.toggleTabMute
+import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.TabMenuOverflowMenu
 import org.modafox.browser.ui.TabSelectionOverflowMenu
 import org.modafox.browser.ui.listscreen.ModaFoxSearchField
-import org.modafox.browser.ui.showModaFoxTwoActionSnackbar
-import org.modafox.browser.ui.showModaFoxSnackbar
-import org.modafox.browser.ui.UNDO_SNACKBAR_TIMEOUT_MS
-import org.modafox.browser.ui.ModaFoxDialog
-import androidx.compose.foundation.clickable
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private val GridEdgePadding = 7.dp
@@ -233,6 +228,52 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     var scrollToGroupId by remember { mutableStateOf<String?>(null) }
     var searchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var activeToast by remember { mutableStateOf<TabMenuToast?>(null) }
+    val accessibilityManager = remember {
+        activity.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+    }
+
+    fun showToast(
+        message: String,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null,
+        secondaryActionLabel: String? = null,
+        onSecondaryAction: (() -> Unit)? = null,
+        timeoutMs: Long = 4500L
+    ) {
+        val effectiveTimeout = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q && accessibilityManager != null) {
+            accessibilityManager.getRecommendedTimeoutMillis(
+                timeoutMs.toInt(),
+                android.view.accessibility.AccessibilityManager.FLAG_CONTENT_TEXT or
+                    android.view.accessibility.AccessibilityManager.FLAG_CONTENT_CONTROLS
+            ).toLong()
+        } else {
+            timeoutMs
+        }
+        activeToast = TabMenuToast(
+            token = System.nanoTime(),
+            message = message,
+            actionLabel = actionLabel,
+            onAction = onAction,
+            secondaryActionLabel = secondaryActionLabel,
+            onSecondaryAction = onSecondaryAction,
+            timeoutMs = effectiveTimeout
+        )
+    }
+
+    LaunchedEffect(activeToast?.token) {
+        val current = activeToast ?: return@LaunchedEffect
+        delay(current.timeoutMs)
+        if (activeToast?.token == current.token) activeToast = null
+    }
+
+    LaunchedEffect(activity.uiState.tabMenuToastDismissTick) {
+        if (activity.uiState.tabMenuToastDismissTick > 0) activeToast = null
+    }
+
+    DisposableEffect(Unit) {
+        onDispose { activeToast = null }
+    }
 
     fun closeSearch() {
         searchActive = false
@@ -279,21 +320,37 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
 
     LaunchedEffect(activity.uiState.tabsRevision) { syncFromManager() }
 
+    fun dismissMenu(ensureTabIfAllClosed: Boolean = true) {
+        activeToast = null
+        if (ensureTabIfAllClosed && tabManager.previews().isEmpty()) {
+            if (selectedIncognito) activity.onNewIncognitoTab() else activity.onNewTab()
+        }
+        onDismiss()
+    }
+
     fun openTab(tabId: String) {
         val idx = tabManager.tabs.indexOfFirst { it.id == tabId }
         if (idx < 0) return
         activity.onTabSelected(idx)
-        onDismiss()
+        dismissMenu(ensureTabIfAllClosed = false)
     }
 
     fun closeTabs(ids: List<String>, message: String? = null) {
         if (ids.isEmpty()) return
-        val closingAll = ids.toSet().containsAll(tabs.map { it.id })
         activity.closeTabsWithUndo(
-            ids,
-            message ?: activity.resources.getQuantityString(R.plurals.tab_menu_closed_tabs, ids.size, ids.size)
+            ids = ids,
+            message = message,
+            onUndoPrompt = { toastMsg, undoAction ->
+                showToast(
+                    message = toastMsg,
+                    actionLabel = activity.getString(R.string.action_undo),
+                    onAction = {
+                        undoAction()
+                        syncFromManager()
+                    }
+                )
+            }
         )
-        if (closingAll) { onDismiss(); return }
         syncFromManager()
     }
 
@@ -311,7 +368,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             openGroupId != null -> openGroupId = null
             uiState.selectionMode -> uiState.exitSelectionMode()
             searchActive -> closeSearch()
-            else -> onDismiss()
+            else -> dismissMenu()
         }
     }
 
@@ -336,11 +393,11 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         val previousAssignments = tabManager.tabs.associate { it.id to it.groupId }
         val previousGroups = tabManager.groups.toList()
         commitGroups { sortTabs(mode) }
-        activity.showModaFoxSnackbar(
+        showToast(
             message = activity.getString(R.string.tab_menu_tabs_sorted),
             actionLabel = activity.getString(R.string.action_undo),
-            timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS
-        ) { undoArrangement(previousOrder, previousAssignments, previousGroups) }
+            onAction = { undoArrangement(previousOrder, previousAssignments, previousGroups) }
+        )
     }
 
     fun groupBySiteWithUndo() {
@@ -350,13 +407,13 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         var created = 0
         commitGroups { created = groupBySite() }
         if (created > 0) {
-            activity.showModaFoxSnackbar(
+            showToast(
                 message = activity.resources.getQuantityString(R.plurals.tab_menu_grouped_by_site, created, created),
                 actionLabel = activity.getString(R.string.action_undo),
-                timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS
-            ) { undoArrangement(previousOrder, previousAssignments, previousGroups) }
+                onAction = { undoArrangement(previousOrder, previousAssignments, previousGroups) }
+            )
         } else {
-            activity.showModaFoxSnackbar(message = activity.getString(R.string.tab_menu_nothing_to_group))
+            showToast(message = activity.getString(R.string.tab_menu_nothing_to_group))
         }
     }
 
@@ -395,7 +452,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         if (showProfilePicker && profiles != null && profiles!!.isEmpty()) {
             showProfilePicker = false
             activity.startActivity(android.content.Intent(activity, org.modafox.browser.profiles.ProfilesActivity::class.java))
-            onDismiss()
+            dismissMenu(ensureTabIfAllClosed = false)
         }
     }
     if (showProfilePicker && !profiles.isNullOrEmpty()) {
@@ -403,19 +460,19 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             profiles = profiles.orEmpty(),
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
-            onPick = { id -> showProfilePicker = false; activity.onSwitchProfile(id); onDismiss() },
+            onPick = { id -> showProfilePicker = false; activity.onSwitchProfile(id); dismissMenu(ensureTabIfAllClosed = false) },
             selectedId = activity.tabManager.activeProfileId,
             onManage = {
                 showProfilePicker = false
                 activity.startActivity(android.content.Intent(activity, org.modafox.browser.profiles.ProfilesActivity::class.java))
-                onDismiss()
+                dismissMenu(ensureTabIfAllClosed = false)
             },
             onDismiss = { showProfilePicker = false }
         )
     }
 
     if (showRecentlyClosed) {
-        RecentlyClosedSheet(activity, onDismiss = { showRecentlyClosed = false }, onReopened = onDismiss)
+        RecentlyClosedSheet(activity, onDismiss = { showRecentlyClosed = false }, onReopened = { dismissMenu(ensureTabIfAllClosed = false) })
     }
 
     editorRequest?.let { request ->
@@ -451,7 +508,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     }
                     is TabGroupEditorRequest.CreateWithNewTab -> {
                         activity.createTabGroupWithNewTab(name, color, request.isIncognito)
-                        onDismiss()
+                        dismissMenu(ensureTabIfAllClosed = false)
                     }
                 }
             }
@@ -625,7 +682,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             if (newGroupId != null) {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 scrollToGroupId = newGroupId
-                activity.showModaFoxTwoActionSnackbar(
+                showToast(
                     message = activity.getString(R.string.tab_group_created_message),
                     actionLabel = activity.getString(R.string.action_undo),
                     onAction = {
@@ -761,6 +818,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 selectedIncognito = selectedIncognito,
                 onSelectMode = { incognito ->
                     if (selectedIncognito != incognito) {
+                        activeToast = null
                         selectedIncognito = incognito
                         if (uiState.selectionMode) uiState.exitSelectionMode()
                     }
@@ -800,7 +858,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     val count = activity.suspendTabs(uiState.selectedIds.toList())
                     uiState.exitSelectionMode()
                     syncFromManager()
-                    activity.showModaFoxSnackbar(
+                    showToast(
                         if (count > 0) activity.resources.getQuantityString(R.plurals.tab_menu_suspended_tabs, count, count)
                         else activity.getString(R.string.tab_menu_nothing_to_suspend)
                     )
@@ -812,13 +870,13 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 onSuspendBackgroundTabs = if (!selectedIncognito && modeTabs.any { it.id != activeTabId && !it.isSuspended }) ({
                     val count = activity.suspendBackgroundTabs()
                     syncFromManager()
-                    activity.showModaFoxSnackbar(
+                    showToast(
                         if (count > 0) activity.resources.getQuantityString(R.plurals.tab_menu_suspended_tabs, count, count)
                         else activity.getString(R.string.tab_menu_nothing_to_suspend)
                     )
                 }) else null,
-                onNewTab = { activity.onNewTab(); onDismiss() },
-                onNewIncognitoTab = { activity.onNewIncognitoTab(); onDismiss() },
+                onNewTab = { activity.onNewTab(); dismissMenu(ensureTabIfAllClosed = false) },
+                onNewIncognitoTab = { activity.onNewIncognitoTab(); dismissMenu(ensureTabIfAllClosed = false) },
                 onNewTabGroup = { editorRequest = TabGroupEditorRequest.CreateWithNewTab(selectedIncognito) },
                 onNewProfileTab = { showProfilePicker = true },
                 onCloseAllTabs = if (modeTabs.any { !it.isPinned }) ({
@@ -826,6 +884,8 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 }) else null
             )
         }
+
+        var bottomBarHeightPx by remember { mutableIntStateOf(0) }
 
         Column(Modifier.fillMaxSize()) {
             topBar()
@@ -889,7 +949,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             onToggleSelection = {
                                                 uiState.setSelected(groupTabIds, !groupTabIds.all { uiState.selectedIds.contains(it) })
                                             },
-                                            onNewTab = { activity.openNewTabInGroup(group.id); onDismiss() },
+                                            onNewTab = { activity.openNewTabInGroup(group.id); dismissMenu(ensureTabIfAllClosed = false) },
                                             onEdit = { editorRequest = TabGroupEditorRequest.Edit(group) },
                                             onSelectTabs = { uiState.setSelected(groupTabIds, true) },
                                             onUngroup = { commitGroups { ungroup(group.id) } },
@@ -951,7 +1011,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                                 onToggleSelection = {
                                                     uiState.setSelected(groupTabIds, !groupTabIds.all { uiState.selectedIds.contains(it) })
                                                 },
-                                                onNewTab = { activity.openNewTabInGroup(group.id); onDismiss() },
+                                                onNewTab = { activity.openNewTabInGroup(group.id); dismissMenu(ensureTabIfAllClosed = false) },
                                                 onEdit = { editorRequest = TabGroupEditorRequest.Edit(group) },
                                                 onSelectTabs = { uiState.setSelected(groupTabIds, true) },
                                                 onUngroup = { commitGroups { ungroup(group.id) } },
@@ -984,7 +1044,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                             .background(tabGroupTint(item.group.color, colors.isLight))
                                             .padding(CellPadding)
                                     ) {
-                                        Spacer(Modifier.fillMaxWidth().aspectRatio(0.74f))
+                                        Spacer(Modifier.fillMaxWidth().aspectRatio(TabMenuCardAspectRatio))
                                     }
                                     is TabMenuItem.GroupFooter -> Box(
                                         Modifier
@@ -1008,16 +1068,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                         val mergeHighlighted = draggingPreview != null &&
                                             mergeTargetTabId(dragState.hoverKey) == preview.id &&
                                             canMergeTabs(draggingPreview, preview)
-                                        val handleModifier = Modifier
-                                            .onGloballyPositioned { dragState.handleOrigins[preview.id] = it.positionInRoot() }
-                                            .pointerInput(preview.id) {
-                                                detectDragGestures(
-                                                    onDragStart = { offset -> dragState.start(preview.id, offset) },
-                                                    onDrag = { change, amount -> change.consume(); dragState.drag(amount); onDragMoved() },
-                                                    onDragEnd = { commitDrag() },
-                                                    onDragCancel = { cancelDrag() }
-                                                )
-                                            }
                                         val cardDragModifier = if (dragAllowed) {
                                             val tabId = preview.id
                                             Modifier.longPressDrag(
@@ -1041,25 +1091,20 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                                 enabled = !uiState.selectionMode && !dragState.active,
                                                 onClose = { closeTabs(listOf(preview.id)) }
                                             ) {
-                                                val thumbnail by produceState(TabThumbnailCache.peek(preview.id), preview.id) {
-                                                    if (value == null) value = withContext(Dispatchers.IO) { TabThumbnailCache.get(activity, preview.id) }
-                                                }
+                                                val thumbnail = rememberTabThumbnail(preview)
                                                 TabMenuCard(
                                                     preview = preview,
                                                     isActive = preview.id == activeTabId,
                                                     thumbnail = thumbnail,
                                                     selectionMode = uiState.selectionMode,
                                                     selected = uiState.selectedIds.contains(preview.id),
-                                                    dragHandleModifier = handleModifier,
                                                     onOpen = { openTab(preview.id) },
                                                     onEnterSelection = { uiState.enterSelectionMode(preview.id) },
                                                     onToggleSelect = { uiState.toggleSelected(preview.id) },
                                                     onClose = { closeTabs(listOf(preview.id)) },
                                                     metrics = metrics,
                                                     onToggleMute = { activity.toggleTabMute(preview.id) },
-                                                    onTogglePin = { commitGroups { setPinned(listOf(preview.id), !preview.isPinned) } },
                                                     mergeHighlighted = mergeHighlighted,
-                                                    showDragHandle = !searching,
                                                     longPressDragModifier = cardDragModifier,
                                                     modifier = Modifier.alpha(ghostAlpha)
                                                 )
@@ -1092,16 +1137,13 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                 .zIndex(10f)
                                 .shadow(12.dp, RoundedCornerShape(18.dp))
                         ) {
-                            val thumbnail by produceState(TabThumbnailCache.peek(draggedPreview.id), draggedPreview.id) {
-                                if (value == null) value = withContext(Dispatchers.IO) { TabThumbnailCache.get(activity, draggedPreview.id) }
-                            }
+                            val thumbnail = rememberTabThumbnail(draggedPreview)
                             TabMenuCard(
                                 preview = draggedPreview,
                                 isActive = draggedPreview.id == activeTabId,
                                 thumbnail = thumbnail,
                                 selectionMode = false,
                                 selected = false,
-                                dragHandleModifier = Modifier,
                                 onOpen = {},
                                 onEnterSelection = {},
                                 onToggleSelect = {},
@@ -1154,52 +1196,58 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 }
             }
 
-            AnimatedContent(
-                targetState = uiState.selectionMode,
-                transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
-                label = "tabMenuBottomBar"
-            ) { inSelectionMode ->
-                if (inSelectionMode) {
-                    val selectedIds = uiState.selectedIds.toList()
-                    val selectedTabs = tabs.filter { it.id in selectedIds }
-                    val allPinned = selectedTabs.isNotEmpty() && selectedTabs.all { it.isPinned }
-                    TabSelectionActionBar(
-                        hasSelection = selectedIds.isNotEmpty(),
-                        canUngroup = selectedTabs.any { it.groupId != null },
-                        allPinned = allPinned,
-                        groupsEnabled = groupsEnabled,
-                        onGroup = { editorRequest = TabGroupEditorRequest.CreateFromTabs(selectedIds) },
-                        onMove = { showMovePicker = true },
-                        onUngroup = {
-                            commitGroups { removeFromGroup(selectedIds) }
-                            uiState.exitSelectionMode()
-                        },
-                        onTogglePin = {
-                            commitGroups { setPinned(selectedIds, !allPinned) }
-                            uiState.exitSelectionMode()
-                        },
-                        onClose = {
-                            closeTabs(selectedIds)
-                            uiState.exitSelectionMode()
-                        }
-                    )
-                } else {
-                    val closeableIds = modeTabs.filter { !it.isPinned }.map { it.id }
-                    TabMenuBottomBar(
-                        isIncognitoMode = selectedIncognito,
-                        canCloseAll = closeableIds.isNotEmpty(),
-                        onDeleteBrowsingData = {
-                            activity.startActivity(
-                                android.content.Intent(activity, org.modafox.browser.privacy.DeleteBrowsingDataActivity::class.java)
-                            )
-                        },
-                        onNewTab = {
-                            if (selectedIncognito) activity.onNewIncognitoTab() else activity.onNewTab()
-                            onDismiss()
-                        },
-                        onCloseAll = { requestCloseAllTabs(closeableIds, selectedIncognito) },
-                        metrics = metrics
-                    )
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .onGloballyPositioned { bottomBarHeightPx = it.size.height }
+            ) {
+                AnimatedContent(
+                    targetState = uiState.selectionMode,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    label = "tabMenuBottomBar"
+                ) { inSelectionMode ->
+                    if (inSelectionMode) {
+                        val selectedIds = uiState.selectedIds.toList()
+                        val selectedTabs = tabs.filter { it.id in selectedIds }
+                        val allPinned = selectedTabs.isNotEmpty() && selectedTabs.all { it.isPinned }
+                        TabSelectionActionBar(
+                            hasSelection = selectedIds.isNotEmpty(),
+                            canUngroup = selectedTabs.any { it.groupId != null },
+                            allPinned = allPinned,
+                            groupsEnabled = groupsEnabled,
+                            onGroup = { editorRequest = TabGroupEditorRequest.CreateFromTabs(selectedIds) },
+                            onMove = { showMovePicker = true },
+                            onUngroup = {
+                                commitGroups { removeFromGroup(selectedIds) }
+                                uiState.exitSelectionMode()
+                            },
+                            onTogglePin = {
+                                commitGroups { setPinned(selectedIds, !allPinned) }
+                                uiState.exitSelectionMode()
+                            },
+                            onClose = {
+                                closeTabs(selectedIds)
+                                uiState.exitSelectionMode()
+                            }
+                        )
+                    } else {
+                        val closeableIds = modeTabs.filter { !it.isPinned }.map { it.id }
+                        TabMenuBottomBar(
+                            isIncognitoMode = selectedIncognito,
+                            canCloseAll = closeableIds.isNotEmpty(),
+                            onDeleteBrowsingData = {
+                                activity.startActivity(
+                                    android.content.Intent(activity, org.modafox.browser.privacy.DeleteBrowsingDataActivity::class.java)
+                                )
+                            },
+                            onNewTab = {
+                                if (selectedIncognito) activity.onNewIncognitoTab() else activity.onNewTab()
+                                dismissMenu(ensureTabIfAllClosed = false)
+                            },
+                            onCloseAll = { requestCloseAllTabs(closeableIds, selectedIncognito) },
+                            metrics = metrics
+                        )
+                    }
                 }
             }
         }
@@ -1238,7 +1286,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 onNewTab = {
                     openGroupId = null
                     activity.openNewTabInGroup(modalGroup.id)
-                    onDismiss()
+                    dismissMenu(ensureTabIfAllClosed = false)
                 },
                 onOpenTab = { tabId ->
                     openGroupId = null
@@ -1250,10 +1298,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     uiState.enterSelectionMode(tabId)
                 },
                 onToggleMute = { tabId -> activity.toggleTabMute(tabId) },
-                onTogglePin = { tabId ->
-                    val target = tabs.firstOrNull { it.id == tabId }
-                    if (target != null) commitGroups { setPinned(listOf(tabId), !target.isPinned) }
-                },
                 onEdit = { editorRequest = TabGroupEditorRequest.Edit(modalGroup) },
                 onSelectTabs = {
                     openGroupId = null
@@ -1272,6 +1316,21 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 }
             )
         }
+        val modalVisible = activeModalGroup != null && activeModalTabs.isNotEmpty()
+        val toastBottomPadding = if (modalVisible) {
+            42.dp
+        } else {
+            with(density) { bottomBarHeightPx.toDp() } + 10.dp
+        }
+        TabMenuToastHost(
+            toast = activeToast,
+            isIncognitoAccent = selectedIncognito,
+            onDismiss = { activeToast = null },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .zIndex(30f)
+                .padding(start = 16.dp, end = 16.dp, bottom = toastBottomPadding)
+        )
         closeAllRequest?.let { (ids, isIncognito) ->
             CloseAllTabsDialog(
                 count = ids.size,
@@ -1402,7 +1461,7 @@ private fun TabMenuTopBar(
                 modifier = Modifier.align(Alignment.CenterStart).size(metrics.topIconButtonSize)
             ) {
                 Icon(
-                    Icons.Filled.Search,
+                    painter = painterResource(R.drawable.ic_tab_menu_search),
                     contentDescription = stringResource(R.string.tab_menu_search_hint),
                     tint = colors.onSurface,
                     modifier = Modifier.size(metrics.topSearchIconSize)

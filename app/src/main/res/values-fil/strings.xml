@@ -221,7 +221,6 @@
     <string name="desktop_mode">Desktop Mode</string>
     <string name="close_tab">Isara ang tab</string>
     <string name="incognito">Incognito</string>
-    <string name="no_tabs">Walang bukas na tab</string>
     <string name="about">Tungkol</string>
     <string name="about_summary">Bersyon %1$s</string>
     <string name="about_acronym">Fast, Private, Gecko-Powered Browser</string>
@@ -1257,6 +1256,9 @@
         <item quantity="other">Isinara ang %1$d na tab</item>
     </plurals>
     <string name="tab_group_created_message">Nagawa na ang grupo ng tab</string>
+    <string name="tab_closed_toast">Isinara ang %1$s</string>
+    <string name="no_tabs_open">Walang bukas na tab</string>
+    <string name="tap_plus_to_open_tab">I-tap ang + upang magbukas ng bagong tab</string>
     <string name="tab_menu_search_hint">Maghanap ng tab</string>
     <string name="tab_menu_search_no_results">Walang tab na tumugma sa hinanap mo</string>
     <string name="tab_menu_recently_closed">Kamakailang isinara</string>
@@ -1266,7 +1268,6 @@
 
     <string name="tab_menu_pin_tab">I-pin ang tab</string>
     <string name="tab_menu_unpin_tab">I-unpin ang tab</string>
-    <string name="tab_menu_more_options">Iba pang opsyon</string>
     <string name="tab_pinned">Naka-pin</string>
     <string name="tab_menu_sort_tabs">Ayusin ang mga tab</string>
     <string name="tab_sort_last_used">Huling ginamit</string>

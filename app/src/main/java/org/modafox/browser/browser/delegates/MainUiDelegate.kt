@@ -401,7 +401,11 @@ internal fun MainActivity.onPageFinished(url: String) {
     updateBookmarkIcon()
 
     tabManager.activeTab?.let { tab ->
-        org.modafox.browser.tabs.TabThumbnailCache.capture(tab.id, tab.webView, tab.isIncognito)
+        if (isModaFoxHomeUrl(url)) {
+            org.modafox.browser.tabs.TabThumbnailCache.evict(this, tab.id)
+        } else {
+            org.modafox.browser.tabs.TabThumbnailCache.capture(tab.id, tab.webView, tab.isIncognito)
+        }
     }
 
     val activeTab = tabManager.activeTab

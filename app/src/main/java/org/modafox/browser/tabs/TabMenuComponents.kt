@@ -12,6 +12,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -34,39 +36,33 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DragIndicator
-import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Layers
-import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import org.modafox.browser.ui.listscreen.ListMenuItem
-import org.modafox.browser.ui.listscreen.PopupShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -75,16 +71,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -94,16 +92,29 @@ import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.FaviconCache
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.sign
 
 private val IncognitoCardBackground = Color(0xFF26262C)
 private val IncognitoOnCard = Color(0xFFEDEDF2)
 private val IncognitoOnCardSecondary = Color(0xFFAEAEBB)
+internal const val TabMenuCardAspectRatio = 0.78f
 internal val IncognitoAccent = Color(0xFF9D8CF5)
+
+internal data class TabMenuToast(
+    val token: Long,
+    val message: String,
+    val actionLabel: String? = null,
+    val onAction: (() -> Unit)? = null,
+    val secondaryActionLabel: String? = null,
+    val onSecondaryAction: (() -> Unit)? = null,
+    val timeoutMs: Long = 4500L
+)
 
 internal data class TabMenuMetrics(
     val topBarHeight: Dp,
@@ -123,8 +134,6 @@ internal data class TabMenuMetrics(
     val bottomSideButtonSize: Dp,
     val bottomSideRadius: Dp,
     val bottomSideIconSize: Dp,
-    val bottomCloseBoxWidth: Dp,
-    val bottomCloseBoxHeight: Dp,
     val bottomFabSize: Dp,
     val bottomFabIconSize: Dp,
     val cardHeaderHeight: Dp,
@@ -138,8 +147,8 @@ internal fun tabMenuMetricsFor(screenWidth: Dp): TabMenuMetrics = when {
     screenWidth < 360.dp -> TabMenuMetrics(
         topBarHeight = 54.dp,
         topIconButtonSize = 44.dp,
-        topSearchIconSize = 24.dp,
-        topOverflowIconSize = 24.dp,
+        topSearchIconSize = 23.dp,
+        topOverflowIconSize = 23.dp,
         modeSwitchHeight = 40.dp,
         modeSwitchSegmentSize = 34.dp,
         modeSwitchPadding = 3.dp,
@@ -152,22 +161,20 @@ internal fun tabMenuMetricsFor(screenWidth: Dp): TabMenuMetrics = when {
         bottomBarBottomPadding = 10.dp,
         bottomSideButtonSize = 40.dp,
         bottomSideRadius = 12.dp,
-        bottomSideIconSize = 19.dp,
-        bottomCloseBoxWidth = 18.dp,
-        bottomCloseBoxHeight = 15.dp,
-        bottomFabSize = 44.dp,
-        bottomFabIconSize = 20.dp,
+        bottomSideIconSize = 20.dp,
+        bottomFabSize = 46.dp,
+        bottomFabIconSize = 22.dp,
         cardHeaderHeight = 38.dp,
-        cardFaviconOuterSize = 20.dp,
-        cardFaviconInnerSize = 14.dp,
-        cardCloseButtonSize = 26.dp,
+        cardFaviconOuterSize = 18.dp,
+        cardFaviconInnerSize = 13.dp,
+        cardCloseButtonSize = 28.dp,
         cardCloseIconSize = 15.dp
     )
     screenWidth >= 600.dp -> TabMenuMetrics(
         topBarHeight = 62.dp,
         topIconButtonSize = 52.dp,
-        topSearchIconSize = 28.dp,
-        topOverflowIconSize = 28.dp,
+        topSearchIconSize = 27.dp,
+        topOverflowIconSize = 27.dp,
         modeSwitchHeight = 48.dp,
         modeSwitchSegmentSize = 42.dp,
         modeSwitchPadding = 3.dp,
@@ -176,47 +183,43 @@ internal fun tabMenuMetricsFor(screenWidth: Dp): TabMenuMetrics = when {
         countBoxSize = 21.dp,
         incognitoIconSize = 20.dp,
         bottomBarHorizontalPadding = 28.dp,
-        bottomBarTopPadding = 12.dp,
-        bottomBarBottomPadding = 14.dp,
+        bottomBarTopPadding = 10.dp,
+        bottomBarBottomPadding = 12.dp,
         bottomSideButtonSize = 48.dp,
         bottomSideRadius = 14.dp,
         bottomSideIconSize = 22.dp,
-        bottomCloseBoxWidth = 22.dp,
-        bottomCloseBoxHeight = 18.dp,
-        bottomFabSize = 54.dp,
-        bottomFabIconSize = 24.dp,
+        bottomFabSize = 56.dp,
+        bottomFabIconSize = 26.dp,
         cardHeaderHeight = 42.dp,
-        cardFaviconOuterSize = 23.dp,
-        cardFaviconInnerSize = 16.dp,
-        cardCloseButtonSize = 30.dp,
+        cardFaviconOuterSize = 21.dp,
+        cardFaviconInnerSize = 15.dp,
+        cardCloseButtonSize = 32.dp,
         cardCloseIconSize = 17.dp
     )
     else -> TabMenuMetrics(
-        topBarHeight = 58.dp,
+        topBarHeight = 56.dp,
         topIconButtonSize = 48.dp,
-        topSearchIconSize = 26.dp,
-        topOverflowIconSize = 26.dp,
+        topSearchIconSize = 25.dp,
+        topOverflowIconSize = 25.dp,
         modeSwitchHeight = 44.dp,
         modeSwitchSegmentSize = 38.dp,
         modeSwitchPadding = 3.dp,
         modeSwitchOuterRadius = 13.dp,
         modeSwitchInnerRadius = 10.dp,
         countBoxSize = 20.dp,
-        incognitoIconSize = 18.dp,
+        incognitoIconSize = 19.dp,
         bottomBarHorizontalPadding = 20.dp,
-        bottomBarTopPadding = 10.dp,
-        bottomBarBottomPadding = 12.dp,
+        bottomBarTopPadding = 8.dp,
+        bottomBarBottomPadding = 10.dp,
         bottomSideButtonSize = 44.dp,
         bottomSideRadius = 13.dp,
-        bottomSideIconSize = 20.dp,
-        bottomCloseBoxWidth = 20.dp,
-        bottomCloseBoxHeight = 17.dp,
-        bottomFabSize = 48.dp,
-        bottomFabIconSize = 22.dp,
+        bottomSideIconSize = 21.dp,
+        bottomFabSize = 50.dp,
+        bottomFabIconSize = 24.dp,
         cardHeaderHeight = 40.dp,
-        cardFaviconOuterSize = 21.dp,
-        cardFaviconInnerSize = 15.dp,
-        cardCloseButtonSize = 28.dp,
+        cardFaviconOuterSize = 19.dp,
+        cardFaviconInnerSize = 14.dp,
+        cardCloseButtonSize = 30.dp,
         cardCloseIconSize = 16.dp
     )
 }
@@ -228,7 +231,6 @@ internal fun TabMenuCard(
     thumbnail: Bitmap?,
     selectionMode: Boolean,
     selected: Boolean,
-    dragHandleModifier: Modifier,
     onOpen: () -> Unit,
     onEnterSelection: () -> Unit,
     onToggleSelect: () -> Unit,
@@ -236,9 +238,7 @@ internal fun TabMenuCard(
     modifier: Modifier = Modifier,
     metrics: TabMenuMetrics = tabMenuMetricsFor(400.dp),
     onToggleMute: () -> Unit = {},
-    onTogglePin: () -> Unit = {},
     mergeHighlighted: Boolean = false,
-    showDragHandle: Boolean = true,
     longPressDragModifier: Modifier? = null
 ) {
     val colors = LocalModaFoxColors.current
@@ -248,16 +248,28 @@ internal fun TabMenuCard(
     val pressScale = rememberTabPressScale(interactionSource, mergeHighlighted)
     val accentColor = if (preview.isIncognito) IncognitoAccent else colors.primary
     val onAccentColor = if (preview.isIncognito) Color.White else colors.onPrimary
-    val cardBg = if (preview.isIncognito) IncognitoCardBackground else colors.cardBackground
+    val inactiveHeaderBg = when {
+        preview.isIncognito -> IncognitoCardBackground
+        colors.isLight -> colors.addressBarColor
+        else -> colors.cardBackground
+    }
+    val previewBg = when {
+        preview.isIncognito -> Color(0xFF1A1A20)
+        colors.isLight -> colors.surface
+        else -> colors.background
+    }
     val onCard = if (preview.isIncognito) IncognitoOnCard else colors.onSurface
     val onCardSecondary = if (preview.isIncognito) IncognitoOnCardSecondary else colors.secondaryText
     val inactiveBorderColor = if (preview.isIncognito) IncognitoOnCardSecondary.copy(alpha = 0.22f) else colors.divider
+    val domain = remember(preview.url) {
+        if (preview.url.isBlank()) ""
+        else runCatching { android.net.Uri.parse(preview.url).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: preview.url
+    }
 
     val borderWidth by animateDpAsState(
         when {
             mergeHighlighted -> 3.dp
-            isActive -> 2.dp
-            selected -> 2.dp
+            isActive || selected -> 2.5.dp
             else -> 1.dp
         },
         label = "cardBorderWidth"
@@ -268,7 +280,7 @@ internal fun TabMenuCard(
         label = "cardBorderColor"
     )
     val headerBg by animateColorAsState(
-        if (isActive) accentColor else cardBg,
+        if (isActive) accentColor else inactiveHeaderBg,
         tween(180),
         label = "cardHeaderBg"
     )
@@ -278,7 +290,7 @@ internal fun TabMenuCard(
         label = "cardHeaderTitleColor"
     )
     val headerIconColor by animateColorAsState(
-        if (isActive) onAccentColor.copy(alpha = 0.92f) else onCardSecondary,
+        if (isActive) onAccentColor.copy(alpha = 0.94f) else onCardSecondary,
         tween(180),
         label = "cardHeaderIconColor"
     )
@@ -287,7 +299,7 @@ internal fun TabMenuCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .aspectRatio(0.74f)
+            .aspectRatio(TabMenuCardAspectRatio)
             .graphicsLayer {
                 val s = pressScale.value
                 scaleX = s
@@ -300,7 +312,7 @@ internal fun TabMenuCard(
                 onLongClick = if (longPressDragModifier == null) ({ if (!selectionMode) onEnterSelection() }) else null
             )
             .then(longPressDragModifier ?: Modifier),
-        colors = CardDefaults.cardColors(containerColor = cardBg),
+        colors = CardDefaults.cardColors(containerColor = previewBg),
         border = BorderStroke(borderWidth, borderColor),
         shape = cardShape
     ) {
@@ -310,7 +322,7 @@ internal fun TabMenuCard(
                     .fillMaxWidth()
                     .height(metrics.cardHeaderHeight)
                     .background(headerBg)
-                    .padding(start = 9.dp, end = 4.dp),
+                    .padding(start = 10.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AnimatedVisibility(
@@ -339,11 +351,18 @@ internal fun TabMenuCard(
                         ) {
                             Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(metrics.cardFaviconInnerSize))
                         }
+                    } else if (preview.isIncognito) {
+                        Icon(
+                            org.modafox.browser.ui.IncognitoIcon,
+                            contentDescription = null,
+                            tint = if (isActive) onAccentColor else IncognitoAccent,
+                            modifier = Modifier.size(17.dp)
+                        )
                     } else {
                         Icon(
-                            if (preview.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
+                            painter = painterResource(R.drawable.ic_tab_menu_globe),
                             contentDescription = null,
-                            tint = if (isActive) onAccentColor else if (preview.isIncognito) IncognitoAccent else onCardSecondary,
+                            tint = if (isActive) onAccentColor else onCardSecondary,
                             modifier = Modifier.size(17.dp)
                         )
                     }
@@ -359,23 +378,20 @@ internal fun TabMenuCard(
                 Text(
                     preview.title.ifBlank { stringResource(R.string.new_tab) },
                     color = headerTitleColor,
-                    fontSize = 13.sp,
+                    fontSize = 13.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 7.dp, end = 2.dp)
+                    modifier = Modifier.weight(1f).padding(start = 8.dp, end = 2.dp)
                 )
                 AnimatedVisibility(visible = !selectionMode, enter = fadeIn(tween(150)), exit = fadeOut(tween(120))) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        TabPinMenuButton(preview.isPinned, onTogglePin, headerIconColor, metrics.cardCloseButtonSize, metrics.cardCloseIconSize)
-                        IconButton(onClick = onClose, modifier = Modifier.size(metrics.cardCloseButtonSize)) {
-                            Icon(
-                                Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.close_tab),
-                                tint = headerIconColor,
-                                modifier = Modifier.size(metrics.cardCloseIconSize)
-                            )
-                        }
+                    IconButton(onClick = onClose, modifier = Modifier.size(metrics.cardCloseButtonSize)) {
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.close_tab),
+                            tint = headerIconColor,
+                            modifier = Modifier.size(metrics.cardCloseIconSize)
+                        )
                     }
                 }
             }
@@ -383,24 +399,52 @@ internal fun TabMenuCard(
                 Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .background(if (preview.isIncognito) Color(0xFF1A1A20) else colors.surfaceVariant)
+                    .background(previewBg)
             ) {
-                if (thumbnail != null) {
+                if (thumbnail != null && preview.url.isNotBlank()) {
                     val thumbBitmap = remember(thumbnail) { thumbnail.asImageBitmap() }
                     Image(
                         thumbBitmap,
                         contentDescription = null,
                         modifier = Modifier.fillMaxSize().alpha(if (preview.isSuspended && !isActive) 0.72f else 1f),
                         contentScale = ContentScale.Crop,
+                        alignment = Alignment.TopCenter,
                         filterQuality = FilterQuality.Medium
                     )
                 } else {
-                    Icon(
-                        if (preview.isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
-                        contentDescription = null,
-                        tint = onCardSecondary.copy(alpha = 0.55f),
-                        modifier = Modifier.size(36.dp).align(Alignment.Center)
-                    )
+                    Column(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .padding(horizontal = 12.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        if (preview.isIncognito) {
+                            Icon(
+                                org.modafox.browser.ui.IncognitoIcon,
+                                contentDescription = null,
+                                tint = onCardSecondary.copy(alpha = 0.34f),
+                                modifier = Modifier.size(40.dp)
+                            )
+                        } else {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_launcher_monochrome),
+                                contentDescription = null,
+                                tint = onCardSecondary.copy(alpha = 0.34f),
+                                modifier = Modifier.size(66.dp)
+                            )
+                        }
+                        if (domain.isNotEmpty()) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = domain,
+                                color = onCardSecondary.copy(alpha = 0.6f),
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                 }
 
                 if (preview.isSuspended && !isActive) {
@@ -478,40 +522,25 @@ internal fun TabMenuCard(
 }
 
 @Composable
-private fun TabPinMenuButton(
-    pinned: Boolean,
-    onTogglePin: () -> Unit,
-    tint: Color,
-    buttonSize: Dp,
-    iconSize: Dp
-) {
-    val colors = LocalModaFoxColors.current
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { expanded = true }, modifier = Modifier.size(buttonSize)) {
-            Icon(
-                Icons.Rounded.MoreVert,
-                contentDescription = stringResource(R.string.tab_menu_more_options),
-                tint = tint,
-                modifier = Modifier.size(iconSize)
-            )
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            shape = PopupShape,
-            containerColor = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.popupStroke)
-        ) {
-            ListMenuItem(
-                if (pinned) Icons.Outlined.PushPin else Icons.Rounded.PushPin,
-                stringResource(if (pinned) R.string.tab_menu_unpin_tab else R.string.tab_menu_pin_tab),
-                checked = false
-            ) {
-                expanded = false; onTogglePin()
+private fun rememberTabPressScale(interactionSource: MutableInteractionSource, mergeHighlighted: Boolean): androidx.compose.runtime.State<Float> {
+    var pressed by remember { mutableStateOf(false) }
+    LaunchedEffect(interactionSource) {
+        interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is PressInteraction.Press -> pressed = true
+                is PressInteraction.Release, is PressInteraction.Cancel -> pressed = false
             }
         }
     }
+    return animateFloatAsState(
+        when {
+            mergeHighlighted -> 0.9f
+            pressed -> 0.95f
+            else -> 1f
+        },
+        animationSpec = spring(dampingRatio = 0.6f),
+        label = "cardPressScale"
+    )
 }
 
 @Composable
@@ -581,53 +610,27 @@ private fun rememberTabProfile(preview: TabPreview): org.modafox.browser.profile
 }
 
 @Composable
-private fun rememberTabPressScale(interactionSource: MutableInteractionSource, mergeHighlighted: Boolean): androidx.compose.runtime.State<Float> {
-    var pressed by remember { mutableStateOf(false) }
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is PressInteraction.Press -> pressed = true
-                is PressInteraction.Release, is PressInteraction.Cancel -> pressed = false
-            }
-        }
-    }
-    return animateFloatAsState(
-        when {
-            mergeHighlighted -> 0.9f
-            pressed -> 0.95f
-            else -> 1f
-        },
-        animationSpec = spring(dampingRatio = 0.6f),
-        label = "cardPressScale"
-    )
-}
-
-@Composable
-private fun rememberTabBorderWidth(isActive: Boolean, mergeHighlighted: Boolean): Dp {
-    val width by animateDpAsState(
-        when {
-            mergeHighlighted -> 3.dp
-            isActive -> 2.dp
-            else -> 1.dp
-        },
-        label = "cardBorderWidth"
-    )
-    return width
-}
-
-@Composable
 internal fun TabMenuSectionHeader(isIncognitoSection: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalModaFoxColors.current
     Row(
         modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp, start = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            if (isIncognitoSection) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
-            contentDescription = null,
-            tint = if (isIncognitoSection) IncognitoAccent else colors.secondaryText,
-            modifier = Modifier.size(14.dp)
-        )
+        if (isIncognitoSection) {
+            Icon(
+                org.modafox.browser.ui.IncognitoIcon,
+                contentDescription = null,
+                tint = IncognitoAccent,
+                modifier = Modifier.size(14.dp)
+            )
+        } else {
+            Icon(
+                painter = painterResource(R.drawable.ic_tab_menu_globe),
+                contentDescription = null,
+                tint = colors.secondaryText,
+                modifier = Modifier.size(14.dp)
+            )
+        }
         Text(
             stringResource(if (isIncognitoSection) R.string.tabs_section_incognito else R.string.tabs_section_normal),
             color = if (isIncognitoSection) IncognitoAccent else colors.secondaryText,
@@ -717,8 +720,18 @@ private fun TabCountBoxIcon(count: Int, size: Dp, tint: Color) {
             text = label,
             color = tint,
             fontSize = fixedFontSize,
+            lineHeight = fixedFontSize,
             fontWeight = FontWeight.Bold,
-            maxLines = 1
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            softWrap = false,
+            style = LocalTextStyle.current.copy(
+                platformStyle = PlatformTextStyle(includeFontPadding = false),
+                lineHeightStyle = LineHeightStyle(
+                    alignment = LineHeightStyle.Alignment.Center,
+                    trim = LineHeightStyle.Trim.Both
+                )
+            )
         )
     }
 }
@@ -759,7 +772,7 @@ internal fun TabMenuBottomBar(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(
-                    Icons.Outlined.Delete,
+                    painter = painterResource(R.drawable.ic_tab_menu_trash),
                     contentDescription = stringResource(R.string.delete_data_title),
                     tint = colors.onSurface,
                     modifier = Modifier.size(metrics.bottomSideIconSize)
@@ -793,19 +806,12 @@ internal fun TabMenuBottomBar(
             modifier = Modifier.size(metrics.bottomSideButtonSize).alpha(if (canCloseAll) 1f else 0.42f)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Box(
-                    Modifier
-                        .size(width = metrics.bottomCloseBoxWidth, height = metrics.bottomCloseBoxHeight)
-                        .border(1.6.dp, colors.onSurface, RoundedCornerShape(4.5.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.tab_menu_close_all_tabs),
-                        tint = colors.onSurface,
-                        modifier = Modifier.size(11.dp)
-                    )
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_tab_menu_close_all),
+                    contentDescription = stringResource(R.string.tab_menu_close_all_tabs),
+                    tint = colors.onSurface,
+                    modifier = Modifier.size(metrics.bottomSideIconSize)
+                )
             }
         }
     }
@@ -814,44 +820,172 @@ internal fun TabMenuBottomBar(
 @Composable
 internal fun TabMenuEmptyState(isIncognito: Boolean, modifier: Modifier = Modifier) {
     val colors = LocalModaFoxColors.current
-    val accent = if (isIncognito) IncognitoAccent else colors.primary
     Column(
         modifier = modifier.padding(horizontal = 36.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            Modifier
-                .size(68.dp)
-                .clip(RoundedCornerShape(22.dp))
-                .background(accent.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
-        ) {
+        if (isIncognito) {
             Icon(
-                if (isIncognito) org.modafox.browser.ui.IncognitoIcon else Icons.Filled.Public,
+                org.modafox.browser.ui.IncognitoIcon,
                 contentDescription = null,
-                tint = accent,
-                modifier = Modifier.size(32.dp)
+                tint = IncognitoAccent.copy(alpha = 0.48f),
+                modifier = Modifier.size(56.dp)
             )
+            Spacer(Modifier.height(14.dp))
+        } else {
+            Icon(
+                painter = painterResource(R.drawable.ic_launcher_monochrome),
+                contentDescription = null,
+                tint = colors.secondaryText.copy(alpha = 0.35f),
+                modifier = Modifier.size(92.dp)
+            )
+            Spacer(Modifier.height(6.dp))
         }
         Text(
-            text = stringResource(if (isIncognito) R.string.incognito else R.string.no_tabs),
+            text = stringResource(if (isIncognito) R.string.incognito else R.string.no_tabs_open),
             color = colors.onSurface,
-            fontSize = 18.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 16.dp)
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center
         )
-        if (isIncognito) {
-            Text(
-                text = stringResource(R.string.home_incognito_message),
-                color = colors.secondaryText,
-                fontSize = 13.5.sp,
-                lineHeight = 19.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 6.dp)
-            )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(if (isIncognito) R.string.home_incognito_message else R.string.tap_plus_to_open_tab),
+            color = colors.secondaryText,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+internal fun TabMenuToastHost(
+    toast: TabMenuToast?,
+    isIncognitoAccent: Boolean,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalModaFoxColors.current
+    val accent = if (isIncognitoAccent) IncognitoAccent else colors.primary
+    var lastToast by remember { mutableStateOf(toast) }
+    if (toast != null) lastToast = toast
+
+    AnimatedVisibility(
+        visible = toast != null,
+        enter = slideInVertically(initialOffsetY = { it / 2 }) + fadeIn(tween(220)),
+        exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut(tween(180)),
+        modifier = modifier
+            .widthIn(max = 600.dp)
+            .fillMaxWidth()
+    ) {
+        val current = lastToast ?: return@AnimatedVisibility
+        key(current.token) {
+            SwipeToCloseContainer(
+                enabled = toast != null,
+                onClose = onDismiss
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.cardBackground,
+                    border = BorderStroke(1.dp, colors.divider),
+                    shadowElevation = 8.dp,
+                    tonalElevation = 0.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = current.message,
+                            color = colors.onSurface,
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        if (current.secondaryActionLabel != null || current.actionLabel != null) {
+                            Spacer(Modifier.width(8.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                current.secondaryActionLabel?.let { secLabel ->
+                                    TabMenuToastActionButton(
+                                        label = secLabel,
+                                        accent = accent,
+                                        horizontalPadding = 10.dp,
+                                        fontSize = 14.5.sp,
+                                        onClick = {
+                                            val action = current.onSecondaryAction
+                                            onDismiss()
+                                            action?.invoke()
+                                        }
+                                    )
+                                }
+                                current.actionLabel?.let { actLabel ->
+                                    TabMenuToastActionButton(
+                                        label = actLabel,
+                                        accent = accent,
+                                        horizontalPadding = 12.dp,
+                                        fontSize = 15.sp,
+                                        onClick = {
+                                            val action = current.onAction
+                                            onDismiss()
+                                            action?.invoke()
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun TabMenuToastActionButton(
+    label: String,
+    accent: Color,
+    horizontalPadding: Dp,
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = horizontalPadding, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            color = accent,
+            fontSize = fontSize,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+internal fun rememberTabThumbnail(tab: TabPreview): Bitmap? {
+    val context = LocalContext.current
+    val thumbnail by produceState(
+        if (tab.url.isBlank()) null else TabThumbnailCache.peek(tab.id),
+        tab.id,
+        tab.url
+    ) {
+        if (tab.url.isNotBlank() && value == null) {
+            value = withContext(Dispatchers.IO) { TabThumbnailCache.get(context, tab.id) }
+        }
+    }
+    return thumbnail
 }
 
 @Composable
