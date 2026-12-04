@@ -3,12 +3,23 @@ package org.modafox.browser.history
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.modafox.browser.profiles.ActiveProfile
 import java.net.URL
 
 object SearchHistoryManager {
 
     private const val RECENT_LIMIT = 200
+
+    private val _revision = MutableStateFlow(0L)
+    val revision: StateFlow<Long> = _revision.asStateFlow()
+
+    private fun bumpRevision() {
+        _revision.update { it + 1L }
+    }
 
     private val searchEngineHosts = setOf(
         "duckduckgo.com", "duck.com", "ddg.gg",
@@ -46,12 +57,13 @@ object SearchHistoryManager {
             put(SearchHistoryDatabase.COL_TIMESTAMP, System.currentTimeMillis())
             put(SearchHistoryDatabase.COL_PROFILE_ID, pid(context))
         }
-        writable.insertWithOnConflict(
+        val rowId = writable.insertWithOnConflict(
             SearchHistoryDatabase.TABLE,
             null,
             values,
             SQLiteDatabase.CONFLICT_REPLACE
         )
+        if (rowId != -1L) bumpRevision()
     }
 
     fun restore(context: Context, item: HistoryItem) {
@@ -62,12 +74,13 @@ object SearchHistoryManager {
             put(SearchHistoryDatabase.COL_TIMESTAMP, item.timestamp.takeIf { it > 0L } ?: System.currentTimeMillis())
             put(SearchHistoryDatabase.COL_PROFILE_ID, pid(context))
         }
-        writable.insertWithOnConflict(
+        val rowId = writable.insertWithOnConflict(
             SearchHistoryDatabase.TABLE,
             null,
             values,
             SQLiteDatabase.CONFLICT_REPLACE
         )
+        if (rowId != -1L) bumpRevision()
     }
 
     fun getAll(context: Context): List<HistoryItem> = query(context, null)
@@ -105,11 +118,12 @@ object SearchHistoryManager {
     }
 
     fun delete(context: Context, query: String) {
-        db(context).writableDatabase.delete(
+        val deleted = db(context).writableDatabase.delete(
             SearchHistoryDatabase.TABLE,
             "${SearchHistoryDatabase.COL_QUERY} = ? AND $IN_PROFILE",
             arrayOf(query, pid(context))
         )
+        if (deleted > 0) bumpRevision()
     }
 
     fun getSince(context: Context, since: Long): List<HistoryItem> {
@@ -127,22 +141,26 @@ object SearchHistoryManager {
     }
 
     fun deleteSince(context: Context, since: Long) {
-        db(context).writableDatabase.delete(
+        val deleted = db(context).writableDatabase.delete(
             SearchHistoryDatabase.TABLE,
             "${SearchHistoryDatabase.COL_TIMESTAMP} >= ? AND $IN_PROFILE",
             arrayOf(since.toString(), pid(context))
         )
+        if (deleted > 0) bumpRevision()
     }
 
     fun clear(context: Context) {
-        db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, IN_PROFILE, arrayOf(pid(context)))
+        val deleted = db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, IN_PROFILE, arrayOf(pid(context)))
+        if (deleted > 0) bumpRevision()
     }
 
     fun clearAllProfiles(context: Context) {
-        db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, null, null)
+        val deleted = db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, "1", null)
+        if (deleted > 0) bumpRevision()
     }
 
     fun removeProfile(context: Context, profileId: String) {
-        db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, IN_PROFILE, arrayOf(profileId))
+        val deleted = db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, IN_PROFILE, arrayOf(profileId))
+        if (deleted > 0) bumpRevision()
     }
 }

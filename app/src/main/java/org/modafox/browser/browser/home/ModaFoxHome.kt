@@ -57,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -179,6 +180,7 @@ internal fun ModaFoxHomeScreen(
     val profileId = remember(state.activeTabId) { state.activeTabId?.let { WebProfiles.profileOfTab(it) } ?: WebProfiles.DEFAULT_ID }
     val layout = remember(state.homepageRefresh, profileId) { readHomepageLayout(context, activity.prefs, profileId) }
     val tileProfile = if (layout.separateTiles) profileId else null
+    val historyRevision by SearchHistoryManager.revision.collectAsState()
     var tiles by remember { mutableStateOf<List<HomeTile>>(emptyList()) }
     var recent by remember { mutableStateOf<List<HomeSite>>(emptyList()) }
     var iconVersion by remember { mutableIntStateOf(0) }
@@ -191,14 +193,11 @@ internal fun ModaFoxHomeScreen(
     val scrollState = rememberScrollState()
     val thumbnailLayer = rememberGraphicsLayer()
 
-    LaunchedEffect(state.activeTabId, isIncognito, tileProfile) {
-        if (isIncognito) {
-            tiles = emptyList()
-            recent = emptyList()
-            return@LaunchedEffect
-        }
-        tiles = loadHomeTiles(context, tileProfile)
-        recent = loadRecentSites(context)
+    LaunchedEffect(state.activeTabId, isIncognito, tileProfile, state.homepageRefresh) {
+        tiles = if (isIncognito) emptyList() else loadHomeTiles(context, tileProfile)
+    }
+    LaunchedEffect(state.activeTabId, isIncognito, tileProfile, state.homepageRefresh, historyRevision) {
+        recent = if (isIncognito) emptyList() else loadRecentSites(context)
     }
     LaunchedEffect(Unit) { revealed = true }
     val reveal by animateFloatAsState(

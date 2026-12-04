@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -80,8 +81,9 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
     val context = LocalContext.current
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val tileProfile = if (layout.separateTiles) profileId else null
+    val historyRevision by org.modafox.browser.history.SearchHistoryManager.revision.collectAsState()
     val tiles by produceState<List<HomeTile>>(emptyList(), tileProfile) { value = loadHomeTiles(context, tileProfile) }
-    val recent by produceState<List<HomeSite>>(emptyList()) { value = loadRecentSites(context) }
+    val recent by produceState<List<HomeSite>>(emptyList(), historyRevision) { value = loadRecentSites(context) }
     val design = layout.design
     val darkImage = layout.imageSeparateDark && !colors.isLight
     val bgImage by produceState<ImageBitmap?>(null, design, layout.imageVersion, profileId, darkImage, layout.imageBlur) {
