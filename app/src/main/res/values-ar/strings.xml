@@ -1299,9 +1299,6 @@
     <string name="tab_group_select_tabs">تحديد علامات التبويب في المجموعة</string>
     <string name="tab_group_ungroup">فك التجميع</string>
     <string name="tab_group_close">إغلاق المجموعة</string>
-    <string name="tab_group_collapse_all">طيّ كل المجموعات</string>
-    <string name="tab_group_expand_all">توسيع كل المجموعات</string>
-    <string name="tab_group_bar_show">إظهار شريط المجموعات</string>
     <string name="tab_group_options_desc">خيارات المجموعة</string>
     <string name="tab_group_bar_open_desc">إظهار %1$s في مبدّل علامات التبويب</string>
     <string name="tab_group_move_title">نقل إلى مجموعة</string>
@@ -1330,20 +1327,10 @@
     <string name="tab_group_created_message">تم إنشاء مجموعة علامات التبويب</string>
     <string name="tab_menu_search_hint">بحث في علامات التبويب</string>
     <string name="tab_menu_search_no_results">لا توجد علامات تبويب مطابقة لبحثك</string>
-    <string name="tab_menu_list_view">عرض كقائمة</string>
-    <string name="tab_menu_close_duplicates">إغلاق علامات التبويب المكررة</string>
     <string name="tab_menu_recently_closed">أُغلقت مؤخرًا</string>
     <string name="recently_closed_empty">لا توجد علامات تبويب أُغلقت مؤخرًا</string>
     <string name="recently_closed_clear_all">مسح الكل</string>
     <string name="recently_closed_remove_desc">إزالة من القائمة</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="zero">تم إغلاق %1$d علامة تبويب مكررة</item>
-        <item quantity="one">تم إغلاق علامة تبويب مكررة واحدة</item>
-        <item quantity="two">تم إغلاق علامتي تبويب مكررتين</item>
-        <item quantity="few">تم إغلاق %1$d علامات تبويب مكررة</item>
-        <item quantity="many">تم إغلاق %1$d علامة تبويب مكررة</item>
-        <item quantity="other">تم إغلاق %1$d علامة تبويب مكررة</item>
-    </plurals>
     <string name="tab_menu_pin_tab">تثبيت علامة التبويب</string>
     <string name="tab_menu_unpin_tab">إلغاء تثبيت علامة التبويب</string>
     <string name="tab_menu_more_options">خيارات إضافية</string>
@@ -1793,12 +1780,6 @@
     <string name="ext_data_websiteActivity">نشاطك على المواقع</string>
     <string name="ext_data_websiteContent">محتوى الصفحات التي تزورها</string>
     <string name="ext_data_technicalAndInteraction">البيانات التقنية وبيانات الاستخدام</string>
-    <string name="pref_dark_reader_theme_hint">إذا أردت أن يتوافق الويب نفسه مع سمتك، فأدخل ألوان HEX التالية في إضافة Dark Reader. انقر على لون لنسخه.</string>
-    <string name="pref_dark_reader_label_background">الخلفية</string>
-    <string name="pref_dark_reader_label_text">النص</string>
-    <string name="pref_dark_reader_label_scrollbar">شريط التمرير</string>
-    <string name="pref_dark_reader_label_selection">التحديد</string>
-    <string name="pref_dark_reader_detect_hint">ثم افتح إعدادات Dark Reader وأوقف «اكتشاف السمات الداكنة» ليُطبَّق على كل المواقع.</string>
     <string name="background_playback_title">التشغيل في الخلفية</string>
     <string name="background_playback_summary">إبقاء الصوت والفيديو قيد التشغيل عند التبديل بين التطبيقات أو قفل الشاشة</string>
     <string name="about_config_title">about:config</string>

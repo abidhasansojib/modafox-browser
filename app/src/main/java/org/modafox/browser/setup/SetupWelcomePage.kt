@@ -58,7 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.modafox.browser.R
-import org.modafox.browser.settings.lookandfeel.LanguageSelectorDialog
+import org.modafox.browser.settings.appearance.LanguageSelectorDialog
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlin.math.PI
 import kotlin.math.sin

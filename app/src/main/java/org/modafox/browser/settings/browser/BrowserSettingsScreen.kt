@@ -18,8 +18,8 @@ import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.settings.lookandfeel.LanguageSelectorDialog
-import org.modafox.browser.settings.lookandfeel.languageSummaryText
+import org.modafox.browser.settings.appearance.LanguageSelectorDialog
+import org.modafox.browser.settings.appearance.languageSummaryText
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 

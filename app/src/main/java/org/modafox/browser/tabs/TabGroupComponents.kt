@@ -88,7 +88,6 @@ import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 object TabGroupPrefs {
-    const val PREF_SHOW_GROUP_BAR = "show_tab_group_bar"
     const val PREF_TAB_GROUPS_ENABLED = "tab_groups_enabled"
 
     fun isEnabled(prefs: android.content.SharedPreferences): Boolean = prefs.getBoolean(PREF_TAB_GROUPS_ENABLED, true)

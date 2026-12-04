@@ -1236,9 +1236,6 @@
     <string name="tab_group_select_tabs">Piliin ang mga Tab sa Grupo</string>
     <string name="tab_group_ungroup">Alisin sa Grupo</string>
     <string name="tab_group_close">Isara ang Grupo</string>
-    <string name="tab_group_collapse_all">Itiklop Lahat ng Grupo</string>
-    <string name="tab_group_expand_all">Palawakin Lahat ng Grupo</string>
-    <string name="tab_group_bar_show">Ipakita ang Group Bar</string>
     <string name="tab_group_options_desc">Mga opsyon ng grupo</string>
     <string name="tab_group_bar_open_desc">Tingnan ang %1$s sa tab switcher</string>
     <string name="tab_group_move_title">Ilipat sa grupo</string>
@@ -1262,15 +1259,10 @@
     <string name="tab_group_created_message">Nagawa na ang grupo ng tab</string>
     <string name="tab_menu_search_hint">Maghanap ng tab</string>
     <string name="tab_menu_search_no_results">Walang tab na tumugma sa hinanap mo</string>
-    <string name="tab_menu_list_view">Ipakita bilang listahan</string>
-    <string name="tab_menu_close_duplicates">Isara ang mga dobleng tab</string>
     <string name="tab_menu_recently_closed">Kamakailang isinara</string>
     <string name="recently_closed_empty">Walang kamakailang isinarang tab</string>
     <string name="recently_closed_clear_all">Burahin lahat</string>
     <string name="recently_closed_remove_desc">Alisin sa listahan</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="other">Isinara ang %1$d na dobleng tab</item>
-    </plurals>
 
     <string name="tab_menu_pin_tab">I-pin ang tab</string>
     <string name="tab_menu_unpin_tab">I-unpin ang tab</string>
@@ -1749,12 +1741,6 @@
     <string name="ext_data_websiteActivity">Aktibidad mo sa mga website</string>
     <string name="ext_data_websiteContent">Nilalaman ng mga pahinang binibisita mo</string>
     <string name="ext_data_technicalAndInteraction">Teknikal at usage data</string>
-    <string name="pref_dark_reader_theme_hint">Kung gusto mong pati ang mga website ay tumugma sa tema mo, ilagay ang mga HEX color na ito sa Dark Reader extension. I-tap ang kulay para kopyahin ito.</string>
-    <string name="pref_dark_reader_label_background">Background</string>
-    <string name="pref_dark_reader_label_text">Text</string>
-    <string name="pref_dark_reader_label_scrollbar">Scrollbar</string>
-    <string name="pref_dark_reader_label_selection">Selection</string>
-    <string name="pref_dark_reader_detect_hint">Pagkatapos, buksan ang settings ng Dark Reader at i-off ang Detect dark themes para mapalitan nito ang kulay ng lahat ng website.</string>
     <string name="background_playback_title">Pag-play sa background</string>
     <string name="background_playback_summary">Ituloy ang pag-play ng audio at video kapag lumipat ka ng app o nag-lock ng screen</string>
     <string name="about_config_title">about:config</string>

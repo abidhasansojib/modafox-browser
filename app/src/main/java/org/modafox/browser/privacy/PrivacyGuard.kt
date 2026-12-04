@@ -15,6 +15,7 @@ import android.view.WindowManager
 import androidx.preference.PreferenceManager
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.history.SearchHistoryManager
+import org.modafox.browser.tabs.TabSessionManager
 import org.mozilla.geckoview.StorageController
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -152,7 +153,16 @@ object PrivacyGuard {
         val history = prefs.getBoolean(PrivacyPrefs.CLEAR_ON_EXIT_HISTORY, PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT_HISTORY)
         val cookies = prefs.getBoolean(PrivacyPrefs.CLEAR_ON_EXIT_COOKIES, PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT_COOKIES)
         val cache = prefs.getBoolean(PrivacyPrefs.CLEAR_ON_EXIT_CACHE, PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT_CACHE)
-        if ((cookies || cache) && !ModaFoxGecko.isRuntimeReady()) return
+        val tabs = prefs.getBoolean(PrivacyPrefs.CLEAR_ON_EXIT_TABS, PrivacyPrefs.DEFAULT_CLEAR_ON_EXIT_TABS)
+        if ((cookies || cache) && !ModaFoxGecko.isRuntimeReady()) {
+            if (history || tabs) {
+                Thread {
+                    if (history) runCatching { SearchHistoryManager.clearAllProfiles(context) }
+                    if (history || tabs) runCatching { TabSessionManager.clearClosed(context) }
+                }.start()
+            }
+            return
+        }
         clearRunning = true
         val remaining = AtomicInteger(1 + (if (cookies) 1 else 0) + (if (cache) 1 else 0))
         val finished: () -> Unit = {
@@ -165,6 +175,7 @@ object PrivacyGuard {
         }
         Thread {
             if (history) runCatching { SearchHistoryManager.clearAllProfiles(context) }
+            if (history || tabs) runCatching { TabSessionManager.clearClosed(context) }
             finished()
         }.start()
         if (cookies) {

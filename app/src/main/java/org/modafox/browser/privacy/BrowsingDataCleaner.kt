@@ -69,10 +69,22 @@ object BrowsingDataCleaner {
 
     @Volatile private var closeTabsSince: Long? = null
 
+    @Volatile private var dismissUndoPending: Boolean = false
+
     private val nonGeckoCacheDirs = setOf(
         "extensions", "favicons", "modafox_blobs", "apk_bundle_thumbs", "image_cache",
         "home_icons", "uploads", "updates"
     )
+
+    fun markDataCleared() {
+        dismissUndoPending = true
+    }
+
+    fun consumeDismissUndoRequest(): Boolean {
+        val pending = dismissUndoPending
+        dismissUndoPending = false
+        return pending
+    }
 
     fun consumeCloseTabsRequest(): Long? {
         val pending = closeTabsSince
@@ -134,9 +146,17 @@ object BrowsingDataCleaner {
                 runCatching {
                     if (allTime) SearchHistoryManager.clear(app)
                     else SearchHistoryManager.deleteSince(app, since)
-                    if (allTime) TabSessionManager.clearClosed(app) else TabSessionManager.deleteClosedSince(app, since)
                 }
             }
+        }
+        if (BrowsingDataType.HISTORY in selection || BrowsingDataType.TABS in selection) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    if (allTime) TabSessionManager.clearClosed(app)
+                    else TabSessionManager.deleteClosedSince(app, since)
+                }
+            }
+            markDataCleared()
         }
         var changedSiteSettings = emptySet<String>()
         if (BrowsingDataType.SITE_SETTINGS in selection) {
@@ -148,7 +168,15 @@ object BrowsingDataCleaner {
             }
         }
         if (allTime) clearAllTime(app, selection) else clearInRange(app, since, selection, visitedSites, changedSiteSettings)
-        if (BrowsingDataType.TABS in selection) closeTabsSince = since
+        if (BrowsingDataType.TABS in selection) {
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    if (allTime) TabSessionManager.clear(app)
+                    else TabSessionManager.deleteSavedTabsSince(app, since)
+                }
+            }
+            closeTabsSince = since
+        }
     }
 
     private suspend fun clearAllTime(app: Context, selection: Set<BrowsingDataType>) {
@@ -205,8 +233,11 @@ object BrowsingDataCleaner {
         val historyUrls = runCatching { SearchHistoryManager.getSince(context, since) }
             .getOrDefault(emptyList())
             .map { it.query }
+        val closedUrls = runCatching { TabSessionManager.loadClosedSince(context, since) }
+            .getOrDefault(emptyList())
+            .map { it.url }
         val tabUrls = openTabs.filter { isTabInRange(it.lastActiveAt, it.isActive, since) }.map { it.url }
-        return (historyUrls + tabUrls)
+        return (historyUrls + closedUrls + tabUrls)
             .filter { it.startsWith("http://") || it.startsWith("https://") }
             .mapNotNull { url -> runCatching { Uri.parse(url).host }.getOrNull()?.takeIf { it.isNotBlank() } }
             .mapNotNull { host -> runCatching { registeredDomain(host) }.getOrNull()?.takeIf { it.isNotBlank() } }

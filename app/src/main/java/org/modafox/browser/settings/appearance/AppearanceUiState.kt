@@ -1,14 +1,14 @@
-package org.modafox.browser.settings.lookandfeel
+package org.modafox.browser.settings.appearance
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-enum class LookAndFeelDialog {
+enum class AppearanceDialog {
     THEME, ACCENT, SURFACE_INTENSITY, ADDRESS_BAR_POSITION, SCROLL_HIDE_MODE
 }
 
-class LookAndFeelUiState(
+class AppearanceUiState(
     initialTheme: String,
     initialAccent: String,
     initialIntensity: String,
@@ -30,5 +30,5 @@ class LookAndFeelUiState(
     var showHomeButton by mutableStateOf(initialShowHomeButton)
     var stripUrlScheme by mutableStateOf(initialStripUrlScheme)
 
-    var openDialog by mutableStateOf<LookAndFeelDialog?>(null)
+    var openDialog by mutableStateOf<AppearanceDialog?>(null)
 }

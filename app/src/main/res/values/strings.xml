@@ -1344,9 +1344,6 @@
     <string name="tab_group_select_tabs">Select Tabs in Group</string>
     <string name="tab_group_ungroup">Ungroup</string>
     <string name="tab_group_close">Close Group</string>
-    <string name="tab_group_collapse_all">Collapse All Groups</string>
-    <string name="tab_group_expand_all">Expand All Groups</string>
-    <string name="tab_group_bar_show">Show Group Bar</string>
     <string name="tab_group_options_desc">Group options</string>
     <string name="tab_group_bar_open_desc">Show %1$s in the tab switcher</string>
     <string name="tab_group_move_title">Move to group</string>
@@ -1371,16 +1368,10 @@
     <string name="tab_group_created_message">Tab group created</string>
     <string name="tab_menu_search_hint">Search tabs</string>
     <string name="tab_menu_search_no_results">No tabs match your search</string>
-    <string name="tab_menu_list_view">Show as list</string>
-    <string name="tab_menu_close_duplicates">Close duplicate tabs</string>
     <string name="tab_menu_recently_closed">Recently closed</string>
     <string name="recently_closed_empty">No recently closed tabs</string>
     <string name="recently_closed_clear_all">Clear all</string>
     <string name="recently_closed_remove_desc">Remove from list</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="one">Closed %1$d duplicate tab</item>
-        <item quantity="other">Closed %1$d duplicate tabs</item>
-    </plurals>
 
     <string name="tab_menu_pin_tab">Pin tab</string>
     <string name="tab_menu_unpin_tab">Unpin tab</string>
@@ -1905,12 +1896,6 @@
     <string name="ext_data_websiteActivity">Your activity on websites</string>
     <string name="ext_data_websiteContent">The content of pages you visit</string>
     <string name="ext_data_technicalAndInteraction">Technical and usage data</string>
-    <string name="pref_dark_reader_theme_hint">If you want the web itself to match your theme, enter the following HEX colors in the Dark Reader extension. Tap a color to copy it.</string>
-    <string name="pref_dark_reader_label_background">Background</string>
-    <string name="pref_dark_reader_label_text">Text</string>
-    <string name="pref_dark_reader_label_scrollbar">Scrollbar</string>
-    <string name="pref_dark_reader_label_selection">Selection</string>
-    <string name="pref_dark_reader_detect_hint">Then open the Dark Reader settings and turn off Detect dark themes so it overrides every website.</string>
     <string name="background_playback_title">Background playback</string>
     <string name="background_playback_summary">Keep audio and video playing when you switch apps or lock your screen</string>
     <string name="about_config_title">about:config</string>
@@ -2302,8 +2287,6 @@
     <string name="settings_tabs_nav_title">Tabs &amp; Navigation</string>
     <string name="settings_tabs_nav_summary">Tab strip, tab groups, gestures, popups</string>
     <string name="settings_appearance_summary">Theme, accent color, homepage, toolbar</string>
-    <string name="privacy_status_active">Protection active</string>
-    <string name="privacy_status_standard">Standard protection</string>
     <string name="privacy_advanced_title">Advanced protection</string>
     <string name="privacy_advanced_summary">Fingerprinting, WebRTC, certificates, isolation</string>
     <string name="download_engine_title">Advanced engine</string>

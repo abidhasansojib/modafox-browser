@@ -164,7 +164,7 @@ import org.modafox.browser.settings.DEST_HOMEPAGE
 import org.modafox.browser.settings.DEST_SEARCH
 import org.modafox.browser.settings.DEST_SUGGESTIONS
 import org.modafox.browser.settings.DEST_TABS_NAV
-import org.modafox.browser.settings.DEST_LOOK_AND_FEEL
+import org.modafox.browser.settings.DEST_APPEARANCE
 import org.modafox.browser.settings.DEST_PRIVACY
 import org.modafox.browser.settings.DEST_SITE_SETTINGS
 import org.modafox.browser.settings.DEST_TRANSLATIONS
@@ -253,7 +253,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     category(DEST_BROWSER, R.string.settings_general_title, R.string.settings_general_summary, Icons.Filled.Tune)
     category(DEST_SEARCH, R.string.pref_category_search, R.string.settings_search_summary, Icons.Filled.Search)
     category(DEST_TABS_NAV, R.string.settings_tabs_nav_title, R.string.settings_tabs_nav_summary, Icons.Filled.Tab)
-    category(DEST_LOOK_AND_FEEL, R.string.pref_category_appearance, R.string.settings_appearance_summary, Icons.Filled.Palette)
+    category(DEST_APPEARANCE, R.string.pref_category_appearance, R.string.settings_appearance_summary, Icons.Filled.Palette)
     category(DEST_ACCESSIBILITY, R.string.accessibility_title, R.string.accessibility_summary, Icons.Filled.Accessibility)
     category(DEST_PRIVACY, R.string.privacy_settings, R.string.privacy_settings_summary, Icons.Filled.Lock)
     category(DEST_SITE_SETTINGS, R.string.site_settings, R.string.site_settings_summary, Icons.Filled.WebAsset)
@@ -267,7 +267,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     }
     category(DEST_ABOUT, R.string.about, null, Icons.Filled.Info)
 
-    page(DEST_LOOK_AND_FEEL, R.string.pref_category_appearance, Icons.Filled.Palette) {
+    page(DEST_APPEARANCE, R.string.pref_category_appearance, Icons.Filled.Palette) {
         item(
             R.string.pref_app_theme_title, R.string.pref_app_theme_summary, R.string.pref_category_appearance,
             listOf(R.string.theme_system, R.string.theme_light, R.string.theme_dark)
@@ -497,7 +497,11 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     }
 
     page(DEST_DOWNLOADS, R.string.download_settings_title, Icons.Filled.Download) {
-        item(R.string.download_saved_locations_title, R.string.download_saved_locations_summary, R.string.download_section_location, icon = Icons.Filled.Folder)
+        item(
+            R.string.download_location_label, R.string.download_saved_locations_summary, R.string.download_section_location,
+            extras = listOf(R.string.download_saved_locations_title, R.string.download_location_option_default),
+            icon = Icons.Filled.Folder
+        )
         item(R.string.download_categorize_title, R.string.download_categorize_summary, R.string.download_section_location, icon = Icons.Filled.Category)
         item(R.string.download_quick_download_title, R.string.download_quick_download_summary, R.string.download_section_general, icon = Icons.Filled.FlashOn)
         item(R.string.download_quick_download_images_title, R.string.download_quick_download_images_summary, R.string.download_section_general, icon = Icons.Filled.Image)

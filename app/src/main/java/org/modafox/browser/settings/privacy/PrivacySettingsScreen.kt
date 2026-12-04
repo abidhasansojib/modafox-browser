@@ -27,14 +27,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import org.modafox.browser.R
 import org.modafox.browser.browser.webview.SecureDns
-import org.modafox.browser.privacy.PrivacyPrefs
 import org.modafox.browser.settings.common.CollapsibleSettingsSection
 import org.modafox.browser.settings.common.RowDivider
 import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.settings.common.SettingsStatusBanner
 import org.modafox.browser.ui.IncognitoIcon
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -75,19 +73,6 @@ fun PrivacySettingsScreen(
     val nothingLabel = stringResource(R.string.clear_on_exit_none)
 
     val etpSummary = stringResource(etpLevelLabel(state.etpLevel))
-    val httpsLabel = stringResource(R.string.https_only)
-    val secureDnsLabel = stringResource(R.string.secure_dns_title)
-    val appLockLabel = stringResource(R.string.app_lock_title)
-    val statusPills = buildList {
-        add(etpSummary)
-        if (state.httpsOnly) add(httpsLabel)
-        if (state.secureDnsMode != SecureDns.MODE_OFF) add(secureDnsLabel)
-        if (state.appLock) add(appLockLabel)
-    }
-    val statusTitle = stringResource(
-        if (state.etpLevel == PrivacyPrefs.ETP_LEVEL_STRICT || state.httpsOnly) R.string.privacy_status_active
-        else R.string.privacy_status_standard
-    )
 
     val advancedSearchTitles = setOf(
         stringResource(R.string.fingerprinting_protection_title),
@@ -98,13 +83,6 @@ fun PrivacySettingsScreen(
     )
 
     SettingsScreenScaffold {
-        SettingsStatusBanner(
-            icon = Icons.Filled.Shield,
-            title = statusTitle,
-            pills = statusPills,
-            colors = colors
-        )
-
         SettingsSectionLabel(stringResource(R.string.privacy_section_tracking))
         SettingsSection(colors.cardBackground) {
             SettingsRow(

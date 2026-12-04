@@ -1219,9 +1219,6 @@
     <string name="tab_group_select_tabs">Sélectionner les onglets du groupe</string>
     <string name="tab_group_ungroup">Dissocier</string>
     <string name="tab_group_close">Fermer le groupe</string>
-    <string name="tab_group_collapse_all">Réduire tous les groupes</string>
-    <string name="tab_group_expand_all">Développer tous les groupes</string>
-    <string name="tab_group_bar_show">Afficher la barre des groupes</string>
     <string name="tab_group_options_desc">Options du groupe</string>
     <string name="tab_group_bar_open_desc">Afficher %1$s dans le sélecteur d\'onglets</string>
     <string name="tab_group_move_title">Déplacer vers le groupe</string>
@@ -1246,16 +1243,10 @@
     <string name="tab_group_created_message">Groupe d\'onglets créé</string>
     <string name="tab_menu_search_hint">Rechercher des onglets</string>
     <string name="tab_menu_search_no_results">Aucun onglet ne correspond à votre recherche</string>
-    <string name="tab_menu_list_view">Afficher sous forme de liste</string>
-    <string name="tab_menu_close_duplicates">Fermer les onglets en double</string>
     <string name="tab_menu_recently_closed">Fermés récemment</string>
     <string name="recently_closed_empty">Aucun onglet fermé récemment</string>
     <string name="recently_closed_clear_all">Tout effacer</string>
     <string name="recently_closed_remove_desc">Retirer de la liste</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="one">%1$d onglet en double fermé</item>
-        <item quantity="other">%1$d onglets en double fermés</item>
-    </plurals>
     <string name="tab_menu_pin_tab">Épingler l\'onglet</string>
     <string name="tab_menu_unpin_tab">Désépingler l\'onglet</string>
     <string name="tab_menu_more_options">Plus d\'options</string>
@@ -1701,12 +1692,6 @@
     <string name="ext_data_websiteActivity">Votre activité sur les sites web</string>
     <string name="ext_data_websiteContent">Le contenu des pages que vous visitez</string>
     <string name="ext_data_technicalAndInteraction">Données techniques et d\'utilisation</string>
-    <string name="pref_dark_reader_theme_hint">Si vous voulez que le web lui-même s\'accorde à votre thème, saisissez les couleurs HEX suivantes dans l\'extension Dark Reader. Appuyez sur une couleur pour la copier.</string>
-    <string name="pref_dark_reader_label_background">Arrière-plan</string>
-    <string name="pref_dark_reader_label_text">Texte</string>
-    <string name="pref_dark_reader_label_scrollbar">Barre de défilement</string>
-    <string name="pref_dark_reader_label_selection">Sélection</string>
-    <string name="pref_dark_reader_detect_hint">Ouvrez ensuite les paramètres de Dark Reader et désactivez «\u00A0Détecter les thèmes sombres\u00A0» pour qu\'il s\'applique à tous les sites web.</string>
     <string name="background_playback_title">Lecture en arrière-plan</string>
     <string name="background_playback_summary">Continuer la lecture de l\'audio et de la vidéo lorsque vous changez d\'application ou verrouillez l\'écran</string>
     <string name="about_config_title">about:config</string>

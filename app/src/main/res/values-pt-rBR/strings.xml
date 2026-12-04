@@ -1243,9 +1243,6 @@
     <string name="tab_group_select_tabs">Selecionar abas do grupo</string>
     <string name="tab_group_ungroup">Desagrupar</string>
     <string name="tab_group_close">Fechar grupo</string>
-    <string name="tab_group_collapse_all">Recolher todos os grupos</string>
-    <string name="tab_group_expand_all">Expandir todos os grupos</string>
-    <string name="tab_group_bar_show">Mostrar barra de grupos</string>
     <string name="tab_group_options_desc">Opções do grupo</string>
     <string name="tab_group_bar_open_desc">Mostrar %1$s no seletor de abas</string>
     <string name="tab_group_move_title">Mover para o grupo</string>
@@ -1270,16 +1267,10 @@
     <string name="tab_group_created_message">Grupo de abas criado</string>
     <string name="tab_menu_search_hint">Pesquisar abas</string>
     <string name="tab_menu_search_no_results">Nenhuma aba corresponde à sua pesquisa</string>
-    <string name="tab_menu_list_view">Mostrar como lista</string>
-    <string name="tab_menu_close_duplicates">Fechar abas duplicadas</string>
     <string name="tab_menu_recently_closed">Fechadas recentemente</string>
     <string name="recently_closed_empty">Nenhuma aba fechada recentemente</string>
     <string name="recently_closed_clear_all">Limpar tudo</string>
     <string name="recently_closed_remove_desc">Remover da lista</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="one">%1$d aba duplicada fechada</item>
-        <item quantity="other">%1$d abas duplicadas fechadas</item>
-    </plurals>
 
     <string name="tab_menu_pin_tab">Fixar aba</string>
     <string name="tab_menu_unpin_tab">Desafixar aba</string>
@@ -1733,12 +1724,6 @@
     <string name="ext_data_websiteActivity">Sua atividade nos sites</string>
     <string name="ext_data_websiteContent">O conteúdo das páginas que você visita</string>
     <string name="ext_data_technicalAndInteraction">Dados técnicos e de uso</string>
-    <string name="pref_dark_reader_theme_hint">Se quiser que a própria web combine com seu tema, digite as cores HEX abaixo na extensão Dark Reader. Toque em uma cor para copiá-la.</string>
-    <string name="pref_dark_reader_label_background">Fundo</string>
-    <string name="pref_dark_reader_label_text">Texto</string>
-    <string name="pref_dark_reader_label_scrollbar">Barra de rolagem</string>
-    <string name="pref_dark_reader_label_selection">Seleção</string>
-    <string name="pref_dark_reader_detect_hint">Depois, abra as configurações do Dark Reader e desative Detect dark themes para que ele seja aplicado em todos os sites.</string>
     <string name="background_playback_title">Reprodução em segundo plano</string>
     <string name="background_playback_summary">Continuar reproduzindo áudio e vídeo quando você muda de app ou bloqueia a tela</string>
     <string name="about_config_title">about:config</string>

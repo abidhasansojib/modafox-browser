@@ -394,7 +394,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF -> updateMediaCaptureEnabledState()
             "show_home_button" -> updateHomeButtonState()
             org.modafox.browser.util.PREF_STRIP_URL_SCHEME -> updateStripUrlSchemeState()
-            org.modafox.browser.tabs.TabGroupPrefs.PREF_SHOW_GROUP_BAR, org.modafox.browser.tabs.TabStripPrefs.PREF_SHOW_TAB_STRIP -> updateTabCount()
+            org.modafox.browser.tabs.TabStripPrefs.PREF_SHOW_TAB_STRIP -> updateTabCount()
             org.modafox.browser.tabs.TabGroupPrefs.PREF_TAB_GROUPS_ENABLED -> applyTabGroupsSetting()
             org.modafox.browser.tabs.TabBarPlacement.PREF_TAB_STRIP_POSITION, org.modafox.browser.tabs.TabBarPlacement.PREF_TAB_GROUP_BAR_POSITION -> updateTabBarPositions()
             "hide_bars_on_scroll" -> {
@@ -642,8 +642,9 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         syncFramelessShortcuts()
         val storedProfile = org.modafox.browser.profiles.ActiveProfile.id(this)
         if (storedProfile != tabManager.activeProfileId) switchProfile(storedProfile)
-        closeInactiveTabs()
-        suspendInactiveTabs()
+        if (org.modafox.browser.privacy.BrowsingDataCleaner.consumeDismissUndoRequest()) {
+            snackbarHostState.currentSnackbarData?.dismiss()
+        }
         org.modafox.browser.privacy.BrowsingDataCleaner.consumeCloseTabsRequest()?.let { since ->
             val activeTabId = tabManager.activeTab?.id
             val ids = tabManager.tabs
@@ -652,8 +653,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                         org.modafox.browser.privacy.BrowsingDataCleaner.isTabInRange(it.lastActiveAt, it.id == activeTabId, since)
                 }
                 .map { it.id }
-            if (ids.isNotEmpty()) closeTabsWithUndo(ids, resources.getQuantityString(R.plurals.tab_menu_closed_tabs, ids.size, ids.size))
+            if (ids.isNotEmpty()) closeTabsSilently(ids)
         }
+        closeInactiveTabs()
+        suspendInactiveTabs()
         updateTabCount()
         if (::swipeRefreshView.isInitialized) updateSwipeRefreshColors(uiState.isIncognito)
         bottomBarAnimator2?.cancel()

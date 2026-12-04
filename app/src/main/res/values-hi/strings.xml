@@ -1243,9 +1243,6 @@
     <string name="tab_group_select_tabs">ग्रुप के टैब चुनें</string>
     <string name="tab_group_ungroup">ग्रुप से अलग करें</string>
     <string name="tab_group_close">ग्रुप बंद करें</string>
-    <string name="tab_group_collapse_all">सभी ग्रुप छोटे करें</string>
-    <string name="tab_group_expand_all">सभी ग्रुप बड़े करें</string>
-    <string name="tab_group_bar_show">ग्रुप बार दिखाएं</string>
     <string name="tab_group_options_desc">ग्रुप के विकल्प</string>
     <string name="tab_group_bar_open_desc">टैब स्विचर में %1$s दिखाएं</string>
     <string name="tab_group_move_title">ग्रुप में ले जाएं</string>
@@ -1270,16 +1267,10 @@
     <string name="tab_group_created_message">टैब ग्रुप बन गया</string>
     <string name="tab_menu_search_hint">टैब खोजें</string>
     <string name="tab_menu_search_no_results">आपकी खोज से मेल खाता कोई टैब नहीं मिला</string>
-    <string name="tab_menu_list_view">सूची के तौर पर दिखाएं</string>
-    <string name="tab_menu_close_duplicates">एक जैसे टैब बंद करें</string>
     <string name="tab_menu_recently_closed">हाल ही में बंद किए गए</string>
     <string name="recently_closed_empty">हाल ही में बंद किया गया कोई टैब नहीं है</string>
     <string name="recently_closed_clear_all">सभी साफ़ करें</string>
     <string name="recently_closed_remove_desc">सूची से हटाएं</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="one">%1$d डुप्लीकेट टैब बंद किया गया</item>
-        <item quantity="other">%1$d डुप्लीकेट टैब बंद किए गए</item>
-    </plurals>
 
     <string name="tab_menu_pin_tab">टैब पिन करें</string>
     <string name="tab_menu_unpin_tab">टैब अनपिन करें</string>
@@ -1733,12 +1724,6 @@
     <string name="ext_data_websiteActivity">वेबसाइटों पर आपकी गतिविधि</string>
     <string name="ext_data_websiteContent">आपके देखे गए पेजों का कॉन्टेंट</string>
     <string name="ext_data_technicalAndInteraction">तकनीकी और इस्तेमाल से जुड़ा डेटा</string>
-    <string name="pref_dark_reader_theme_hint">अगर आप चाहते हैं कि वेबसाइटें भी आपकी थीम से मेल खाएं, तो Dark Reader एक्सटेंशन में ये HEX रंग डालें. किसी रंग को कॉपी करने के लिए उस पर टैप करें.</string>
-    <string name="pref_dark_reader_label_background">बैकग्राउंड</string>
-    <string name="pref_dark_reader_label_text">टेक्स्ट</string>
-    <string name="pref_dark_reader_label_scrollbar">स्क्रॉलबार</string>
-    <string name="pref_dark_reader_label_selection">चुना गया टेक्स्ट</string>
-    <string name="pref_dark_reader_detect_hint">इसके बाद Dark Reader की सेटिंग खोलें और \"Detect dark themes\" बंद करें, ताकि यह हर वेबसाइट पर लागू हो.</string>
     <string name="background_playback_title">बैकग्राउंड में चलाना</string>
     <string name="background_playback_summary">ऐप बदलने या स्क्रीन लॉक करने पर भी ऑडियो और वीडियो चलते रहें</string>
     <string name="about_config_title">about:config</string>

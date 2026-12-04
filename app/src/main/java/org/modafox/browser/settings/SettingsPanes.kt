@@ -42,8 +42,8 @@ import org.modafox.browser.settings.desktopmode.DesktopModeActivity
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import org.modafox.browser.settings.downloads.DownloadSettingsScreen
 import org.modafox.browser.settings.downloads.DownloadSettingsUiState
-import org.modafox.browser.settings.lookandfeel.LookAndFeelScreen
-import org.modafox.browser.settings.lookandfeel.LookAndFeelUiState
+import org.modafox.browser.settings.appearance.AppearanceScreen
+import org.modafox.browser.settings.appearance.AppearanceUiState
 import org.modafox.browser.settings.privacy.PrivacySettingsScreen
 import org.modafox.browser.settings.privacy.PrivacySettingsUiState
 import org.modafox.browser.settings.site.SiteSettingsScreen
@@ -93,10 +93,10 @@ private fun OnResume(action: () -> Unit) {
 }
 
 @Composable
-fun LookAndFeelPane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
+fun AppearancePane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val uiState = remember {
-        LookAndFeelUiState(
+        AppearanceUiState(
             initialTheme = prefs.getString("app_theme", "system") ?: "system",
             initialAccent = prefs.getString("accent_color", "material_you") ?: "material_you",
             initialIntensity = prefs.getString("surface_intensity", "soft_tint") ?: "soft_tint",
@@ -231,7 +231,7 @@ fun LookAndFeelPane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
         )
     }
 
-    LookAndFeelScreen(
+    AppearanceScreen(
         state = uiState,
         onThemeSelected = { newTheme -> uiState.openDialog = null; activity.captureAndRecreate(newTheme) },
         onAccentSelected = { newAccent -> uiState.openDialog = null; activity.captureAndApplyAccentColor(newAccent) },
@@ -859,8 +859,11 @@ fun DownloadSettingsPane(
                 )
             }
             DownloadSavedLocations.setDefault(activity, uri)
+            prefs.edit().putString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_CUSTOM).apply()
+            uiState.locationMode = DownloadSettingsKeys.MODE_CUSTOM
             uiState.customUri = uri
             uiState.savedLocations = DownloadSavedLocations.list(activity)
+            uiState.openDialog = null
         }
     }
 
@@ -928,25 +931,23 @@ fun DownloadSettingsPane(
         onLocationModeSelected = { newMode ->
             prefs.edit().putString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, newMode).apply()
             uiState.locationMode = newMode
-            if (newMode == DownloadSettingsKeys.MODE_CUSTOM && uiState.customUri == null) {
-                val firstSaved = uiState.savedLocations.firstOrNull()
-                if (firstSaved != null) {
-                    DownloadSavedLocations.setDefault(activity, firstSaved)
-                    uiState.customUri = firstSaved
-                } else {
-                    openFolderPicker()
-                }
-            }
+            uiState.openDialog = null
         },
         onFolderRowClick = { openFolderPicker() },
         onSavedLocationSelected = { uri ->
+            prefs.edit().putString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_CUSTOM).apply()
             DownloadSavedLocations.setDefault(activity, uri)
+            uiState.locationMode = DownloadSettingsKeys.MODE_CUSTOM
             uiState.customUri = uri
+            uiState.openDialog = null
         },
         onSavedLocationRemoved = { uri ->
             uiState.customUri = DownloadSavedLocations.remove(activity, uri)
             uiState.savedLocations = DownloadSavedLocations.list(activity)
-            if (uiState.savedLocations.isEmpty()) uiState.locationMode = DownloadSettingsKeys.MODE_DEFAULT
+            if (uiState.savedLocations.isEmpty() || uiState.customUri == null) {
+                prefs.edit().putString(DownloadSettingsKeys.PREF_DOWNLOAD_LOCATION_MODE, DownloadSettingsKeys.MODE_DEFAULT).apply()
+                uiState.locationMode = DownloadSettingsKeys.MODE_DEFAULT
+            }
         },
         onCategorizeDownloadsClick = {
             val newValue = !uiState.categorizeDownloads

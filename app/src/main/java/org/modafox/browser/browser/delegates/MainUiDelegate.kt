@@ -210,8 +210,10 @@ internal fun MainActivity.onSuggestionHistoryDelete(query: String) {
 
 private fun MainActivity.deleteSuggestionHistory(query: String) {
     val bgHandler = suggestionsBgHandler ?: return
+    val profileId = activeProfileId()
     bgHandler.post {
         SearchHistoryManager.delete(this, query)
+        org.modafox.browser.tabs.TabSessionManager.deleteClosedMatching(this, setOf(query), profileId)
         runOnUiThread { if (uiState.searchOverlayOpen) onSearchQueryChanged(uiState.searchQuery) }
     }
 }

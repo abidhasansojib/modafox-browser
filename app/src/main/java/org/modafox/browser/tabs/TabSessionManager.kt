@@ -2,6 +2,8 @@ package org.modafox.browser.tabs
 
 import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
+import org.modafox.browser.history.SearchHistoryManager
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -34,10 +36,30 @@ object TabSessionManager {
 
     private const val PENDING_WRITE_TIMEOUT_MS = 2000L
 
+    private val SEARCH_QUERY_PARAMS = listOf("q", "p", "query", "text", "search", "wd", "k")
+
     @Volatile private var db: TabDatabase? = null
+    @Volatile private var writerThread: Thread? = null
 
     private val writer = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "tab-session-io")
+        Thread(runnable, "tab-session-io").also { writerThread = it }
+    }
+
+    private fun <T> runOnWriter(default: T, block: () -> T): T {
+        if (Thread.currentThread() === writerThread) return runCatching(block).getOrDefault(default)
+        return runCatching {
+            writer.submit<T>(block).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        }.getOrDefault(default)
+    }
+
+    private fun runOnWriterUnit(block: () -> Unit) {
+        if (Thread.currentThread() === writerThread) {
+            runCatching(block)
+            return
+        }
+        runCatching {
+            writer.submit(Runnable { runCatching(block) }).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS)
+        }
     }
 
     private fun db(context: Context): TabDatabase {
@@ -48,43 +70,49 @@ object TabSessionManager {
 
     fun saveAsync(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
         val appContext = context.applicationContext
-        writer.execute { runCatching { save(appContext, tabs, groups) } }
+        writer.execute { runCatching { saveInternal(appContext, tabs, groups) } }
     }
 
     fun clearAsync(context: Context) {
         val appContext = context.applicationContext
-        writer.execute { runCatching { clear(appContext) } }
+        writer.execute { runCatching { clearInternal(appContext) } }
     }
 
     fun addClosedAsync(context: Context, entries: List<ClosedTab>) {
         if (entries.isEmpty()) return
         val appContext = context.applicationContext
-        writer.execute {
-            runCatching {
-                val writable = db(appContext).writableDatabase
-                writable.beginTransaction()
-                try {
-                    entries.forEach { entry ->
-                        val values = ContentValues().apply {
-                            put(TabDatabase.COL_URL, entry.url)
-                            put(TabDatabase.COL_TITLE, entry.title)
-                            put(TabDatabase.COL_PROFILE_ID, entry.profileId)
-                            put(TabDatabase.COL_CLOSED_GROUP_NAME, entry.groupName)
-                            put(TabDatabase.COL_CLOSED_GROUP_COLOR, entry.groupColor)
-                            put(TabDatabase.COL_CLOSED_AT, entry.closedAt)
-                        }
-                        writable.insert(TabDatabase.CLOSED_TABLE, null, values)
-                    }
-                    writable.execSQL(
-                        "DELETE FROM ${TabDatabase.CLOSED_TABLE} WHERE ${TabDatabase.COL_ID} NOT IN " +
-                            "(SELECT ${TabDatabase.COL_ID} FROM ${TabDatabase.CLOSED_TABLE} " +
-                            "ORDER BY ${TabDatabase.COL_CLOSED_AT} DESC, ${TabDatabase.COL_ID} DESC LIMIT $MAX_CLOSED_TABS)"
-                    )
-                    writable.setTransactionSuccessful()
-                } finally {
-                    writable.endTransaction()
+        writer.execute { runCatching { addClosedInternal(appContext, entries) } }
+    }
+
+    fun addClosed(context: Context, entries: List<ClosedTab>) {
+        if (entries.isEmpty()) return
+        val appContext = context.applicationContext
+        runOnWriterUnit { addClosedInternal(appContext, entries) }
+    }
+
+    private fun addClosedInternal(appContext: Context, entries: List<ClosedTab>) {
+        val writable = db(appContext).writableDatabase
+        writable.beginTransaction()
+        try {
+            entries.forEach { entry ->
+                val values = ContentValues().apply {
+                    put(TabDatabase.COL_URL, entry.url)
+                    put(TabDatabase.COL_TITLE, entry.title)
+                    put(TabDatabase.COL_PROFILE_ID, entry.profileId)
+                    put(TabDatabase.COL_CLOSED_GROUP_NAME, entry.groupName)
+                    put(TabDatabase.COL_CLOSED_GROUP_COLOR, entry.groupColor)
+                    put(TabDatabase.COL_CLOSED_AT, entry.closedAt)
                 }
+                writable.insert(TabDatabase.CLOSED_TABLE, null, values)
             }
+            writable.execSQL(
+                "DELETE FROM ${TabDatabase.CLOSED_TABLE} WHERE ${TabDatabase.COL_ID} NOT IN " +
+                    "(SELECT ${TabDatabase.COL_ID} FROM ${TabDatabase.CLOSED_TABLE} " +
+                    "ORDER BY ${TabDatabase.COL_CLOSED_AT} DESC, ${TabDatabase.COL_ID} DESC LIMIT $MAX_CLOSED_TABS)"
+            )
+            writable.setTransactionSuccessful()
+        } finally {
+            writable.endTransaction()
         }
     }
 
@@ -116,11 +144,20 @@ object TabSessionManager {
 
     fun clearClosedAsync(context: Context) {
         val appContext = context.applicationContext
-        writer.execute { runCatching { clearClosed(appContext) } }
+        writer.execute { runCatching { clearClosedInternal(appContext) } }
     }
 
     fun loadClosed(context: Context): List<ClosedTab> {
         awaitPendingWrites()
+        return queryClosed(context, null, null)
+    }
+
+    fun loadClosedSince(context: Context, since: Long): List<ClosedTab> {
+        awaitPendingWrites()
+        return queryClosed(context, "${TabDatabase.COL_CLOSED_AT} >= ?", arrayOf(since.toString()))
+    }
+
+    private fun queryClosed(context: Context, selection: String?, selectionArgs: Array<String>?): List<ClosedTab> {
         val cursor = db(context).readableDatabase.query(
             TabDatabase.CLOSED_TABLE,
             arrayOf(
@@ -132,7 +169,7 @@ object TabSessionManager {
                 TabDatabase.COL_CLOSED_GROUP_COLOR,
                 TabDatabase.COL_CLOSED_AT
             ),
-            null, null, null, null,
+            selection, selectionArgs, null, null,
             "${TabDatabase.COL_CLOSED_AT} DESC, ${TabDatabase.COL_ID} ASC"
         )
         val list = mutableListOf<ClosedTab>()
@@ -155,22 +192,127 @@ object TabSessionManager {
     }
 
     fun clearClosed(context: Context) {
-        db(context).writableDatabase.delete(TabDatabase.CLOSED_TABLE, null, null)
+        val appContext = context.applicationContext
+        runOnWriterUnit { clearClosedInternal(appContext) }
+    }
+
+    private fun clearClosedInternal(appContext: Context) {
+        db(appContext).writableDatabase.delete(TabDatabase.CLOSED_TABLE, null, null)
+    }
+
+    fun clearClosedForProfile(context: Context, profileId: String) {
+        val appContext = context.applicationContext
+        runOnWriterUnit {
+            db(appContext).writableDatabase.delete(
+                TabDatabase.CLOSED_TABLE,
+                "${TabDatabase.COL_PROFILE_ID} = ?",
+                arrayOf(profileId)
+            )
+        }
     }
 
     fun deleteClosedSince(context: Context, since: Long) {
-        db(context).writableDatabase.delete(
-            TabDatabase.CLOSED_TABLE,
-            "${TabDatabase.COL_CLOSED_AT} >= ?",
-            arrayOf(since.toString())
-        )
+        val appContext = context.applicationContext
+        runOnWriterUnit {
+            db(appContext).writableDatabase.delete(
+                TabDatabase.CLOSED_TABLE,
+                "${TabDatabase.COL_CLOSED_AT} >= ?",
+                arrayOf(since.toString())
+            )
+        }
+    }
+
+    fun deleteClosedMatching(context: Context, queries: Set<String>, profileId: String): List<ClosedTab> {
+        if (queries.isEmpty()) return emptyList()
+        val appContext = context.applicationContext
+        return runOnWriter(emptyList()) {
+            val existing = queryClosed(appContext, "${TabDatabase.COL_PROFILE_ID} = ?", arrayOf(profileId))
+            if (existing.isEmpty()) return@runOnWriter emptyList()
+            val urlTargets = HashSet<String>()
+            val searchTargets = HashSet<String>()
+            queries.forEach { raw ->
+                val trimmed = raw.trim()
+                if (trimmed.isEmpty()) return@forEach
+                if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                    urlTargets.add(trimmed)
+                    urlTargets.add(trimmed.trimEnd('/'))
+                } else {
+                    searchTargets.add(trimmed.lowercase())
+                }
+            }
+            val matched = existing.filter { entry ->
+                entry.url in urlTargets ||
+                    entry.url.trimEnd('/') in urlTargets ||
+                    (searchTargets.isNotEmpty() &&
+                        SearchHistoryManager.isSearchEngineUrl(appContext, entry.url) &&
+                        extractSearchQuery(entry.url) in searchTargets)
+            }
+            if (matched.isEmpty()) return@runOnWriter emptyList()
+            val writable = db(appContext).writableDatabase
+            writable.beginTransaction()
+            try {
+                matched.forEach { entry ->
+                    writable.delete(
+                        TabDatabase.CLOSED_TABLE,
+                        "${TabDatabase.COL_ID} = ?",
+                        arrayOf(entry.id.toString())
+                    )
+                }
+                writable.setTransactionSuccessful()
+            } finally {
+                writable.endTransaction()
+            }
+            matched
+        }
+    }
+
+    private fun extractSearchQuery(url: String): String? {
+        val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return null
+        for (param in SEARCH_QUERY_PARAMS) {
+            val value = uri.getQueryParameter(param)?.trim()
+            if (!value.isNullOrEmpty()) return value.lowercase()
+        }
+        return null
+    }
+
+    fun deleteSavedTabsSince(context: Context, since: Long) {
+        val appContext = context.applicationContext
+        runOnWriterUnit {
+            if (since <= 0L) {
+                clearInternal(appContext)
+                return@runOnWriterUnit
+            }
+            val writable = db(appContext).writableDatabase
+            writable.beginTransaction()
+            try {
+                writable.delete(
+                    TabDatabase.TABLE,
+                    "${TabDatabase.COL_ACTIVE} = 1 OR ${TabDatabase.COL_LAST_ACTIVE} >= ?",
+                    arrayOf(since.toString())
+                )
+                writable.execSQL(
+                    "DELETE FROM ${TabDatabase.GROUPS_TABLE} WHERE ${TabDatabase.COL_GROUP_ID} NOT IN " +
+                        "(SELECT DISTINCT ${TabDatabase.COL_GROUP_ID} FROM ${TabDatabase.TABLE} " +
+                        "WHERE ${TabDatabase.COL_GROUP_ID} IS NOT NULL)"
+                )
+                writable.setTransactionSuccessful()
+            } finally {
+                writable.endTransaction()
+            }
+        }
     }
 
     fun awaitPendingWrites() {
+        if (Thread.currentThread() === writerThread) return
         runCatching { writer.submit(Runnable {}).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }
     }
 
     fun save(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
+        val appContext = context.applicationContext
+        runOnWriterUnit { saveInternal(appContext, tabs, groups) }
+    }
+
+    private fun saveInternal(context: Context, tabs: List<SavedTab>, groups: List<TabGroup>) {
         val writable = db(context).writableDatabase
         writable.beginTransaction()
         try {
@@ -208,6 +350,7 @@ object TabSessionManager {
     }
 
     fun load(context: Context): List<SavedTab> {
+        awaitPendingWrites()
         val cursor = db(context).readableDatabase.query(
             TabDatabase.TABLE,
             arrayOf(
@@ -248,6 +391,7 @@ object TabSessionManager {
     }
 
     fun loadGroups(context: Context): List<TabGroup> {
+        awaitPendingWrites()
         val cursor = db(context).readableDatabase.query(
             TabDatabase.GROUPS_TABLE,
             arrayOf(
@@ -276,6 +420,7 @@ object TabSessionManager {
     }
 
     fun isEmpty(context: Context): Boolean {
+        awaitPendingWrites()
         val cursor = db(context).readableDatabase.query(
             TabDatabase.TABLE,
             arrayOf(TabDatabase.COL_ID),
@@ -286,12 +431,20 @@ object TabSessionManager {
     }
 
     fun removeProfile(context: Context, profileId: String) {
-        val writable = db(context).writableDatabase
-        writable.delete(TabDatabase.TABLE, "${TabDatabase.COL_PROFILE_ID} = ?", arrayOf(profileId))
-        writable.delete(TabDatabase.CLOSED_TABLE, "${TabDatabase.COL_PROFILE_ID} = ?", arrayOf(profileId))
+        val appContext = context.applicationContext
+        runOnWriterUnit {
+            val writable = db(appContext).writableDatabase
+            writable.delete(TabDatabase.TABLE, "${TabDatabase.COL_PROFILE_ID} = ?", arrayOf(profileId))
+            writable.delete(TabDatabase.CLOSED_TABLE, "${TabDatabase.COL_PROFILE_ID} = ?", arrayOf(profileId))
+        }
     }
 
     fun clear(context: Context) {
+        val appContext = context.applicationContext
+        runOnWriterUnit { clearInternal(appContext) }
+    }
+
+    private fun clearInternal(context: Context) {
         val writable = db(context).writableDatabase
         writable.delete(TabDatabase.TABLE, null, null)
         writable.delete(TabDatabase.GROUPS_TABLE, null, null)

@@ -1223,9 +1223,6 @@
     <string name="tab_group_select_tabs">Pilih Tab dalam Grup</string>
     <string name="tab_group_ungroup">Pisahkan Grup</string>
     <string name="tab_group_close">Tutup Grup</string>
-    <string name="tab_group_collapse_all">Ciutkan Semua Grup</string>
-    <string name="tab_group_expand_all">Luaskan Semua Grup</string>
-    <string name="tab_group_bar_show">Tampilkan Bilah Grup</string>
     <string name="tab_group_options_desc">Opsi grup</string>
     <string name="tab_group_bar_open_desc">Tampilkan %1$s di pengalih tab</string>
     <string name="tab_group_move_title">Pindahkan ke grup</string>
@@ -1249,15 +1246,10 @@
     <string name="tab_group_created_message">Grup tab dibuat</string>
     <string name="tab_menu_search_hint">Cari tab</string>
     <string name="tab_menu_search_no_results">Tidak ada tab yang cocok dengan penelusuran Anda</string>
-    <string name="tab_menu_list_view">Tampilkan sebagai daftar</string>
-    <string name="tab_menu_close_duplicates">Tutup tab duplikat</string>
     <string name="tab_menu_recently_closed">Baru saja ditutup</string>
     <string name="recently_closed_empty">Tidak ada tab yang baru saja ditutup</string>
     <string name="recently_closed_clear_all">Hapus semua</string>
     <string name="recently_closed_remove_desc">Hapus dari daftar</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="other">%1$d tab duplikat ditutup</item>
-    </plurals>
 
     <string name="tab_menu_pin_tab">Sematkan tab</string>
     <string name="tab_menu_unpin_tab">Lepas sematan tab</string>
@@ -1710,12 +1702,6 @@
     <string name="ext_data_websiteActivity">Aktivitas Anda di situs</string>
     <string name="ext_data_websiteContent">Isi halaman yang Anda kunjungi</string>
     <string name="ext_data_technicalAndInteraction">Data teknis dan penggunaan</string>
-    <string name="pref_dark_reader_theme_hint">Jika Anda ingin tampilan web juga mengikuti tema Anda, masukkan warna HEX berikut di ekstensi Dark Reader. Ketuk warna untuk menyalinnya.</string>
-    <string name="pref_dark_reader_label_background">Latar belakang</string>
-    <string name="pref_dark_reader_label_text">Teks</string>
-    <string name="pref_dark_reader_label_scrollbar">Scrollbar</string>
-    <string name="pref_dark_reader_label_selection">Pilihan</string>
-    <string name="pref_dark_reader_detect_hint">Lalu buka setelan Dark Reader dan nonaktifkan Detect dark themes agar diterapkan ke setiap situs.</string>
     <string name="background_playback_title">Putar di latar belakang</string>
     <string name="background_playback_summary">Audio dan video tetap diputar saat Anda beralih aplikasi atau mengunci layar</string>
     <string name="about_config_title">about:config</string>

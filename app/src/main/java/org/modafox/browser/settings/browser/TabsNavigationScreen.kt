@@ -25,10 +25,10 @@ import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
-import org.modafox.browser.settings.lookandfeel.BackCloseTabDialog
-import org.modafox.browser.settings.lookandfeel.ExitConfirmationDialog
-import org.modafox.browser.settings.lookandfeel.PopupAlertStyleDialog
-import org.modafox.browser.settings.lookandfeel.TabBarPositionDialog
+import org.modafox.browser.settings.appearance.BackCloseTabDialog
+import org.modafox.browser.settings.appearance.ExitConfirmationDialog
+import org.modafox.browser.settings.appearance.PopupAlertStyleDialog
+import org.modafox.browser.settings.appearance.TabBarPositionDialog
 import org.modafox.browser.tabs.InactiveTabsPolicy
 import org.modafox.browser.tabs.TabSuspendPolicy
 import org.modafox.browser.tabs.TabBarPlacement

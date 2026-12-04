@@ -1219,9 +1219,6 @@
     <string name="tab_group_select_tabs">Tabs in der Gruppe auswählen</string>
     <string name="tab_group_ungroup">Gruppierung aufheben</string>
     <string name="tab_group_close">Gruppe schließen</string>
-    <string name="tab_group_collapse_all">Alle Gruppen einklappen</string>
-    <string name="tab_group_expand_all">Alle Gruppen ausklappen</string>
-    <string name="tab_group_bar_show">Gruppenleiste anzeigen</string>
     <string name="tab_group_options_desc">Gruppenoptionen</string>
     <string name="tab_group_bar_open_desc">%1$s in der Tab-Übersicht anzeigen</string>
     <string name="tab_group_move_title">In Gruppe verschieben</string>
@@ -1246,16 +1243,10 @@
     <string name="tab_group_created_message">Tab-Gruppe erstellt</string>
     <string name="tab_menu_search_hint">Tabs durchsuchen</string>
     <string name="tab_menu_search_no_results">Keine Tabs entsprechen deiner Suche</string>
-    <string name="tab_menu_list_view">Als Liste anzeigen</string>
-    <string name="tab_menu_close_duplicates">Doppelte Tabs schließen</string>
     <string name="tab_menu_recently_closed">Zuletzt geschlossen</string>
     <string name="recently_closed_empty">Keine kürzlich geschlossenen Tabs</string>
     <string name="recently_closed_clear_all">Alle löschen</string>
     <string name="recently_closed_remove_desc">Aus der Liste entfernen</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="one">%1$d doppelter Tab geschlossen</item>
-        <item quantity="other">%1$d doppelte Tabs geschlossen</item>
-    </plurals>
     <string name="tab_menu_pin_tab">Tab anheften</string>
     <string name="tab_menu_unpin_tab">Tab lösen</string>
     <string name="tab_menu_more_options">Weitere Optionen</string>
@@ -1701,12 +1692,6 @@
     <string name="ext_data_websiteActivity">Deine Aktivität auf Websites</string>
     <string name="ext_data_websiteContent">Der Inhalt der von dir besuchten Seiten</string>
     <string name="ext_data_technicalAndInteraction">Technische Daten und Nutzungsdaten</string>
-    <string name="pref_dark_reader_theme_hint">Wenn du möchtest, dass das Web selbst zu deinem Design passt, gib die folgenden HEX-Farben in der Erweiterung Dark Reader ein. Tippe auf eine Farbe, um sie zu kopieren.</string>
-    <string name="pref_dark_reader_label_background">Hintergrund</string>
-    <string name="pref_dark_reader_label_text">Text</string>
-    <string name="pref_dark_reader_label_scrollbar">Scrollleiste</string>
-    <string name="pref_dark_reader_label_selection">Auswahl</string>
-    <string name="pref_dark_reader_detect_hint">Öffne dann die Dark-Reader-Einstellungen und schalte „Dunkle Designs erkennen“ aus, damit es alle Websites überschreibt.</string>
     <string name="background_playback_title">Wiedergabe im Hintergrund</string>
     <string name="background_playback_summary">Audio und Video weiter abspielen, wenn du die App wechselst oder den Bildschirm sperrst</string>
     <string name="about_config_title">about:config</string>

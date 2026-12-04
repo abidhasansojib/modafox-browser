@@ -1199,9 +1199,6 @@
     <string name="tab_group_select_tabs">选择组内标签页</string>
     <string name="tab_group_ungroup">取消分组</string>
     <string name="tab_group_close">关闭分组</string>
-    <string name="tab_group_collapse_all">折叠所有分组</string>
-    <string name="tab_group_expand_all">展开所有分组</string>
-    <string name="tab_group_bar_show">显示分组栏</string>
     <string name="tab_group_options_desc">分组选项</string>
     <string name="tab_group_bar_open_desc">在标签页切换视图中显示 %1$s</string>
     <string name="tab_group_move_title">移动到分组</string>
@@ -1225,15 +1222,10 @@
     <string name="tab_group_created_message">已创建标签页分组</string>
     <string name="tab_menu_search_hint">搜索标签页</string>
     <string name="tab_menu_search_no_results">暂无内容</string>
-    <string name="tab_menu_list_view">以列表形式显示</string>
-    <string name="tab_menu_close_duplicates">关闭重复标签页</string>
     <string name="tab_menu_recently_closed">最近关闭</string>
     <string name="recently_closed_empty">没有最近关闭的标签页</string>
     <string name="recently_closed_clear_all">全部清除</string>
     <string name="recently_closed_remove_desc">从列表中移除</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="other">已关闭 %1$d 个重复标签页</item>
-    </plurals>
     <string name="tab_menu_pin_tab">固定标签页</string>
     <string name="tab_menu_unpin_tab">取消固定标签页</string>
     <string name="tab_menu_more_options">更多选项</string>
@@ -1678,12 +1670,6 @@
     <string name="ext_data_websiteActivity">您在网站上的活动</string>
     <string name="ext_data_websiteContent">您访问的页面内容</string>
     <string name="ext_data_technicalAndInteraction">技术和使用数据</string>
-    <string name="pref_dark_reader_theme_hint">如果希望网页本身也与您的主题保持一致，请在 Dark Reader 扩展中输入以下 HEX 颜色值。点按颜色即可复制。</string>
-    <string name="pref_dark_reader_label_background">背景</string>
-    <string name="pref_dark_reader_label_text">文字</string>
-    <string name="pref_dark_reader_label_scrollbar">滚动条</string>
-    <string name="pref_dark_reader_label_selection">选中内容</string>
-    <string name="pref_dark_reader_detect_hint">然后打开 Dark Reader 设置，关闭“检测深色主题”，这样它就会覆盖所有网站。</string>
     <string name="background_playback_title">后台媒体播放</string>
     <string name="background_playback_summary">切换应用或锁定屏幕时，继续播放音频和视频</string>
     <string name="about_config_title">about:config</string>

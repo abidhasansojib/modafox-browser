@@ -1252,9 +1252,6 @@
     <string name="tab_group_select_tabs">Seleccionar pestañas del grupo</string>
     <string name="tab_group_ungroup">Desagrupar</string>
     <string name="tab_group_close">Cerrar grupo</string>
-    <string name="tab_group_collapse_all">Contraer todos los grupos</string>
-    <string name="tab_group_expand_all">Expandir todos los grupos</string>
-    <string name="tab_group_bar_show">Mostrar barra de grupo</string>
     <string name="tab_group_options_desc">Opciones del grupo</string>
     <string name="tab_group_bar_open_desc">Ver %1$s en el selector de pestañas</string>
     <string name="tab_group_move_title">Mover a un grupo</string>
@@ -1279,16 +1276,10 @@
     <string name="tab_group_created_message">Grupo de pestañas creado</string>
     <string name="tab_menu_search_hint">Buscar pestañas</string>
     <string name="tab_menu_search_no_results">Ninguna pestaña coincide con tu búsqueda</string>
-    <string name="tab_menu_list_view">Ver como lista</string>
-    <string name="tab_menu_close_duplicates">Cerrar pestañas duplicadas</string>
     <string name="tab_menu_recently_closed">Cerradas recientemente</string>
     <string name="recently_closed_empty">No hay pestañas cerradas recientemente</string>
     <string name="recently_closed_clear_all">Borrar todo</string>
     <string name="recently_closed_remove_desc">Quitar de la lista</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="one">Se cerró %1$d pestaña duplicada</item>
-        <item quantity="other">Se cerraron %1$d pestañas duplicadas</item>
-    </plurals>
 
     <string name="tab_menu_pin_tab">Fijar pestaña</string>
     <string name="tab_menu_unpin_tab">Desfijar pestaña</string>
@@ -1767,12 +1758,6 @@
     <string name="ext_data_websiteActivity">Tu actividad en sitios web</string>
     <string name="ext_data_websiteContent">El contenido de las páginas que visitas</string>
     <string name="ext_data_technicalAndInteraction">Datos técnicos y de uso</string>
-    <string name="pref_dark_reader_theme_hint">Si quieres que las páginas web también combinen con tu tema, introduce estos colores HEX en la extensión Dark Reader. Toca un color para copiarlo.</string>
-    <string name="pref_dark_reader_label_background">Fondo</string>
-    <string name="pref_dark_reader_label_text">Texto</string>
-    <string name="pref_dark_reader_label_scrollbar">Barra de desplazamiento</string>
-    <string name="pref_dark_reader_label_selection">Selección</string>
-    <string name="pref_dark_reader_detect_hint">Después, abre los ajustes de Dark Reader y desactiva Detectar temas oscuros para que se aplique a todos los sitios web.</string>
     <string name="background_playback_title">Reproducción en segundo plano</string>
     <string name="background_playback_summary">Sigue reproduciendo audio y video cuando cambias de app o bloqueas la pantalla</string>
     <string name="about_config_title">about:config</string>

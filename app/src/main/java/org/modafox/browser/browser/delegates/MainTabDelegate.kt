@@ -88,11 +88,13 @@ internal fun MainActivity.saveTabs() {
 internal fun MainActivity.discardSavedTabs() {
     TabSessionManager.awaitPendingWrites()
     TabSessionManager.clear(this)
+    TabSessionManager.clearClosed(this)
     TabThumbnailCache.pruneDisk(this, emptySet())
 }
 
 internal fun MainActivity.discardSavedTabsAsync() {
     TabSessionManager.clearAsync(this)
+    TabSessionManager.clearClosedAsync(this)
     TabThumbnailCache.pruneDisk(this, emptySet())
 }
 

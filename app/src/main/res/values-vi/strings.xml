@@ -1199,9 +1199,6 @@
     <string name="tab_group_select_tabs">Chọn các thẻ trong nhóm</string>
     <string name="tab_group_ungroup">Bỏ nhóm</string>
     <string name="tab_group_close">Đóng nhóm</string>
-    <string name="tab_group_collapse_all">Thu gọn tất cả nhóm</string>
-    <string name="tab_group_expand_all">Mở rộng tất cả nhóm</string>
-    <string name="tab_group_bar_show">Hiện thanh nhóm</string>
     <string name="tab_group_options_desc">Tùy chọn nhóm</string>
     <string name="tab_group_bar_open_desc">Hiện %1$s trong trình chuyển thẻ</string>
     <string name="tab_group_move_title">Chuyển đến nhóm</string>
@@ -1225,15 +1222,10 @@
     <string name="tab_group_created_message">Đã tạo nhóm thẻ</string>
     <string name="tab_menu_search_hint">Tìm thẻ</string>
     <string name="tab_menu_search_no_results">Không có thẻ nào khớp với tìm kiếm của bạn</string>
-    <string name="tab_menu_list_view">Hiện dạng danh sách</string>
-    <string name="tab_menu_close_duplicates">Đóng các thẻ trùng lặp</string>
     <string name="tab_menu_recently_closed">Mới đóng gần đây</string>
     <string name="recently_closed_empty">Không có thẻ nào mới đóng gần đây</string>
     <string name="recently_closed_clear_all">Xóa tất cả</string>
     <string name="recently_closed_remove_desc">Xóa khỏi danh sách</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="other">Đã đóng %1$d thẻ trùng lặp</item>
-    </plurals>
     <string name="tab_menu_pin_tab">Ghim thẻ</string>
     <string name="tab_menu_unpin_tab">Bỏ ghim thẻ</string>
     <string name="tab_menu_more_options">Tùy chọn khác</string>
@@ -1678,12 +1670,6 @@
     <string name="ext_data_websiteActivity">Hoạt động của bạn trên các trang web</string>
     <string name="ext_data_websiteContent">Nội dung của các trang bạn truy cập</string>
     <string name="ext_data_technicalAndInteraction">Dữ liệu kỹ thuật và sử dụng</string>
-    <string name="pref_dark_reader_theme_hint">Nếu bạn muốn chính trang web cũng khớp với chủ đề của mình, hãy nhập các màu HEX sau vào tiện ích mở rộng Dark Reader. Chạm vào một màu để sao chép.</string>
-    <string name="pref_dark_reader_label_background">Nền</string>
-    <string name="pref_dark_reader_label_text">Văn bản</string>
-    <string name="pref_dark_reader_label_scrollbar">Thanh cuộn</string>
-    <string name="pref_dark_reader_label_selection">Vùng chọn</string>
-    <string name="pref_dark_reader_detect_hint">Sau đó mở cài đặt Dark Reader và tắt Phát hiện chủ đề tối để nó áp dụng lên mọi trang web.</string>
     <string name="background_playback_title">Phát nền</string>
     <string name="background_playback_summary">Giữ âm thanh và video tiếp tục phát khi bạn chuyển ứng dụng hoặc khóa màn hình</string>
     <string name="about_config_title">about:config</string>

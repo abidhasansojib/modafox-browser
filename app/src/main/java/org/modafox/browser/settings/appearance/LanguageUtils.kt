@@ -1,4 +1,4 @@
-package org.modafox.browser.settings.lookandfeel
+package org.modafox.browser.settings.appearance
 
 import androidx.annotation.StringRes
 import org.modafox.browser.R

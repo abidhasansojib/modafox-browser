@@ -61,7 +61,7 @@ import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
-internal const val DEST_LOOK_AND_FEEL = "look_and_feel"
+internal const val DEST_APPEARANCE = "appearance"
 internal const val DEST_BROWSER = "browser"
 internal const val DEST_SEARCH = "search"
 internal const val DEST_TABS_NAV = "tabs_nav"
@@ -291,7 +291,7 @@ private fun SettingsListPane(
                     onGeneralClick = { onNavigate(DEST_BROWSER, null) },
                     onSearchSettingsClick = { onNavigate(DEST_SEARCH, null) },
                     onTabsNavClick = { onNavigate(DEST_TABS_NAV, null) },
-                    onAppearanceClick = { onNavigate(DEST_LOOK_AND_FEEL, null) },
+                    onAppearanceClick = { onNavigate(DEST_APPEARANCE, null) },
                     onAccessibilityClick = { onNavigate(DEST_ACCESSIBILITY, null) },
                     onPrivacyClick = { onNavigate(DEST_PRIVACY, null) },
                     onSiteSettingsClick = { onNavigate(DEST_SITE_SETTINGS, null) },
@@ -322,7 +322,7 @@ private fun SettingsDetailPane(
         Box(Modifier.weight(1f)) {
             CompositionLocalProvider(LocalSettingsSearchTarget provides searchTarget) {
                 when (destination) {
-                    DEST_LOOK_AND_FEEL -> LookAndFeelPane(activity, onHomepageClick = { onNavigate(DEST_HOMEPAGE) })
+                    DEST_APPEARANCE -> AppearancePane(activity, onHomepageClick = { onNavigate(DEST_HOMEPAGE) })
                     DEST_ACCESSIBILITY -> AccessibilityPane(activity)
                     DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) })
                     DEST_SEARCH -> org.modafox.browser.settings.browser.SearchSettingsPane(activity, onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) })
@@ -347,7 +347,7 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
     DEST_BROWSER, DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> MainSettingsEntry.GENERAL
     DEST_SEARCH, DEST_SUGGESTIONS -> MainSettingsEntry.SEARCH
     DEST_TABS_NAV -> MainSettingsEntry.TABS_NAV
-    DEST_LOOK_AND_FEEL, DEST_HOMEPAGE -> MainSettingsEntry.APPEARANCE
+    DEST_APPEARANCE, DEST_HOMEPAGE -> MainSettingsEntry.APPEARANCE
     DEST_ACCESSIBILITY -> MainSettingsEntry.ACCESSIBILITY
     DEST_PRIVACY -> MainSettingsEntry.PRIVACY
     DEST_SITE_SETTINGS -> MainSettingsEntry.SITE_SETTINGS
@@ -359,14 +359,14 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
 
 private fun parentDestination(destination: String): String? = when (destination) {
     DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> DEST_BROWSER
-    DEST_HOMEPAGE -> DEST_LOOK_AND_FEEL
+    DEST_HOMEPAGE -> DEST_APPEARANCE
     DEST_SUGGESTIONS -> DEST_SEARCH
     DEST_DOWNLOAD_ENGINE -> DEST_DOWNLOADS
     else -> null
 }
 
 private fun destinationTitleRes(destination: String): Int = when (destination) {
-    DEST_LOOK_AND_FEEL -> R.string.pref_category_appearance
+    DEST_APPEARANCE -> R.string.pref_category_appearance
     DEST_ACCESSIBILITY -> R.string.accessibility_title
     DEST_BROWSER -> R.string.settings_general_title
     DEST_SEARCH -> R.string.pref_category_search

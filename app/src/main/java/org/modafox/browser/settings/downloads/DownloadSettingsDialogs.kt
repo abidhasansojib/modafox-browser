@@ -1,6 +1,8 @@
 package org.modafox.browser.settings.downloads
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.CreateNewFolder
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Warning
 import androidx.core.graphics.drawable.toBitmap
 
@@ -20,6 +22,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,8 +38,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
@@ -46,13 +51,118 @@ import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.common.SettingsPickerOptionBottomSpacing
 import org.modafox.browser.settings.common.SettingsPickerOptionContentPadding
 import org.modafox.browser.settings.common.SettingsSection
+import org.modafox.browser.downloads.DEFAULT_DOWNLOAD_PATH
 import org.modafox.browser.downloads.SPEED_LIMIT_UNIT_KB
 import org.modafox.browser.downloads.SPEED_LIMIT_UNIT_MB
+import org.modafox.browser.downloads.uriToDisplayPath
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 private val OptionContentPadding = SettingsPickerOptionContentPadding
 private val OptionBottomSpacing = SettingsPickerOptionBottomSpacing
+
+@Composable
+fun DownloadLocationDialog(
+    locationMode: String,
+    customUri: android.net.Uri?,
+    savedLocations: List<android.net.Uri>,
+    storageInfoText: String,
+    hideStatusBar: Boolean, hideSystemNavigation: Boolean,
+    onSelectDefault: () -> Unit,
+    onSelectSaved: (android.net.Uri) -> Unit,
+    onRemoveSaved: (android.net.Uri) -> Unit,
+    onAddFolder: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    val isDefault = locationMode != DownloadSettingsKeys.MODE_CUSTOM || customUri == null
+    ModaFoxDialog(
+        title = stringResource(R.string.download_location_label),
+        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+        onDismiss = onDismiss
+    ) {
+        if (storageInfoText.isNotBlank()) {
+            Text(
+                storageInfoText,
+                color = colors.secondaryText,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 10.dp)
+            )
+        }
+        SelectableCard(
+            selected = isDefault,
+            onClick = onSelectDefault,
+            cardBackground = colors.surfaceVariant,
+            primary = colors.primary,
+            contentPadding = OptionContentPadding,
+            bottomSpacing = OptionBottomSpacing
+        ) {
+            Column(Modifier.weight(1f).padding(start = 4.dp, end = 8.dp)) {
+                Text(
+                    stringResource(R.string.download_location_option_default),
+                    color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold
+                )
+                Text(
+                    DEFAULT_DOWNLOAD_PATH,
+                    color = colors.secondaryText, fontSize = 12.sp, fontFamily = FontFamily.Monospace,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+            CheckSlot(isDefault, colors.primary)
+        }
+        savedLocations.forEach { uri ->
+            val selected = !isDefault && uri == customUri
+            SelectableCard(
+                selected = selected,
+                onClick = { onSelectSaved(uri) },
+                cardBackground = colors.surfaceVariant,
+                primary = colors.primary,
+                contentPadding = OptionContentPadding,
+                bottomSpacing = OptionBottomSpacing
+            ) {
+                Text(
+                    uriToDisplayPath(uri),
+                    color = colors.onSurface, fontSize = 13.5.sp, fontFamily = FontFamily.Monospace,
+                    maxLines = 1, overflow = TextOverflow.MiddleEllipsis,
+                    modifier = Modifier.weight(1f).padding(start = 4.dp, end = 4.dp)
+                )
+                IconButton(
+                    onClick = { onRemoveSaved(uri) },
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        androidx.compose.material.icons.Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.download_location_remove),
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+                CheckSlot(selected, colors.primary)
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .clickable(onClick = onAddFolder)
+                .padding(horizontal = 8.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                androidx.compose.material.icons.Icons.Filled.CreateNewFolder,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                stringResource(R.string.download_location_add_new),
+                color = colors.primary, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+                modifier = Modifier.padding(start = 12.dp)
+            )
+        }
+    }
+}
 
 @Composable
 fun DownloadDialogUiDialog(

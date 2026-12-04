@@ -26,7 +26,7 @@ private data class ClosedTabSnapshot(
 internal fun MainActivity.refreshTabGroupBar() {
     val active = tabManager.activeTab
     val group = tabManager.groupOf(active)
-    if (active == null || group == null || tabManager.isGhostTab(active) || !prefs.getBoolean(TabGroupPrefs.PREF_SHOW_GROUP_BAR, true)) {
+    if (active == null || group == null || tabManager.isGhostTab(active)) {
         uiState.tabGroupBar = null
         return
     }
@@ -97,9 +97,55 @@ internal fun MainActivity.closeTabsWithUndo(ids: List<String>, message: String) 
     }
 }
 
+internal fun MainActivity.closeTabsSilently(ids: List<String>) {
+    val targetIds = ids.distinct().toSet()
+    if (targetIds.isEmpty()) return
+    val targets = tabManager.tabs.filter { it.id in targetIds }
+    if (targets.isEmpty()) return
+    val activeWasClosed = tabManager.activeTab?.id in targetIds
+    val closedProfiles = LinkedHashSet<String>()
+    targets.forEach { tab ->
+        removeDesktopScript(tab)
+        uiState.megaOffers.remove(tab.id)
+        org.modafox.browser.mediacapture.MediaCaptureStore.removeTab(tab.id)
+        if (!tab.isIncognito) {
+            org.modafox.browser.ui.FaviconCache.evict(this, tab.url)
+            closedProfiles.add(tab.profileId)
+        }
+        org.modafox.browser.tabs.TabThumbnailCache.evict(this, tab.id)
+        val index = tabManager.tabs.indexOfFirst { it.id == tab.id }
+        if (index >= 0) tabManager.closeTab(index)
+    }
+    resetProgressBar()
+    if (tabManager.previews().isEmpty()) {
+        openNewTab(false, profileId = WebProfiles.DEFAULT_ID)
+    } else {
+        val activeTab = tabManager.activeTab
+        if (activeTab != null && tabManager.isGhostTab(activeTab)) {
+            val idx = tabManager.tabs.indexOfFirst { !tabManager.isGhostTab(it) }
+            if (idx != -1) {
+                tabManager.switchTo(idx)
+                attachActiveWebView()
+            } else {
+                openNewTab(false, profileId = WebProfiles.DEFAULT_ID)
+            }
+        } else if (activeWasClosed) {
+            attachActiveWebView()
+        }
+    }
+    closedProfiles.forEach { wipeTemporaryIfUnused(it) }
+    onTabGroupsChanged()
+    snackbarHostState.currentSnackbarData?.dismiss()
+}
+
 private fun MainActivity.closedTabEntries(tabs: List<BrowserTab>, closedAt: Long): List<ClosedTab> =
     tabs
-        .filter { !it.isIncognito && !it.isRefreshLinkTab && !tabManager.isGhostTab(it) }
+        .filter {
+            !it.isIncognito &&
+                !it.isRefreshLinkTab &&
+                !tabManager.isGhostTab(it) &&
+                (it.profileId == WebProfiles.DEFAULT_ID || ProfileRepository.get(this, it.profileId)?.temporary != true)
+        }
         .mapNotNull { tab ->
             val url = tab.pendingUrl?.takeIf { it.isNotEmpty() && it != "about:blank" }
                 ?: tab.webView.url?.takeIf { it.isNotEmpty() && it != "about:blank" }

@@ -1283,9 +1283,6 @@
     <string name="tab_group_select_tabs">Выбрать вкладки группы</string>
     <string name="tab_group_ungroup">Разгруппировать</string>
     <string name="tab_group_close">Закрыть группу</string>
-    <string name="tab_group_collapse_all">Свернуть все группы</string>
-    <string name="tab_group_expand_all">Развернуть все группы</string>
-    <string name="tab_group_bar_show">Показывать панель группы</string>
     <string name="tab_group_options_desc">Параметры группы</string>
     <string name="tab_group_bar_open_desc">Показать «%1$s» в списке вкладок</string>
     <string name="tab_group_move_title">Переместить в группу</string>
@@ -1312,18 +1309,10 @@
     <string name="tab_group_created_message">Группа вкладок создана</string>
     <string name="tab_menu_search_hint">Поиск по вкладкам</string>
     <string name="tab_menu_search_no_results">Ничего не найдено среди вкладок</string>
-    <string name="tab_menu_list_view">Показывать списком</string>
-    <string name="tab_menu_close_duplicates">Закрыть повторяющиеся вкладки</string>
     <string name="tab_menu_recently_closed">Недавно закрытые</string>
     <string name="recently_closed_empty">Нет недавно закрытых вкладок</string>
     <string name="recently_closed_clear_all">Очистить всё</string>
     <string name="recently_closed_remove_desc">Убрать из списка</string>
-    <plurals name="tab_menu_closed_duplicates">
-        <item quantity="one">Закрыта %1$d повторяющаяся вкладка</item>
-        <item quantity="few">Закрыто %1$d повторяющиеся вкладки</item>
-        <item quantity="many">Закрыто %1$d повторяющихся вкладок</item>
-        <item quantity="other">Закрыто %1$d повторяющейся вкладки</item>
-    </plurals>
 
     <string name="tab_menu_pin_tab">Закрепить вкладку</string>
     <string name="tab_menu_unpin_tab">Открепить вкладку</string>
@@ -1804,12 +1793,6 @@
     <string name="ext_data_websiteActivity">Ваши действия на сайтах</string>
     <string name="ext_data_websiteContent">Содержимое посещаемых страниц</string>
     <string name="ext_data_technicalAndInteraction">Технические данные и данные об использовании</string>
-    <string name="pref_dark_reader_theme_hint">Чтобы сайты тоже выглядели в цветах вашей темы, введите в расширении Dark Reader следующие HEX-цвета. Нажмите на цвет, чтобы скопировать его.</string>
-    <string name="pref_dark_reader_label_background">Фон</string>
-    <string name="pref_dark_reader_label_text">Текст</string>
-    <string name="pref_dark_reader_label_scrollbar">Полоса прокрутки</string>
-    <string name="pref_dark_reader_label_selection">Выделение</string>
-    <string name="pref_dark_reader_detect_hint">Затем откройте настройки Dark Reader и отключите «Определять тёмные темы», чтобы тема применялась ко всем сайтам.</string>
     <string name="background_playback_title">Фоновое воспроизведение</string>
     <string name="background_playback_summary">Продолжать воспроизведение звука и видео, когда вы переключаетесь на другое приложение или блокируете экран</string>
     <string name="about_config_title">about:config</string>

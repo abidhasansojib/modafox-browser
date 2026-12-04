@@ -1,10 +1,7 @@
 package org.modafox.browser.settings.downloads
 import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.BatterySaver
 import androidx.compose.material.icons.filled.Category
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Folder
@@ -28,41 +25,23 @@ import androidx.compose.material.icons.filled.ViewCompact
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.Wifi
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import org.modafox.browser.ui.ModaFoxRadioButton
-import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.ModaFoxSlider
 import org.modafox.browser.ui.ModaFoxSwitch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
@@ -132,12 +111,30 @@ fun DownloadSettingsScreen(
     val storageInfoText = remember(state.locationMode, state.customUri, state.measurementSystemDecimal) {
         resolveStorageInfoText(context, state.locationMode, state.customUri)
     }
+    val activeLocationPath = if (state.locationMode == DownloadSettingsKeys.MODE_CUSTOM && state.customUri != null) {
+        uriToDisplayPath(state.customUri!!)
+    } else {
+        DEFAULT_DOWNLOAD_PATH
+    }
+    val locationSummary = if (storageInfoText.isNotBlank()) "$activeLocationPath • $storageInfoText" else activeLocationPath
     val scheduleStartText = remember(state.scheduleStartMinutes) { formatMinutesOfDay(context, state.scheduleStartMinutes) }
     val scheduleEndText = remember(state.scheduleEndMinutes) { formatMinutesOfDay(context, state.scheduleEndMinutes) }
 
     SettingsScreenScaffold(
         overlay = {
             when (state.openDialog) {
+                DownloadSettingsDialog.LOCATION -> DownloadLocationDialog(
+                    locationMode = state.locationMode,
+                    customUri = state.customUri,
+                    savedLocations = state.savedLocations,
+                    storageInfoText = storageInfoText,
+                    hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
+                    onSelectDefault = { onLocationModeSelected(DownloadSettingsKeys.MODE_DEFAULT) },
+                    onSelectSaved = onSavedLocationSelected,
+                    onRemoveSaved = onSavedLocationRemoved,
+                    onAddFolder = onFolderRowClick,
+                    onDismiss = { state.openDialog = null }
+                )
                 DownloadSettingsDialog.MEASUREMENT_SYSTEM -> MeasurementSystemDialog(
                     current = state.measurementSystemDecimal, hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                     onSelect = onMeasurementSystemSelected, onDismiss = { state.openDialog = null }
@@ -179,37 +176,13 @@ fun DownloadSettingsScreen(
         if (!showEngineOnly) {
             SettingsSectionLabel(stringResource(R.string.download_section_location))
             SettingsSection(colors.cardBackground) {
-                val savedLocationsTitle = stringResource(R.string.download_saved_locations_title)
-                Column(Modifier.settingsSearchHighlight(savedLocationsTitle, colors.primary).padding(16.dp)) {
-                    DownloadLocationDropdown(mode = state.locationMode, colors = colors, onModeSelected = onLocationModeSelected)
-                    if (state.locationMode == DownloadSettingsKeys.MODE_CUSTOM) {
-                        SavedLocationsList(
-                            title = savedLocationsTitle,
-                            locations = state.savedLocations,
-                            selected = state.customUri,
-                            colors = colors,
-                            onSelect = onSavedLocationSelected,
-                            onRemove = onSavedLocationRemoved,
-                            onAdd = onFolderRowClick
-                        )
-                    } else {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 12.dp)
-                                .alpha(0.4f)
-                                .padding(4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(androidx.compose.material.icons.Icons.Filled.Folder, contentDescription = null, tint = colors.iconTint, modifier = Modifier.size(20.dp))
-                            Text(
-                                DEFAULT_DOWNLOAD_PATH, color = colors.onSurface, fontSize = 14.sp, fontFamily = FontFamily.Monospace,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp)
-                            )
-                        }
-                    }
-                    Text(storageInfoText, color = colors.secondaryText, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-                }
+                SettingsRow(
+                    icon = androidx.compose.material.icons.Icons.Filled.Folder,
+                    title = stringResource(R.string.download_location_label),
+                    summary = locationSummary,
+                    colors = colors,
+                    onClick = { state.openDialog = DownloadSettingsDialog.LOCATION }
+                )
                 RowDivider(colors.divider)
                 SettingsRow(
                     icon = androidx.compose.material.icons.Icons.Filled.Category,
@@ -522,106 +495,6 @@ fun DownloadSettingsScreen(
                     enabled = !state.allFilesAccessGranted,
                     onClick = { if (!state.allFilesAccessGranted) onGrantAllFilesAccessClick() }
                 )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SavedLocationsList(
-    title: String,
-    locations: List<android.net.Uri>,
-    selected: android.net.Uri?,
-    colors: ModaFoxColors,
-    onSelect: (android.net.Uri) -> Unit,
-    onRemove: (android.net.Uri) -> Unit,
-    onAdd: () -> Unit
-) {
-    Text(
-        title, color = colors.secondaryText, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-        modifier = Modifier.padding(top = 14.dp, bottom = 4.dp, start = 4.dp)
-    )
-    locations.forEach { uri ->
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .clickable { onSelect(uri) }
-                .padding(start = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ModaFoxRadioButton(selected = uri == selected)
-            Text(
-                uriToDisplayPath(uri), color = colors.onSurface, fontSize = 14.sp, fontFamily = FontFamily.Monospace,
-                maxLines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.weight(1f).padding(start = 8.dp)
-            )
-            IconButton(onClick = { onRemove(uri) }) {
-                Icon(
-                    androidx.compose.material.icons.Icons.Filled.Delete,
-                    contentDescription = stringResource(R.string.download_location_remove),
-                    tint = colors.iconTint,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
-    }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 4.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onAdd)
-            .padding(horizontal = 4.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(androidx.compose.material.icons.Icons.Filled.CreateNewFolder, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-        Text(
-            stringResource(R.string.download_location_add_new), color = colors.primary, fontSize = 14.sp,
-            fontWeight = FontWeight.Medium, modifier = Modifier.padding(start = 12.dp)
-        )
-    }
-}
-
-@Composable
-private fun DownloadLocationDropdown(mode: String, colors: ModaFoxColors, onModeSelected: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    var anchorWidthPx by remember { mutableStateOf(0) }
-    val density = LocalDensity.current
-    val options = listOf(
-        DownloadSettingsKeys.MODE_DEFAULT to stringResource(R.string.download_location_option_default),
-        DownloadSettingsKeys.MODE_CUSTOM to stringResource(R.string.download_location_option_custom)
-    )
-    val selectedLabel = options.firstOrNull { it.first == mode }?.second ?: options[0].second
-
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .onGloballyPositioned { coordinates -> anchorWidthPx = coordinates.size.width }
-    ) {
-        ModaFoxOutlinedTextField(
-            value = selectedLabel,
-            onValueChange = {},
-            readOnly = true,
-            enabled = false,
-            label = { Text(stringResource(R.string.download_location_label)) },
-            trailingIcon = { Icon(androidx.compose.material.icons.Icons.Filled.ArrowDownward, contentDescription = null, tint = colors.iconTint) },
-            modifier = Modifier.fillMaxWidth()
-        )
-        Box(
-            Modifier
-                .matchParentSize()
-                .clip(RoundedCornerShape(4.dp))
-                .clickable { expanded = true }
-        )
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.width(with(density) { anchorWidthPx.toDp() }),
-            shape = RoundedCornerShape(16.dp),
-            containerColor = colors.popupBackground
-        ) {
-            options.forEach { (key, label) ->
-                DropdownMenuItem(text = { Text(label) }, onClick = { expanded = false; onModeSelected(key) })
             }
         }
     }
