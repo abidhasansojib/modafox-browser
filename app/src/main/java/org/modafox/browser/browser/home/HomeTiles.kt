@@ -270,10 +270,9 @@ internal object HomeTileStore {
             .map { HomeSiteTile(newHomeTileId(), it.url, it.title) }
         if (fromBookmarks.isNotEmpty()) return defaultActions + fromBookmarks
         return defaultActions + listOf(
-            HomeSiteTile(newHomeTileId(), "https://www.google.com", "Google"),
+            HomeSiteTile(newHomeTileId(), "https://www.facebook.com", "Facebook"),
             HomeSiteTile(newHomeTileId(), "https://www.youtube.com", "YouTube"),
-            HomeSiteTile(newHomeTileId(), "https://github.com", "GitHub"),
-            HomeSiteTile(newHomeTileId(), "https://www.wikipedia.org", "Wikipedia")
+            HomeSiteTile(newHomeTileId(), "https://github.com", "GitHub")
         )
     }
 
