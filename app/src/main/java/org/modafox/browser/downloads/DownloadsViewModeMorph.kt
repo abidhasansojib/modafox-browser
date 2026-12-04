@@ -90,23 +90,23 @@ private val GridTextBottom = 6.dp
 private val GridScrimPadding = 12.dp
 private val SelectedBorderWidth = 2.dp
 
-private val ListArtSizes = intArrayOf(0, 40, 52, 66, 80, 104, 124)
-private val ListArtCorners = intArrayOf(0, 8, 10, 12, 15, 18, 20)
-private val ListPaddingV = intArrayOf(2, 2, 3, 5, 8, 12, 14)
-private val ListArtSpacing = intArrayOf(0, 8, 10, 12, 14, 18, 20)
-private val ListTrailingSpacing = intArrayOf(6, 6, 8, 10, 12, 14, 16)
-private val ListTitleSizes = intArrayOf(12, 12, 14, 16, 18, 20, 22)
-private val ListSubtitleSizes = intArrayOf(10, 10, 11, 12, 14, 15, 16)
-private val ListMetaSizes = intArrayOf(10, 10, 11, 12, 14, 15, 16)
-private val ListChipSizes = intArrayOf(8, 8, 9, 10, 11, 12, 13)
-private val ListChipPaddingH = intArrayOf(4, 4, 5, 6, 8, 10, 11)
-private val ListChipPaddingV = intArrayOf(1, 1, 1, 2, 3, 4, 5)
-private val ListIconSizes = intArrayOf(14, 14, 18, 22, 26, 30, 34)
-private val GridMinSizes = intArrayOf(150, 110, 80)
-private val GridCorners = intArrayOf(16, 12, 8)
-private val GridSpacings = intArrayOf(12, 9, 6)
-private val GridTitleSizes = intArrayOf(14, 13, 11)
-private val GridSubtitleSizes = intArrayOf(12, 11, 10)
+private val ListArtSizes = intArrayOf(0, 40, 66)
+private val ListArtCorners = intArrayOf(0, 8, 12)
+private val ListPaddingV = intArrayOf(2, 2, 5)
+private val ListArtSpacing = intArrayOf(0, 8, 12)
+private val ListTrailingSpacing = intArrayOf(6, 6, 10)
+private val ListTitleSizes = intArrayOf(12, 12, 16)
+private val ListSubtitleSizes = intArrayOf(10, 10, 12)
+private val ListMetaSizes = intArrayOf(10, 10, 12)
+private val ListChipSizes = intArrayOf(8, 8, 10)
+private val ListChipPaddingH = intArrayOf(4, 4, 6)
+private val ListChipPaddingV = intArrayOf(1, 1, 2)
+private val ListIconSizes = intArrayOf(14, 14, 22)
+private val GridMinSize = 110.dp
+private val GridCorner = 12.dp
+private val GridSpacing = 9.dp
+private val GridTitleSize = 13.sp
+private val GridSubtitleSize = 11.sp
 
 private val TileLineHeightStyle = LineHeightStyle(
     alignment = LineHeightStyle.Alignment.Center,
@@ -171,41 +171,29 @@ internal class TileFrame(val style: TileStyle, val width: Int, val height: Int)
 private fun listLevel(mode: LibraryViewMode): Int = when (mode) {
     LibraryViewMode.LIST_NO_IMAGE -> 0
     LibraryViewMode.LIST_COMPACT -> 1
-    LibraryViewMode.LIST_EXTRA_SMALL -> 2
-    LibraryViewMode.LIST_SMALL -> 3
-    LibraryViewMode.LIST -> 4
-    LibraryViewMode.LIST_LARGE -> 5
-    LibraryViewMode.LIST_BIG -> 6
-    else -> 3
-}
-
-private fun gridLevel(mode: LibraryViewMode): Int = when (mode) {
-    LibraryViewMode.GRID -> 0
-    LibraryViewMode.GRID_SMALL -> 1
-    LibraryViewMode.GRID_EXTRA_SMALL -> 2
-    else -> 1
+    LibraryViewMode.LIST -> 2
+    LibraryViewMode.GRID -> 1
 }
 
 private fun buildTileStyle(mode: LibraryViewMode): TileStyle = if (mode.isGrid) {
-    val level = gridLevel(mode)
     TileStyle(
         isGrid = true,
         artSize = 0.dp,
-        artCorner = GridCorners[level].dp,
+        artCorner = GridCorner,
         paddingH = GridTextInset,
         paddingV = 0.dp,
         artSpacing = 0.dp,
         trailingSpacing = 0.dp,
         trailingReserve = 0.dp,
-        titleSize = GridTitleSizes[level].sp,
-        subtitleSize = GridSubtitleSizes[level].sp,
-        metaSize = GridSubtitleSizes[level].sp,
-        chipSize = GridSubtitleSizes[level].sp,
+        titleSize = GridTitleSize,
+        subtitleSize = GridSubtitleSize,
+        metaSize = GridSubtitleSize,
+        chipSize = GridSubtitleSize,
         chipPaddingH = 0.dp,
         chipPaddingV = 0.dp,
         iconSize = 32.dp,
-        gridMinSize = GridMinSizes[level].dp,
-        gridSpacing = GridSpacings[level].dp
+        gridMinSize = GridMinSize,
+        gridSpacing = GridSpacing
     )
 } else {
     val level = listLevel(mode)

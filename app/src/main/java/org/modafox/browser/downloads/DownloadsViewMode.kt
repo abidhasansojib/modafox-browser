@@ -25,30 +25,32 @@ import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 enum class LibraryViewMode(val key: String, val label: Int) {
     GRID("grid", R.string.downloads_view_mode_grid),
-    GRID_SMALL("grid_small", R.string.downloads_view_mode_grid_small),
-    GRID_EXTRA_SMALL("grid_extra_small", R.string.downloads_view_mode_grid_extra_small),
-    LIST_BIG("list_big", R.string.downloads_view_mode_list_big),
-    LIST_LARGE("list_large", R.string.downloads_view_mode_list_large),
     LIST("list", R.string.downloads_view_mode_list),
-    LIST_SMALL("list_small", R.string.downloads_view_mode_list_small),
-    LIST_EXTRA_SMALL("list_extra_small", R.string.downloads_view_mode_list_extra_small),
     LIST_COMPACT("list_compact", R.string.downloads_view_mode_list_compact),
     LIST_NO_IMAGE("list_no_image", R.string.downloads_view_mode_list_no_image);
 
-    val isGrid: Boolean get() = this == GRID || this == GRID_SMALL || this == GRID_EXTRA_SMALL
+    val isGrid: Boolean get() = this == GRID
 
     companion object {
-        val Default = GRID_SMALL
+        val Default = LIST_COMPACT
 
-        fun fromKey(key: String?): LibraryViewMode = entries.firstOrNull { it.key == key } ?: Default
+        fun fromKey(key: String?): LibraryViewMode = when (key) {
+            "grid", "grid_small", "grid_extra_small" -> GRID
+            "list_big", "list_large", "list", "list_small", "list_extra_small" -> LIST
+            "list_compact" -> LIST_COMPACT
+            "list_no_image" -> LIST_NO_IMAGE
+            else -> Default
+        }
     }
 }
 
 internal object LibraryViewModeStore {
     fun load(prefs: SharedPreferences): LibraryViewMode {
         prefs.getString(DownloadSettingsKeys.PREF_LIBRARY_VIEW_MODE, null)?.let { return LibraryViewMode.fromKey(it) }
-        val legacyGrid = prefs.getBoolean(DownloadSettingsKeys.PREF_LIBRARY_GRID, DownloadSettingsKeys.DEFAULT_LIBRARY_GRID)
-        return if (legacyGrid) LibraryViewMode.GRID_SMALL else LibraryViewMode.LIST_SMALL
+        if (prefs.contains(DownloadSettingsKeys.PREF_LIBRARY_GRID)) {
+            return if (prefs.getBoolean(DownloadSettingsKeys.PREF_LIBRARY_GRID, false)) LibraryViewMode.GRID else LibraryViewMode.LIST
+        }
+        return LibraryViewMode.Default
     }
 
     fun save(prefs: SharedPreferences, mode: LibraryViewMode) {

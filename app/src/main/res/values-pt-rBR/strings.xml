@@ -918,13 +918,7 @@
     <string name="downloads_sheet_update_link_browser">Encontrar link no navegador</string>
     <string name="downloads_view_mode">Modo de exibição</string>
     <string name="downloads_view_mode_grid">Grade</string>
-    <string name="downloads_view_mode_grid_small">Grade pequena</string>
-    <string name="downloads_view_mode_grid_extra_small">Grade extrapequena</string>
-    <string name="downloads_view_mode_list_big">Lista muito grande</string>
-    <string name="downloads_view_mode_list_large">Lista grande</string>
     <string name="downloads_view_mode_list">Lista</string>
-    <string name="downloads_view_mode_list_small">Lista pequena</string>
-    <string name="downloads_view_mode_list_extra_small">Lista extrapequena</string>
     <string name="downloads_view_mode_list_compact">Lista compacta</string>
     <string name="downloads_view_mode_list_no_image">Lista sem imagens</string>
     <plurals name="downloads_pulse_active">

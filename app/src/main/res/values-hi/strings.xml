@@ -918,13 +918,7 @@
     <string name="downloads_sheet_update_link_browser">ब्राउज़र में लिंक ढूंढें</string>
     <string name="downloads_view_mode">व्यू मोड</string>
     <string name="downloads_view_mode_grid">ग्रिड</string>
-    <string name="downloads_view_mode_grid_small">छोटा ग्रिड</string>
-    <string name="downloads_view_mode_grid_extra_small">बहुत छोटा ग्रिड</string>
-    <string name="downloads_view_mode_list_big">बहुत बड़ी सूची</string>
-    <string name="downloads_view_mode_list_large">बड़ी सूची</string>
     <string name="downloads_view_mode_list">सूची</string>
-    <string name="downloads_view_mode_list_small">छोटी सूची</string>
-    <string name="downloads_view_mode_list_extra_small">बहुत छोटी सूची</string>
     <string name="downloads_view_mode_list_compact">कॉम्पैक्ट सूची</string>
     <string name="downloads_view_mode_list_no_image">बिना इमेज वाली सूची</string>
     <plurals name="downloads_pulse_active">

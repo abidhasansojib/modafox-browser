@@ -918,13 +918,7 @@
     <string name="downloads_sheet_update_link_browser">Hanapin ang link sa browser</string>
     <string name="downloads_view_mode">Paraan ng pagtingin</string>
     <string name="downloads_view_mode_grid">Grid</string>
-    <string name="downloads_view_mode_grid_small">Maliit na grid</string>
-    <string name="downloads_view_mode_grid_extra_small">Sobrang liit na grid</string>
-    <string name="downloads_view_mode_list_big">Napakalaking listahan</string>
-    <string name="downloads_view_mode_list_large">Malaking listahan</string>
     <string name="downloads_view_mode_list">Listahan</string>
-    <string name="downloads_view_mode_list_small">Maliit na listahan</string>
-    <string name="downloads_view_mode_list_extra_small">Sobrang liit na listahan</string>
     <string name="downloads_view_mode_list_compact">Compact na listahan</string>
     <string name="downloads_view_mode_list_no_image">Listahan na walang larawan</string>
     <plurals name="downloads_pulse_active">

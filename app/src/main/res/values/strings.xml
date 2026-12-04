@@ -1000,13 +1000,7 @@
     <string name="downloads_sheet_update_link_browser">Find link in browser</string>
     <string name="downloads_view_mode">View mode</string>
     <string name="downloads_view_mode_grid">Grid</string>
-    <string name="downloads_view_mode_grid_small">Small grid</string>
-    <string name="downloads_view_mode_grid_extra_small">Extra small grid</string>
-    <string name="downloads_view_mode_list_big">Big list</string>
-    <string name="downloads_view_mode_list_large">Large list</string>
     <string name="downloads_view_mode_list">List</string>
-    <string name="downloads_view_mode_list_small">Small list</string>
-    <string name="downloads_view_mode_list_extra_small">Extra small list</string>
     <string name="downloads_view_mode_list_compact">Compact list</string>
     <string name="downloads_view_mode_list_no_image">List without images</string>
     <plurals name="downloads_pulse_active">

@@ -926,13 +926,7 @@
     <string name="downloads_sheet_update_link_browser">Найти ссылку в браузере</string>
     <string name="downloads_view_mode">Режим просмотра</string>
     <string name="downloads_view_mode_grid">Сетка</string>
-    <string name="downloads_view_mode_grid_small">Мелкая сетка</string>
-    <string name="downloads_view_mode_grid_extra_small">Очень мелкая сетка</string>
-    <string name="downloads_view_mode_list_big">Очень крупный список</string>
-    <string name="downloads_view_mode_list_large">Крупный список</string>
     <string name="downloads_view_mode_list">Список</string>
-    <string name="downloads_view_mode_list_small">Мелкий список</string>
-    <string name="downloads_view_mode_list_extra_small">Очень мелкий список</string>
     <string name="downloads_view_mode_list_compact">Компактный список</string>
     <string name="downloads_view_mode_list_no_image">Список без изображений</string>
     <plurals name="downloads_pulse_active">

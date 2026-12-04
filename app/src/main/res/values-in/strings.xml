@@ -914,13 +914,7 @@
     <string name="downloads_sheet_update_link_browser">Cari link di browser</string>
     <string name="downloads_view_mode">Mode tampilan</string>
     <string name="downloads_view_mode_grid">Kisi</string>
-    <string name="downloads_view_mode_grid_small">Kisi kecil</string>
-    <string name="downloads_view_mode_grid_extra_small">Kisi sangat kecil</string>
-    <string name="downloads_view_mode_list_big">Daftar sangat besar</string>
-    <string name="downloads_view_mode_list_large">Daftar besar</string>
     <string name="downloads_view_mode_list">Daftar</string>
-    <string name="downloads_view_mode_list_small">Daftar kecil</string>
-    <string name="downloads_view_mode_list_extra_small">Daftar sangat kecil</string>
     <string name="downloads_view_mode_list_compact">Daftar ringkas</string>
     <string name="downloads_view_mode_list_no_image">Daftar tanpa gambar</string>
     <plurals name="downloads_pulse_active">

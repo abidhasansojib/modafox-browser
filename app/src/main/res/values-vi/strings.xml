@@ -901,13 +901,7 @@
     <string name="downloads_sheet_update_link_browser">Tìm liên kết trong trình duyệt</string>
     <string name="downloads_view_mode">Chế độ xem</string>
     <string name="downloads_view_mode_grid">Lưới</string>
-    <string name="downloads_view_mode_grid_small">Lưới nhỏ</string>
-    <string name="downloads_view_mode_grid_extra_small">Lưới rất nhỏ</string>
-    <string name="downloads_view_mode_list_big">Danh sách lớn</string>
-    <string name="downloads_view_mode_list_large">Danh sách rộng</string>
     <string name="downloads_view_mode_list">Danh sách</string>
-    <string name="downloads_view_mode_list_small">Danh sách nhỏ</string>
-    <string name="downloads_view_mode_list_extra_small">Danh sách rất nhỏ</string>
     <string name="downloads_view_mode_list_compact">Danh sách gọn</string>
     <string name="downloads_view_mode_list_no_image">Danh sách không hình ảnh</string>
     <plurals name="downloads_pulse_active">

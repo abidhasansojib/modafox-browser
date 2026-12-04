@@ -901,13 +901,7 @@
     <string name="downloads_sheet_update_link_browser">在浏览器中查找链接</string>
     <string name="downloads_view_mode">视图模式</string>
     <string name="downloads_view_mode_grid">网格</string>
-    <string name="downloads_view_mode_grid_small">小网格</string>
-    <string name="downloads_view_mode_grid_extra_small">超小网格</string>
-    <string name="downloads_view_mode_list_big">大列表</string>
-    <string name="downloads_view_mode_list_large">宽列表</string>
     <string name="downloads_view_mode_list">列表</string>
-    <string name="downloads_view_mode_list_small">小列表</string>
-    <string name="downloads_view_mode_list_extra_small">超小列表</string>
     <string name="downloads_view_mode_list_compact">紧凑列表</string>
     <string name="downloads_view_mode_list_no_image">无图列表</string>
     <plurals name="downloads_pulse_active">

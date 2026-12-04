@@ -905,13 +905,7 @@
     <string name="downloads_sheet_update_link_browser">Chercher le lien dans le navigateur</string>
     <string name="downloads_view_mode">Mode d\'affichage</string>
     <string name="downloads_view_mode_grid">Grille</string>
-    <string name="downloads_view_mode_grid_small">Petite grille</string>
-    <string name="downloads_view_mode_grid_extra_small">Très petite grille</string>
-    <string name="downloads_view_mode_list_big">Grande liste</string>
-    <string name="downloads_view_mode_list_large">Liste large</string>
     <string name="downloads_view_mode_list">Liste</string>
-    <string name="downloads_view_mode_list_small">Petite liste</string>
-    <string name="downloads_view_mode_list_extra_small">Très petite liste</string>
     <string name="downloads_view_mode_list_compact">Liste compacte</string>
     <string name="downloads_view_mode_list_no_image">Liste sans images</string>
     <plurals name="downloads_pulse_active">

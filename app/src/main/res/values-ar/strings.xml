@@ -921,13 +921,7 @@
     <string name="downloads_sheet_update_link_browser">البحث عن الرابط في المتصفح</string>
     <string name="downloads_view_mode">وضع العرض</string>
     <string name="downloads_view_mode_grid">شبكة</string>
-    <string name="downloads_view_mode_grid_small">شبكة صغيرة</string>
-    <string name="downloads_view_mode_grid_extra_small">شبكة صغيرة جدًا</string>
-    <string name="downloads_view_mode_list_big">قائمة كبيرة</string>
-    <string name="downloads_view_mode_list_large">قائمة عريضة</string>
     <string name="downloads_view_mode_list">قائمة</string>
-    <string name="downloads_view_mode_list_small">قائمة صغيرة</string>
-    <string name="downloads_view_mode_list_extra_small">قائمة صغيرة جدًا</string>
     <string name="downloads_view_mode_list_compact">قائمة مدمجة</string>
     <string name="downloads_view_mode_list_no_image">قائمة بلا صور</string>
     <plurals name="downloads_pulse_active">

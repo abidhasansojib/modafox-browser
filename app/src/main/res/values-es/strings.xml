@@ -922,13 +922,7 @@
     <string name="downloads_sheet_update_link_browser">Buscar enlace en el navegador</string>
     <string name="downloads_view_mode">Modo de vista</string>
     <string name="downloads_view_mode_grid">Cuadrícula</string>
-    <string name="downloads_view_mode_grid_small">Cuadrícula pequeña</string>
-    <string name="downloads_view_mode_grid_extra_small">Cuadrícula extra pequeña</string>
-    <string name="downloads_view_mode_list_big">Lista muy grande</string>
-    <string name="downloads_view_mode_list_large">Lista grande</string>
     <string name="downloads_view_mode_list">Lista</string>
-    <string name="downloads_view_mode_list_small">Lista pequeña</string>
-    <string name="downloads_view_mode_list_extra_small">Lista extra pequeña</string>
     <string name="downloads_view_mode_list_compact">Lista compacta</string>
     <string name="downloads_view_mode_list_no_image">Lista sin imágenes</string>
     <plurals name="downloads_pulse_active">
