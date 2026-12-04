@@ -204,8 +204,8 @@
     <string name="suggestions_show_tabs_summary">Suggest switching to a tab you already have open</string>
     <string name="suggestions_show_favorites_title">Show favorites</string>
     <string name="suggestions_show_favorites_summary">Show your homepage favorites when the search bar is empty</string>
-    <string name="suggestions_show_paste_title">Paste &amp; Go button</string>
-    <string name="suggestions_show_paste_summary">Show a button to open copied text or links right away</string>
+    <string name="suggestions_show_paste_title">Clipboard suggestion card</string>
+    <string name="suggestions_show_paste_summary">Show a privacy-safe card to preview, fill, or open copied links and text</string>
     <string name="suggestions_show_engines_title">Quick engine switch</string>
     <string name="suggestions_show_engines_summary">Search once with a different engine without changing your settings</string>
     <string name="suggestion_section_tabs">Open tabs</string>
@@ -2194,6 +2194,14 @@
     <string name="address_bar_link_copied">Page link copied</string>
     <string name="address_bar_paste">Paste</string>
     <string name="address_bar_paste_and_go">Paste &amp; Go</string>
+    <string name="clipboard_card_link_title">Link you copied</string>
+    <string name="clipboard_card_text_title">Text you copied</string>
+    <string name="clipboard_card_unknown_title">From your clipboard</string>
+    <string name="clipboard_card_link_subtitle">Tap to visit</string>
+    <string name="clipboard_card_text_subtitle">Tap to search</string>
+    <string name="clipboard_card_unknown_subtitle">Tap to search or visit</string>
+    <string name="clipboard_card_preview_desc">Show copied content</string>
+    <string name="clipboard_card_hide_desc">Hide copied content</string>
     <string name="video_player_title">Video player</string>
     <string name="video_player_summary">Show quick controls on videos and play them fullscreen with gestures, speed and stretch options</string>
     <string name="video_player_popup">Pop-up player</string>

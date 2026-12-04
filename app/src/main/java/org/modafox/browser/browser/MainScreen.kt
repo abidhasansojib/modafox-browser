@@ -256,8 +256,20 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     }
                 }
             }
-            val canPaste by produceState(false) {
-                value = withContext(Dispatchers.IO) { runCatching { activity.clipboardHasText() }.getOrDefault(false) }
+            val windowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
+            val clipboardSuggestion by produceState(ClipboardSuggestionState(), state.searchOverlayOpen, windowFocused) {
+                if (state.searchOverlayOpen && windowFocused) {
+                    var meta = withContext(Dispatchers.IO) {
+                        runCatching { activity.clipboardSuggestionState() }.getOrDefault(ClipboardSuggestionState())
+                    }
+                    value = meta
+                    if (meta.pendingClassification) {
+                        kotlinx.coroutines.delay(90)
+                        value = withContext(Dispatchers.IO) {
+                            runCatching { activity.clipboardSuggestionState() }.getOrDefault(meta)
+                        }
+                    }
+                }
             }
             SearchOverlay(
                 fieldShape = RoundedCornerShape(50),
@@ -288,8 +300,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 engines = engines,
                 currentEngine = currentEngine,
                 onSearchWithEngine = { query, engine -> activity.onSearchSubmitted(query, engine) },
-                canPaste = canPaste,
-                onPasteAndGo = { activity.pasteAndGo(state.searchOverlayIsBottom) },
+                clipboardSuggestion = clipboardSuggestion,
+                onReadClipboard = {
+                    withContext(Dispatchers.IO) { runCatching { activity.clipboardText() }.getOrNull() }
+                },
+                isUrlCheck = { text -> activity.isClipboardTextUrl(text) },
                 showHomeButton = state.showHomeButton,
                 onHomeClick = {
                     activity.closeSearchOverlay()

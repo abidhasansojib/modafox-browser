@@ -109,13 +109,59 @@ internal fun MainActivity.openSearchOverlay(isBottom: Boolean) {
     onSearchQueryChanged(current)
 }
 
+private fun android.content.ClipDescription.hasClipboardTextMime(): Boolean =
+    hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_PLAIN) ||
+        hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_HTML) ||
+        hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_URILIST)
+
 internal fun MainActivity.clipboardHasText(): Boolean {
     val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
     if (!clipboard.hasPrimaryClip()) return false
     val description = clipboard.primaryClipDescription ?: return false
-    return description.hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_PLAIN) ||
-        description.hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_HTML) ||
-        description.hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_URILIST)
+    return description.hasClipboardTextMime()
+}
+
+internal fun MainActivity.clipboardSuggestionState(): ClipboardSuggestionState {
+    val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+    if (!clipboard.hasPrimaryClip()) return ClipboardSuggestionState()
+    val description = clipboard.primaryClipDescription ?: return ClipboardSuggestionState()
+    if (!description.hasClipboardTextMime()) return ClipboardSuggestionState()
+    // Suppress password-manager / OTP clips flagged sensitive by Android 13+.
+    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+        description.extras?.getBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, false) == true
+    ) {
+        return ClipboardSuggestionState()
+    }
+    var pending = false
+    val kind = when {
+        description.hasMimeType(android.content.ClipDescription.MIMETYPE_TEXT_URILIST) -> ClipboardKind.LINK
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S -> when (description.classificationStatus) {
+            android.content.ClipDescription.CLASSIFICATION_COMPLETE ->
+                if (description.getConfidenceScore(android.view.textclassifier.TextClassifier.TYPE_URL) >= 0.5f) {
+                    ClipboardKind.LINK
+                } else {
+                    ClipboardKind.TEXT
+                }
+            android.content.ClipDescription.CLASSIFICATION_NOT_COMPLETE -> {
+                pending = true
+                ClipboardKind.UNKNOWN
+            }
+            else -> ClipboardKind.UNKNOWN
+        }
+        else -> ClipboardKind.UNKNOWN
+    }
+    return ClipboardSuggestionState(
+        available = true,
+        kind = kind,
+        timestamp = description.timestamp,
+        pendingClassification = pending
+    )
+}
+
+internal fun MainActivity.isClipboardTextUrl(text: String): Boolean {
+    val trimmed = text.trim()
+    if (trimmed.isEmpty()) return false
+    return formatUrl(trimmed) != getSearchQueryUrl(trimmed)
 }
 
 internal fun MainActivity.clipboardText(): String? {

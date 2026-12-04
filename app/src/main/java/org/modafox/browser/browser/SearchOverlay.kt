@@ -40,9 +40,12 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -54,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
@@ -149,6 +153,15 @@ private val SuggestionRowShape = RoundedCornerShape(14.dp)
 
 internal data class SearchEngineOption(val key: String, val name: String, val homeUrl: String)
 
+internal enum class ClipboardKind { LINK, TEXT, UNKNOWN }
+
+internal data class ClipboardSuggestionState(
+    val available: Boolean = false,
+    val kind: ClipboardKind = ClipboardKind.UNKNOWN,
+    val timestamp: Long = 0L,
+    val pendingClassification: Boolean = false
+)
+
 private object ImeHeightCache {
     private const val PREF_PORTRAIT = "search_overlay_ime_height_portrait"
     private const val PREF_LANDSCAPE = "search_overlay_ime_height_landscape"
@@ -198,8 +211,9 @@ internal fun SearchOverlay(
     engines: List<SearchEngineOption> = emptyList(),
     currentEngine: String = "",
     onSearchWithEngine: (query: String, engine: String) -> Unit = { _, _ -> },
-    canPaste: Boolean = false,
-    onPasteAndGo: () -> Unit = {},
+    clipboardSuggestion: ClipboardSuggestionState = ClipboardSuggestionState(),
+    onReadClipboard: suspend () -> String? = { null },
+    isUrlCheck: (String) -> Boolean = { it.startsWith("http://") || it.startsWith("https://") },
     showHomeButton: Boolean = false,
     onHomeClick: () -> Unit = {},
     isVisible: Boolean = true
@@ -208,6 +222,7 @@ internal fun SearchOverlay(
     val density = LocalDensity.current
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
+    val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
     val fieldState = remember { TextFieldState(initialText, TextRange(0, initialText.length)) }
     val currentOnQueryChange by rememberUpdatedState(onQueryChange)
@@ -418,7 +433,49 @@ internal fun SearchOverlay(
         }
     }
 
-    val showPaste = canPaste && display.showPaste && (query.isEmpty() || query == initialText.trim())
+    var revealedClip by remember(clipboardSuggestion.timestamp, clipboardSuggestion.available) {
+        mutableStateOf<String?>(null)
+    }
+    var previewVisible by remember(clipboardSuggestion.timestamp, clipboardSuggestion.available) {
+        mutableStateOf(false)
+    }
+    var clipboardEmptyAfterRead by remember(clipboardSuggestion.timestamp, clipboardSuggestion.available) {
+        mutableStateOf(false)
+    }
+
+    fun resolveClipboardText(onReady: (String) -> Unit) {
+        val cached = revealedClip
+        if (!cached.isNullOrEmpty()) {
+            onReady(cached)
+            return
+        }
+        scope.launch {
+            val text = onReadClipboard()
+            if (text.isNullOrEmpty()) {
+                clipboardEmptyAfterRead = true
+            } else {
+                revealedClip = text
+                onReady(text)
+            }
+        }
+    }
+
+    fun toggleClipboardPreview() {
+        if (previewVisible) {
+            previewVisible = false
+            return
+        }
+        resolveClipboardText { previewVisible = true }
+    }
+
+    fun activateClipboardCard() {
+        resolveClipboardText(::submit)
+    }
+
+    val showPaste = clipboardSuggestion.available &&
+        !clipboardEmptyAfterRead &&
+        display.showPaste &&
+        (query.isEmpty() || query == initialText.trim())
     val showFavorites = display.showFavorites && query.isEmpty() && favorites.isNotEmpty()
 
     val suggestionsList = @Composable {
@@ -431,7 +488,19 @@ internal fun SearchOverlay(
         ) {
             if (showPaste) {
                 item(key = "paste") {
-                    PasteChip(onClick = onPasteAndGo, modifier = Modifier.animateItem())
+                    ClipboardSuggestionCard(
+                        suggestion = clipboardSuggestion,
+                        revealedText = revealedClip,
+                        previewVisible = previewVisible,
+                        isBottom = isBottom,
+                        compact = display.compact,
+                        textScale = display.textScale,
+                        isUrlCheck = isUrlCheck,
+                        onOpen = ::activateClipboardCard,
+                        onTogglePreview = ::toggleClipboardPreview,
+                        onFill = { revealedClip?.let(::fill) },
+                        modifier = Modifier.animateItem()
+                    )
                 }
             }
             if (showFavorites) {
@@ -638,34 +707,129 @@ internal fun EngineIcon(engine: SearchEngineOption, size: Dp) {
 }
 
 @Composable
-private fun PasteChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun ClipboardSuggestionCard(
+    suggestion: ClipboardSuggestionState,
+    revealedText: String?,
+    previewVisible: Boolean,
+    isBottom: Boolean,
+    compact: Boolean,
+    textScale: Float,
+    isUrlCheck: (String) -> Boolean,
+    onOpen: () -> Unit,
+    onTogglePreview: () -> Unit,
+    onFill: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     val colors = LocalModaFoxColors.current
-    Row(
+    val effectiveKind = remember(suggestion.kind, revealedText) {
+        if (revealedText != null) {
+            if (isUrlCheck(revealedText)) ClipboardKind.LINK else ClipboardKind.TEXT
+        } else {
+            suggestion.kind
+        }
+    }
+    val titleRes = when (effectiveKind) {
+        ClipboardKind.LINK -> R.string.clipboard_card_link_title
+        ClipboardKind.TEXT -> R.string.clipboard_card_text_title
+        ClipboardKind.UNKNOWN -> R.string.clipboard_card_unknown_title
+    }
+    val hiddenSubtitleRes = when (effectiveKind) {
+        ClipboardKind.LINK -> R.string.clipboard_card_link_subtitle
+        ClipboardKind.TEXT -> R.string.clipboard_card_text_subtitle
+        ClipboardKind.UNKNOWN -> R.string.clipboard_card_unknown_subtitle
+    }
+    val subtitle = if (previewVisible && !revealedText.isNullOrEmpty()) {
+        revealedText
+    } else {
+        stringResource(hiddenSubtitleRes)
+    }
+    val cardShape = if (compact) RoundedCornerShape(16.dp) else RoundedCornerShape(20.dp)
+    val leadingIcon = if (effectiveKind == ClipboardKind.LINK) Icons.Filled.Link else Icons.Filled.ContentPaste
+    val previewDesc = stringResource(
+        if (previewVisible) R.string.clipboard_card_hide_desc else R.string.clipboard_card_preview_desc
+    )
+
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .widthIn(max = SuggestionContentMaxWidth)
-            .padding(horizontal = 6.dp, vertical = 6.dp)
+            .padding(vertical = if (compact) 4.dp else 6.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .clip(CircleShape)
+                .fillMaxWidth()
+                .heightIn(min = if (compact) 54.dp else 62.dp)
+                .clip(cardShape)
                 .background(colors.surfaceVariant)
-                .clickable(onClick = onClick)
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .border(1.dp, colors.popupStroke.copy(alpha = 0.45f), cardShape)
+                .clickable(onClick = onOpen)
+                .padding(
+                    start = 12.dp,
+                    end = 6.dp,
+                    top = if (compact) 8.dp else 10.dp,
+                    bottom = if (compact) 8.dp else 10.dp
+                )
         ) {
-            Icon(
-                imageVector = Icons.Filled.ContentPaste,
-                contentDescription = null,
-                tint = colors.primary,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                text = stringResource(R.string.address_bar_paste_and_go),
-                color = colors.onSurface,
-                fontSize = 14.sp,
-                modifier = Modifier.padding(start = 8.dp)
-            )
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.primary.copy(alpha = 0.14f))
+            ) {
+                Icon(
+                    imageVector = leadingIcon,
+                    contentDescription = null,
+                    tint = colors.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 14.dp, end = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(titleRes),
+                    color = colors.onSurface,
+                    fontSize = (15 * textScale).sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    color = colors.secondaryText,
+                    fontSize = (12 * textScale).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            if (previewVisible && !revealedText.isNullOrEmpty()) {
+                IconButton(onClick = onFill) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.suggestion_fill_desc),
+                        tint = colors.secondaryText,
+                        modifier = Modifier
+                            .size(if (compact) 18.dp else 20.dp)
+                            .rotate(if (isBottom) -45f else 45f)
+                    )
+                }
+            }
+
+            IconButton(onClick = onTogglePreview) {
+                Icon(
+                    imageVector = if (previewVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    contentDescription = previewDesc,
+                    tint = if (previewVisible) colors.primary else colors.secondaryText,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         }
     }
 }
