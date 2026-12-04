@@ -1042,8 +1042,15 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         org.modafox.browser.extensions.ExtensionsActivity.launch(this)
     }
     fun onMenuMediaCapture() {
-        val enabled = !prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true)
-        prefs.edit().putBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, enabled).apply()
+        if (prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true)) {
+            mountMediaCaptureDialog()
+        } else {
+            onMenuOpenBrowserSettings()
+        }
+    }
+    fun onMenuOpenBrowserSettings() {
+        startActivity(android.content.Intent(this, org.modafox.browser.settings.SettingsActivity::class.java)
+            .putExtra(org.modafox.browser.settings.SettingsActivity.EXTRA_OPEN_FRAGMENT, "browser"))
     }
     fun onMenuToggleTabMute() {
         val tab = tabManager.activeTab ?: return

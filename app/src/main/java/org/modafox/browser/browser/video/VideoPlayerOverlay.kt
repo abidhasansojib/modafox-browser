@@ -4,9 +4,16 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -21,9 +28,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,13 +46,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.ClosedCaption
-import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DragIndicator
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pause
@@ -53,11 +63,13 @@ import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -72,6 +84,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -81,8 +94,12 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -90,9 +107,13 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.MainUiState
+import org.modafox.browser.browser.delegates.downloadPlayingVideo
 import org.modafox.browser.browser.delegates.enterVideoTakeover
+import org.modafox.browser.browser.delegates.isYouTubeUrl
+import org.modafox.browser.mediacapture.MediaCaptureStore
 import org.modafox.browser.mediacapture.formatMediaPreviewClock
 import org.modafox.browser.ui.ModaFoxSlider
+import org.modafox.browser.ui.status.formatCompactCount
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
@@ -168,12 +189,36 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
         val latestMinY by rememberUpdatedState(minY)
         val latestMaxY by rememberUpdatedState(maxY)
 
+        val candidateTabId = candidate.tabId
+        val mediaItems by if (state.isMediaCaptureEnabled && candidateTabId != null) {
+            MediaCaptureStore.observe(candidateTabId).collectAsState()
+        } else {
+            remember { mutableStateOf(emptyList()) }
+        }
+        val mediaCaptureCount = mediaItems.size
+        LaunchedEffect(candidate.id, candidateTabId, state.isMediaCaptureEnabled) {
+            if (state.isMediaCaptureEnabled && mediaCaptureCount == 0 && candidateTabId != null) {
+                activity.tabManager.tabs.firstOrNull { it.id == candidateTabId }?.webView?.rescanMedia()
+            }
+        }
+        val activeUrl = remember(candidate.id, candidateTabId, state.addressBarTextTop, state.isPageLoading) {
+            activity.tabManager.tabs.firstOrNull { it.id == candidateTabId }?.webView?.url.orEmpty()
+        }
+        val showDownload = state.isMediaCaptureEnabled && (mediaCaptureCount > 0 || isYouTubeUrl(activeUrl))
+        val dragElevation by animateDpAsState(if (dragging) 12.dp else 6.dp, label = "vt_bar_elev")
+        val dragScale by animateFloatAsState(if (dragging) 1.03f else 1f, label = "vt_bar_scale")
+
         Surface(
-            color = colors.popupBackground.copy(alpha = 0.92f),
+            color = colors.popupBackground.copy(alpha = 0.94f),
             shape = RoundedCornerShape(50),
-            shadowElevation = if (dragging) 10.dp else 4.dp,
+            border = BorderStroke(1.dp, colors.popupStroke.copy(alpha = 0.72f)),
+            shadowElevation = dragElevation,
             modifier = Modifier
                 .offset { IntOffset(x, y) }
+                .graphicsLayer {
+                    scaleX = dragScale
+                    scaleY = dragScale
+                }
                 .onSizeChanged { barSize = it }
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -207,24 +252,139 @@ internal fun VideoFloatingBar(activity: MainActivity, state: MainUiState) {
                     }
                 }
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, end = 4.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+            ) {
                 Icon(
                     Icons.Filled.DragIndicator,
                     contentDescription = null,
-                    tint = colors.iconTint.copy(alpha = 0.55f),
-                    modifier = Modifier.size(16.dp)
+                    tint = colors.iconTint.copy(alpha = if (dragging) 0.9f else 0.45f),
+                    modifier = Modifier.padding(start = 2.dp, end = 2.dp).size(16.dp)
                 )
+                AnimatedVisibility(
+                    visible = showDownload,
+                    enter = expandHorizontally(tween(180)) + fadeIn(tween(150)),
+                    exit = shrinkHorizontally(tween(150)) + fadeOut(tween(120))
+                ) {
+                    MediaDownloadPillButton(
+                        count = mediaCaptureCount,
+                        fillColor = colors.primary.copy(alpha = 0.14f),
+                        strokeColor = colors.primary.copy(alpha = 0.28f),
+                        iconTint = colors.primary,
+                        badgeBorderColor = colors.popupBackground,
+                        touchSize = 36.dp,
+                        wellSize = 34.dp,
+                        onClick = { activity.downloadPlayingVideo() }
+                    )
+                }
                 if (activity.canEnterVideoPip()) {
-                    IconButton(onClick = { activity.enterVideoTakeover(pip = true) }) {
-                        Icon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.video_player_popup), tint = colors.iconTint)
-                    }
+                    FloatingPillIconButton(
+                        icon = Icons.Filled.PictureInPictureAlt,
+                        contentDescription = stringResource(R.string.video_player_popup),
+                        tint = colors.iconTint,
+                        iconSize = 19.dp
+                    ) { activity.enterVideoTakeover(pip = true) }
                 }
-                IconButton(onClick = { activity.enterVideoTakeover(pip = false) }) {
-                    Icon(Icons.Filled.Fullscreen, stringResource(R.string.video_player_fullscreen), tint = colors.iconTint)
-                }
-                IconButton(onClick = { video.dismissedId = candidate.id }) {
-                    Icon(Icons.Filled.Close, stringResource(R.string.action_close), tint = colors.iconTint)
-                }
+                FloatingPillIconButton(
+                    icon = Icons.Filled.Fullscreen,
+                    contentDescription = stringResource(R.string.video_player_fullscreen),
+                    tint = colors.iconTint,
+                    iconSize = 21.dp
+                ) { activity.enterVideoTakeover(pip = false) }
+                Box(
+                    Modifier
+                        .padding(horizontal = 3.dp)
+                        .width(1.dp)
+                        .height(16.dp)
+                        .background(colors.divider.copy(alpha = 0.65f))
+                )
+                FloatingPillIconButton(
+                    icon = Icons.Filled.Close,
+                    contentDescription = stringResource(R.string.action_close),
+                    tint = colors.iconTint.copy(alpha = 0.55f),
+                    iconSize = 17.dp,
+                    touchSize = 32.dp
+                ) { video.dismissedId = candidate.id }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingPillIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    tint: Color,
+    iconSize: Dp = 20.dp,
+    touchSize: Dp = 36.dp,
+    onClick: () -> Unit
+) {
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(touchSize)
+            .clip(CircleShape)
+            .clickable(role = Role.Button, onClickLabel = contentDescription, onClick = onClick)
+    ) {
+        Icon(icon, contentDescription = contentDescription, tint = tint, modifier = Modifier.size(iconSize))
+    }
+}
+
+/** Accent circular download button with an optional compact stream count badge. */
+@Composable
+private fun MediaDownloadPillButton(
+    count: Int,
+    fillColor: Color,
+    strokeColor: Color,
+    iconTint: Color,
+    badgeBorderColor: Color,
+    touchSize: Dp,
+    wellSize: Dp,
+    onClick: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    val downloadLabel = stringResource(R.string.media_capture_download)
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(touchSize)) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(wellSize)
+                .clip(CircleShape)
+                .background(fillColor)
+                .border(1.dp, strokeColor, CircleShape)
+                .clickable(role = Role.Button, onClickLabel = downloadLabel, onClick = onClick)
+        ) {
+            Icon(
+                Icons.Filled.Download,
+                contentDescription = downloadLabel,
+                tint = iconTint,
+                modifier = Modifier.size(19.dp)
+            )
+        }
+        if (count > 1) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 1.dp, y = (-1).dp)
+                    .defaultMinSize(minWidth = 15.dp)
+                    .height(15.dp)
+                    .clip(RoundedCornerShape(7.5.dp))
+                    .background(colors.primary)
+                    .border(1.5.dp, badgeBorderColor, RoundedCornerShape(7.5.dp))
+                    .padding(horizontal = 3.dp)
+            ) {
+                Text(
+                    text = formatCompactCount(count.toLong()),
+                    color = colors.onPrimary,
+                    fontSize = 8.5.sp,
+                    lineHeight = 8.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                    style = LocalTextStyle.current.copy(platformStyle = PlatformTextStyle(includeFontPadding = false))
+                )
             }
         }
     }
@@ -546,6 +706,27 @@ private fun VideoPlayerOverlayContent(video: VideoUiState, controller: VideoPlay
                         ) {
                             touchStamp++
                             panel = if (panel == VideoPanel.FIT) null else VideoPanel.FIT
+                        }
+                        val mediaTabId = controller.mediaTabId
+                        val fullscreenMedia by if (controller.canDownloadMedia && mediaTabId != null) {
+                            MediaCaptureStore.observe(mediaTabId).collectAsState()
+                        } else {
+                            remember { mutableStateOf(emptyList()) }
+                        }
+                        if (controller.canDownloadMedia && (fullscreenMedia.isNotEmpty() || controller.isYouTubePage)) {
+                            MediaDownloadPillButton(
+                                count = fullscreenMedia.size,
+                                fillColor = iconColor.copy(alpha = 0.16f),
+                                strokeColor = iconColor.copy(alpha = 0.34f),
+                                iconTint = iconColor,
+                                badgeBorderColor = Color.Black.copy(alpha = 0.85f),
+                                touchSize = 44.dp,
+                                wellSize = 34.dp,
+                                onClick = {
+                                    touchStamp++
+                                    controller.downloadMedia()
+                                }
+                            )
                         }
                         if (canPip) {
                             PlayerIcon(Icons.Filled.PictureInPictureAlt, stringResource(R.string.video_player_popup)) { controller.enterPip() }

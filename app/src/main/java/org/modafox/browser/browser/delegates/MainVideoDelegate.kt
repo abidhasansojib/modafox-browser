@@ -274,6 +274,9 @@ internal fun MainActivity.videoPlayerController(): VideoPlayerController = objec
     override val title: String get() = tabManager.activeTab?.webView?.title.orEmpty()
     override val canPip: Boolean = canEnterVideoPip()
     override val canBackground: Boolean = org.modafox.browser.media.MediaPlaybackSettings.isBackgroundPlaybackEnabled(this@videoPlayerController)
+    override val mediaTabId: String? get() = tabManager.activeTab?.id
+    override val canDownloadMedia: Boolean get() = uiState.isMediaCaptureEnabled
+    override val isYouTubePage: Boolean get() = isYouTubeUrl(tabManager.activeTab?.webView?.url.orEmpty())
     override fun exit() = exitFullscreen()
     override fun setPaused(paused: Boolean) = setVideoPaused(paused)
     override fun seek(positionMs: Long) = seekVideo(positionMs)
@@ -298,6 +301,7 @@ internal fun MainActivity.videoPlayerController(): VideoPlayerController = objec
         uiState.video.subtitles = uiState.video.subtitles.map { it.copy(selected = it.id == id) }
         videoCommand("sub", index.toString())
     }
+    override fun downloadMedia() = downloadPlayingVideo()
 }
 
 private const val CAPTURE_PREFIX = "cap:"

@@ -44,7 +44,6 @@ import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.VerifiedUser
-import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -109,11 +108,9 @@ internal fun AddressBarRow(
     addressBarText: String,
     isSecure: Boolean,
     tabCountText: String,
-    isMediaCaptureEnabled: Boolean,
     activeTabId: String?,
     onAddressBarClick: () -> Unit,
     onTabCountClick: () -> Unit,
-    onMediaCaptureClick: () -> Unit,
     onSwipeTabChange: (Int) -> Boolean,
     onSiteInfoClick: () -> Unit = {},
     showHomeButton: Boolean = false,
@@ -125,10 +122,6 @@ internal fun AddressBarRow(
 ) {
     val colors = LocalModaFoxColors.current
     val density = LocalDensity.current
-    val mediaCaptureCount = if (isMediaCaptureEnabled && activeTabId != null) {
-        val items by org.modafox.browser.mediacapture.MediaCaptureStore.observe(activeTabId).collectAsState()
-        items.size
-    } else 0
 
     var engineRevision by remember { mutableIntStateOf(0) }
     DisposableEffect(activity.prefs) {
@@ -514,48 +507,6 @@ internal fun AddressBarRow(
                     PinnedExtensionButtons(activity, pinnedExtensions.take(pinnedLimit))
                     if (ModaFoxExtensions.buttonPinned || overflowIds.isNotEmpty()) {
                         org.modafox.browser.browser.menu.ExtensionsSearchBarButton(activity, overflowIds)
-                    }
-                }
-                org.modafox.browser.browser.toolbar.ToolbarButton.MEDIA_CAPTURE -> {
-                    if (isMediaCaptureEnabled && (hasSiteInfo || mediaCaptureCount > 0)) {
-                        Box(modifier = Modifier.size(actionTouch)) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clip(CircleShape)
-                                    .clickable(onClick = onMediaCaptureClick)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.VideoLibrary,
-                                    contentDescription = stringResource(R.string.menu_media_capture),
-                                    tint = iconTint,
-                                    modifier = Modifier.size(21.dp)
-                                )
-                            }
-                            if (mediaCaptureCount > 0) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .offset(x = 1.dp, y = (-1).dp)
-                                        .defaultMinSize(minWidth = 13.dp)
-                                        .height(13.dp)
-                                        .clip(RoundedCornerShape(6.5.dp))
-                                        .background(colors.primary)
-                                        .padding(horizontal = 3.dp)
-                                ) {
-                                    Text(
-                                        text = org.modafox.browser.ui.status.formatCompactCount(mediaCaptureCount.toLong()),
-                                        color = colors.onPrimary,
-                                        fontSize = 9.sp,
-                                        lineHeight = 9.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                            }
-                        }
                     }
                 }
                 org.modafox.browser.browser.toolbar.ToolbarButton.PROFILE -> {

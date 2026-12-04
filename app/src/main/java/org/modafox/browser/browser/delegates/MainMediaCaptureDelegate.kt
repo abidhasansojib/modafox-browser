@@ -27,7 +27,10 @@ import org.modafox.browser.mediacapture.MEDIA_CAPTURE_CONVERT_TS_TO_MP4_DEFAULT
 import org.modafox.browser.mediacapture.MEDIA_CAPTURE_CONVERT_TS_TO_MP4_PREF
 import org.modafox.browser.mediacapture.MediaCaptureDialog
 import org.modafox.browser.mediacapture.MediaCaptureEntry
+import org.modafox.browser.mediacapture.MediaCaptureSort
+import org.modafox.browser.mediacapture.MediaCaptureStore
 import org.modafox.browser.mediacapture.MediaKind
+import org.modafox.browser.mediacapture.buildVideoOptions
 import org.modafox.browser.mediacapture.download.HlsSubtitleResolver
 import org.modafox.browser.mediacapture.download.StreamContainerFormat
 import org.modafox.browser.mediacapture.download.StreamDownloadRequest
@@ -35,7 +38,13 @@ import org.modafox.browser.mediacapture.isMediaCaptureManifestBased
 import org.modafox.browser.mediacapture.audioTrackName
 import org.modafox.browser.mediacapture.compatibleAudioTracks
 import org.modafox.browser.mediacapture.mediaCaptureEntryBytes
+import org.modafox.browser.mediacapture.mediaCaptureMinBytes
+import org.modafox.browser.mediacapture.mediaPassesMinSize
+import org.modafox.browser.mediacapture.optionEstimatedBytes
+import org.modafox.browser.mediacapture.optionPassesMinSize
 import org.modafox.browser.mediacapture.pickSoleSubtitle
+import org.modafox.browser.mediacapture.readMediaCaptureSizeFilter
+import org.modafox.browser.mediacapture.sortMediaCapture
 import org.modafox.browser.mediacapture.suggestMediaCaptureFilename
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
@@ -70,8 +79,7 @@ internal fun MainActivity.mountMediaCaptureDialog() {
                     tabManager.activeTab?.webView?.evaluateJavascript(org.modafox.browser.browser.webview.TabMediaControl.PAUSE_SCRIPT, null)
                 },
                 onDownload = { media, audio, allItems, estimatedBytes, containerExtension ->
-                    val proceed = { showMediaCaptureDownloadDialog(media, audio, pageUrl, pageTitle, allItems, estimatedBytes, containerExtension) }
-                    if (!offerRefreshLinkUpdate(media, audio, pageUrl, proceed)) proceed()
+                    launchSingleMediaDownload(media, audio, pageUrl, pageTitle, allItems, estimatedBytes, containerExtension)
                 },
                 onDownloadSelected = { entries, allItems ->
                     downloadMediaCaptureSelection(entries, allItems, pageUrl, pageTitle)
@@ -86,13 +94,64 @@ internal fun MainActivity.mountMediaCaptureDialog() {
     }
 }
 
+/** Launches direct download for an unambiguous single video or opens the full selector sheet. */
+internal fun MainActivity.downloadPlayingVideo() {
+    val tab = tabManager.activeTab ?: return
+    val pageUrl = tab.webView.url ?: ""
+    if (isYouTubeUrl(pageUrl)) {
+        if (!openInYtdlnis(pageUrl)) mountMediaCaptureDialog()
+        return
+    }
+    val detectedItems = MediaCaptureStore.observe(tab.id).value
+    val minBytes = mediaCaptureMinBytes(readMediaCaptureSizeFilter(prefs), prefs)
+    val videoOptions = buildVideoOptions(
+        sortMediaCapture(detectedItems.filter { it.kind == MediaKind.VIDEO }, MediaCaptureSort.QUALITY),
+        detectedItems
+    ).filter { optionPassesMinSize(it, minBytes) }
+    val singleOption = videoOptions.singleOrNull()
+    val hasExtraTracks = detectedItems.any { item ->
+        when (item.kind) {
+            MediaKind.SUBTITLE -> true
+            MediaKind.AUDIO -> mediaPassesMinSize(item, minBytes) && item.id != singleOption?.audio?.id
+            MediaKind.VIDEO -> false
+        }
+    }
+    if (singleOption != null && !hasExtraTracks) {
+        val pageTitle = tab.title.takeIf { it.isNotBlank() } ?: pageUrl
+        launchSingleMediaDownload(
+            singleOption.video,
+            singleOption.audio,
+            pageUrl,
+            pageTitle,
+            detectedItems,
+            optionEstimatedBytes(singleOption),
+            singleOption.video.estimate?.containerExtension
+        )
+    } else {
+        mountMediaCaptureDialog()
+    }
+}
+
+private fun MainActivity.launchSingleMediaDownload(
+    media: DetectedMedia,
+    audio: DetectedMedia?,
+    pageUrl: String,
+    pageTitle: String,
+    allItems: List<DetectedMedia>,
+    estimatedBytes: Long?,
+    containerExtension: String?
+) {
+    val proceed = { showMediaCaptureDownloadDialog(media, audio, pageUrl, pageTitle, allItems, estimatedBytes, containerExtension) }
+    if (!offerRefreshLinkUpdate(media, audio, pageUrl, proceed)) proceed()
+}
+
 private const val YTDLNIS_PACKAGE = "com.deniscerri.ytdl"
 
 private const val YTDLNIS_DOWNLOAD_URL = "https://github.com/deniscerri/ytdlnis/releases/latest"
 
 private val YOUTUBE_DOMAINS = listOf("youtube.com", "youtu.be", "youtube-nocookie.com")
 
-private fun isYouTubeUrl(url: String): Boolean {
+internal fun isYouTubeUrl(url: String): Boolean {
     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
     if (uri.scheme?.lowercase() !in setOf("http", "https")) return false
     val host = uri.host?.lowercase() ?: return false

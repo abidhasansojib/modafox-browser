@@ -4,6 +4,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.DesktopWindows
+import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Language
@@ -31,6 +32,7 @@ fun BrowserSettingsScreen(
     onJavascriptRowClicked: () -> Unit,
     onBackgroundPlaybackRowClicked: () -> Unit,
     onVideoPlayerRowClicked: () -> Unit,
+    onMediaCaptureRowClicked: () -> Unit,
     onAboutConfigRowClicked: () -> Unit,
     onShortcutManagerRowClicked: () -> Unit,
     onProfilesRowClicked: () -> Unit,
@@ -98,6 +100,15 @@ fun BrowserSettingsScreen(
                 colors = colors,
                 onClick = onVideoPlayerRowClicked,
                 trailing = { ModaFoxSwitch(checked = state.videoPlayerEnabled) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.DownloadForOffline,
+                title = stringResource(R.string.media_capture_settings_title),
+                summary = stringResource(R.string.media_capture_settings_summary),
+                colors = colors,
+                onClick = onMediaCaptureRowClicked,
+                trailing = { ModaFoxSwitch(checked = state.mediaCaptureEnabled) }
             )
         }
 

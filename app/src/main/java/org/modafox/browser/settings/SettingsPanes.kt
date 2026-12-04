@@ -269,6 +269,7 @@ fun BrowserSettingsPane(
             initialHideSystemNavigation = prefs.getBoolean("hide_system_navigation", false),
             initialBackgroundPlayback = org.modafox.browser.media.MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity),
             initialVideoPlayerEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(activity),
+            initialMediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true),
             initialAboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
         )
     }
@@ -298,6 +299,8 @@ fun BrowserSettingsPane(
         uiState.hideStatusBar = prefs.getBoolean("hide_status_bar", false)
         uiState.hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         uiState.backgroundPlayback = org.modafox.browser.media.MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity)
+        uiState.videoPlayerEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(activity)
+        uiState.mediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true)
         uiState.aboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
     }
 
@@ -330,6 +333,12 @@ fun BrowserSettingsPane(
         val newValue = !uiState.videoPlayerEnabled
         prefs.edit().putBoolean(org.modafox.browser.browser.video.VideoPlayerSettings.PREF_ENABLED, newValue).apply()
         uiState.videoPlayerEnabled = newValue
+    }
+
+    fun onMediaCaptureRowClicked() {
+        val newValue = !uiState.mediaCaptureEnabled
+        prefs.edit().putBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, newValue).apply()
+        uiState.mediaCaptureEnabled = newValue
     }
 
     fun applyAboutConfig(newValue: Boolean) {
@@ -372,6 +381,7 @@ fun BrowserSettingsPane(
         onJavascriptRowClicked = ::onJavascriptRowClicked,
         onBackgroundPlaybackRowClicked = ::onBackgroundPlaybackRowClicked,
         onVideoPlayerRowClicked = ::onVideoPlayerRowClicked,
+        onMediaCaptureRowClicked = ::onMediaCaptureRowClicked,
         onAboutConfigRowClicked = ::onAboutConfigRowClicked,
         onShortcutManagerRowClicked = {
             activity.startActivity(Intent(activity, org.modafox.browser.settings.shortcutmanager.ShortcutManagerActivity::class.java))

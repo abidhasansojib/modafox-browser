@@ -191,7 +191,7 @@ internal fun ModaFoxSheetMenuLayout(
                     MenuSheetRow(
                         entry = entry,
                         height = rowHeight,
-                        description = if (isExtensions) extensionsDesc else null
+                        description = menuRowDescription(entry.item, snapshot, extensionsDesc)
                     )
                     if (isExtensions) {
                         MenuSheetInlineExpandContainer(visible = extensionsExpanded) {
@@ -214,7 +214,11 @@ internal fun ModaFoxSheetMenuLayout(
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             allMoreEntries.forEach { entry ->
-                                MenuSheetRow(entry = entry, height = rowHeight)
+                                MenuSheetRow(
+                                    entry = entry,
+                                    height = rowHeight,
+                                    description = menuRowDescription(entry.item, snapshot, extensionsDesc)
+                                )
                             }
                         }
                     }
@@ -258,6 +262,21 @@ internal fun ModaFoxSheetMenuLayout(
             MenuSheetNavigation(snapshot = snapshot, actions = actions)
         }
     }
+}
+
+@Composable
+private fun menuRowDescription(
+    item: CustomizableMenuItem?,
+    snapshot: BrowserMenuSnapshot,
+    extensionsDesc: String
+): String? = when (item) {
+    CustomizableMenuItem.EXTENSIONS -> extensionsDesc
+    CustomizableMenuItem.MEDIA_CAPTURE -> when {
+        !snapshot.isMediaCaptureEnabled -> stringResource(R.string.media_capture_menu_desc_disabled)
+        snapshot.mediaCaptureCount > 0 -> stringResource(R.string.media_capture_count_label, snapshot.mediaCaptureCount)
+        else -> stringResource(R.string.media_capture_menu_desc_idle)
+    }
+    else -> null
 }
 
 @Composable

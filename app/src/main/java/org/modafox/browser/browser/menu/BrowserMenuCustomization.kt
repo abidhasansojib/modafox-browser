@@ -14,6 +14,7 @@ import androidx.compose.material.icons.automirrored.filled.AddToHomeScreen
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.DesktopWindows
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.DownloadForOffline
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
@@ -23,7 +24,6 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.modafox.browser.R
 
@@ -36,7 +36,7 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     CREATE_SHORTCUT("create_shortcut", MenuSection.GRID),
     CREATE_FAVORITE("create_favorite", MenuSection.LIST),
     DOWNLOADS("downloads", MenuSection.GRID),
-    MEDIA_CAPTURE("media_capture", MenuSection.TOGGLES),
+    MEDIA_CAPTURE("media_capture", MenuSection.LIST),
     EXTENSIONS("extensions", MenuSection.LIST),
     BOOKMARKS("bookmarks", MenuSection.GRID),
     HISTORY("history", MenuSection.GRID),
@@ -132,7 +132,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.CREATE_SHORTCUT -> Icons.AutoMirrored.Filled.AddToHomeScreen
     CustomizableMenuItem.CREATE_FAVORITE -> Icons.Filled.StarBorder
     CustomizableMenuItem.DOWNLOADS -> Icons.Filled.Download
-    CustomizableMenuItem.MEDIA_CAPTURE -> Icons.Filled.VideoLibrary
+    CustomizableMenuItem.MEDIA_CAPTURE -> Icons.Filled.DownloadForOffline
     CustomizableMenuItem.EXTENSIONS -> Icons.Filled.Extension
     CustomizableMenuItem.BOOKMARKS -> Icons.Filled.BookmarkBorder
     CustomizableMenuItem.HISTORY -> Icons.Filled.History

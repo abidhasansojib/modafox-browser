@@ -21,6 +21,9 @@ internal interface VideoPlayerController {
     val title: String
     val canPip: Boolean
     val canBackground: Boolean
+    val mediaTabId: String? get() = null
+    val canDownloadMedia: Boolean get() = false
+    val isYouTubePage: Boolean get() = false
     fun exit()
     fun setPaused(paused: Boolean)
     fun seek(positionMs: Long)
@@ -35,6 +38,7 @@ internal interface VideoPlayerController {
     fun selectQuality(id: String)
     fun selectAudio(id: String)
     fun selectSubtitle(id: String)
+    fun downloadMedia() {}
 }
 
 internal enum class VideoPipAction(val action: String) {

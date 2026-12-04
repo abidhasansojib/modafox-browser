@@ -6,13 +6,11 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Tab
-import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.modafox.browser.R
 
 enum class ToolbarButton(val id: String, val canHide: Boolean) {
     EXTENSIONS("extensions", true),
-    MEDIA_CAPTURE("media_capture", true),
     PROFILE("profile", true),
     TAB_COUNT("tab_count", true),
     MENU("menu", false);
@@ -24,7 +22,6 @@ enum class ToolbarButton(val id: String, val canHide: Boolean) {
 
 fun ToolbarButton.icon(): ImageVector = when (this) {
     ToolbarButton.EXTENSIONS -> Icons.Filled.Extension
-    ToolbarButton.MEDIA_CAPTURE -> Icons.Filled.VideoLibrary
     ToolbarButton.PROFILE -> Icons.Filled.AccountCircle
     ToolbarButton.TAB_COUNT -> Icons.Filled.Tab
     ToolbarButton.MENU -> Icons.Filled.MoreVert
@@ -32,7 +29,6 @@ fun ToolbarButton.icon(): ImageVector = when (this) {
 
 fun ToolbarButton.titleRes(): Int = when (this) {
     ToolbarButton.EXTENSIONS -> R.string.ext_title
-    ToolbarButton.MEDIA_CAPTURE -> R.string.menu_media_capture
     ToolbarButton.PROFILE -> R.string.profiles_toolbar_button
     ToolbarButton.TAB_COUNT -> R.string.toolbar_customization_tab_counter
     ToolbarButton.MENU -> R.string.menu

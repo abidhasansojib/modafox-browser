@@ -102,6 +102,7 @@ class SettingsActivity : ModaFoxActivity(), OverlayHostActivity {
         val theme = prefs.getString("app_theme", "system") ?: "system"
 
         val initialDestination = when (intent.getStringExtra(EXTRA_OPEN_FRAGMENT)) {
+            "browser" -> DEST_BROWSER
             "privacy" -> DEST_PRIVACY
             "download_settings" -> DEST_DOWNLOADS
             "site_settings" -> DEST_SITE_SETTINGS

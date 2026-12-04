@@ -1479,6 +1479,10 @@
     <string name="backup_auth_unavailable_title">Screen Lock Required</string>
 
     <string name="menu_media_capture">Media</string>
+    <string name="media_capture_settings_title">Media capture</string>
+    <string name="media_capture_settings_summary">Detect downloadable videos, audio, and subtitles on webpages and show the download button on videos</string>
+    <string name="media_capture_menu_desc_idle">Video, audio &amp; subtitles</string>
+    <string name="media_capture_menu_desc_disabled">Turned off in Settings</string>
     <string name="media_capture_dialog_title">Detected Media</string>
     <string name="media_capture_count_label">%1$d detected on this page</string>
     <string name="media_capture_scanning">Scanning this page for media\u2026</string>

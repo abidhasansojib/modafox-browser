@@ -27,7 +27,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 - Multi-part `ParallelDownloader` with pause/resume/cancel notifications, stall monitor, auto-tuner, speed & per-host limiters, scheduler, custom SAF folders, and MEGA link downloads.
 
 ### Media Capture & Playback (`mediacapture/`, `media/`, `browser/video/`)
-- Detects webpage video, audio, subtitle, HLS/M3U8, and DASH streams; probes resolution/codecs; previews media; and downloads/muxes streams with Media3.
+- Detects webpage video, audio, subtitle, HLS/M3U8, and DASH streams; probes resolution/codecs; previews media; and downloads/muxes streams with Media3 via the floating video player bar, fullscreen video overlay, and browser menu fallback (with toggle in General Settings).
 - Background audio/video playback (`MediaPlaybackService`) with media notification controls and built-in Picture-in-Picture player.
 
 ### Privacy, Profiles, Theming & Updates

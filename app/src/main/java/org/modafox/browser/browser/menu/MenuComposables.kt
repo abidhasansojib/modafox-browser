@@ -75,6 +75,7 @@ internal data class BrowserMenuSnapshot(
     val isDesktopMode: Boolean,
     val pendingDownloadCount: Long,
     val isMediaCaptureEnabled: Boolean,
+    val mediaCaptureCount: Int,
     val canCreateShortcut: Boolean,
     val canToggleTabMute: Boolean,
     val isTabMuted: Boolean,
@@ -102,6 +103,7 @@ internal class BrowserMenuActions(
     val onDownloads: () -> Unit = {},
     val onOpenDownloadSettings: () -> Unit = {},
     val onMediaCapture: () -> Unit = {},
+    val onOpenMediaCaptureSettings: () -> Unit = {},
     val onExtensionClick: (String, Boolean) -> Unit = { _, _ -> },
     val onOpenExtensionSettings: (String) -> Unit = {},
     val onOpenExtensionsSettings: () -> Unit = {},
@@ -148,6 +150,7 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         pendingDownloadCount = ModaFoxDownloadManager.downloadsFlow.value
             .count { it.status in DownloadStatus.RUNNING_OR_QUEUED }.toLong(),
         isMediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true),
+        mediaCaptureCount = tab?.id?.let { org.modafox.browser.mediacapture.MediaCaptureStore.observe(it).value.size } ?: 0,
         canCreateShortcut = currentUrl.isNotEmpty(),
         canToggleTabMute = wv != null && (wv.audioState.audible || wv.audioState.muted),
         isTabMuted = wv?.audioState?.muted == true,
@@ -196,6 +199,7 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onDownloads = { dismiss(); onMenuDownloads() },
     onOpenDownloadSettings = { dismiss(); onMenuOpenDownloadSettings() },
     onMediaCapture = { dismiss(); onMenuMediaCapture() },
+    onOpenMediaCaptureSettings = { dismiss(); onMenuOpenBrowserSettings() },
     onExtensionClick = { id, actionable -> dismiss(); onMenuExtensionClick(id, actionable) },
     onOpenExtensionSettings = { id -> dismiss(); onMenuOpenExtensionSettings(id) },
     onOpenExtensionsSettings = { dismiss(); onMenuOpenExtensionsSettings() },
@@ -340,6 +344,7 @@ internal fun BrowserMenuPreview(layout: BrowserMenuLayout, modifier: Modifier = 
         isDesktopMode = false,
         pendingDownloadCount = 2L,
         isMediaCaptureEnabled = true,
+        mediaCaptureCount = 2,
         canCreateShortcut = true,
         canToggleTabMute = true,
         isTabMuted = false,
@@ -415,8 +420,12 @@ private fun menuEntryFor(
         )
         CustomizableMenuItem.MEDIA_CAPTURE -> MenuEntryUi(
             item, item.icon(), label,
-            checked = snapshot.isMediaCaptureEnabled,
-            onClick = actions.onMediaCapture
+            enabled = snapshot.isWebPage,
+            badge = if (snapshot.isMediaCaptureEnabled && snapshot.mediaCaptureCount > 0) {
+                org.modafox.browser.ui.status.formatCompactCount(snapshot.mediaCaptureCount.toLong())
+            } else null,
+            onClick = actions.onMediaCapture,
+            onLongClick = actions.onOpenMediaCaptureSettings
         )
         CustomizableMenuItem.EXTENSIONS -> MenuEntryUi(
             item, item.icon(), label,

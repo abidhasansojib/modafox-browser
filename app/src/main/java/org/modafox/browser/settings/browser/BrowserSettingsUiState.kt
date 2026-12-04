@@ -12,6 +12,7 @@ class BrowserSettingsUiState(
     initialHideSystemNavigation: Boolean,
     initialBackgroundPlayback: Boolean,
     initialVideoPlayerEnabled: Boolean,
+    initialMediaCaptureEnabled: Boolean,
     initialAboutConfigEnabled: Boolean
 ) {
     var defaultBrowserSummary by mutableStateOf(initialDefaultBrowserSummary)
@@ -21,6 +22,7 @@ class BrowserSettingsUiState(
     var hideSystemNavigation by mutableStateOf(initialHideSystemNavigation)
     var backgroundPlayback by mutableStateOf(initialBackgroundPlayback)
     var videoPlayerEnabled by mutableStateOf(initialVideoPlayerEnabled)
+    var mediaCaptureEnabled by mutableStateOf(initialMediaCaptureEnabled)
     var aboutConfigEnabled by mutableStateOf(initialAboutConfigEnabled)
     var languageDialogOpen by mutableStateOf(false)
 }
