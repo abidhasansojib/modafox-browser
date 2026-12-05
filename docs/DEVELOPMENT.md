@@ -76,10 +76,12 @@ All workflows run on GitHub-hosted `ubuntu-latest` with JDK 17:
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
 | `.github/workflows/pr-check.yml` | PRs & pushes to `main` (ignores `**.md`, `Update/**`) | Builds `arm64-v8a` debug APK. |
-| `.github/workflows/release.yml` | Push of `v*` tags | Checks `versionCode`, builds signed release APKs, writes SHA-256 checksums, updates `Update/Stable.json` or `Beta.json`, and publishes a GitHub Release. |
+| `.github/workflows/release.yml` | Push of `v*` tags or manual `workflow_dispatch` (`patch`/`minor`/`major`/`beta` or explicit version) | Derives SemVer `versionCode`, builds signed release APKs, syncs `app/build.gradle.kts`, updates `Update/Stable.json` or `Beta.json`, uses manual `CHANGELOG.md` sections or auto-generates them from Conventional Commits, and publishes a GitHub Release. |
 | `.github/workflows/sync-upstream.yml` | Manual / weekly | Fast-forwards `origin/upstream` from `jhaiian/ClintGecko:main`. |
 
 Required repository secrets for releases: `BASE_64_SIGNING_KEY`, `LOCAL_PROPERTIES`, `GIT_USERNAME`, `GIT_EMAIL`, `PERSONAL_GITHUB_TOKEN`.
+
+Release `versionCode` is derived deterministically from SemVer: `MAJOR * 1_000_000 + MINOR * 10_000 + PATCH * 100 + offset` (`offset = 99` for stable, `1..98` for `-betaN`). If `CHANGELOG.md` already contains a `# vX.Y.Z` section, `release.yml` uses it verbatim; otherwise it groups `feat:`, `fix:`, and `perf:` commits since the previous tag and commits the new section back to `main`.
 
 ## 4. Upstream Selective Porting
 

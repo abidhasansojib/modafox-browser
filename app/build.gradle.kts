@@ -17,6 +17,8 @@ val allAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 val onlyAbi: String? = providers.gradleProperty("onlyAbi").orNull?.takeIf { it in allAbis }
 val buildAbis = onlyAbi?.let { listOf(it) } ?: allAbis
 val skipMinify = providers.gradleProperty("skipMinify").isPresent
+val ciVersionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull()
+val ciVersionName = providers.gradleProperty("versionName").orNull?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "org.modafox.browser"
@@ -30,8 +32,8 @@ android {
         applicationId = "org.modafox.browser"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = ciVersionCode ?: 1000099
+        versionName = ciVersionName ?: "1.0.0"
     }
 
     val hasSigningConfig = localProperties.getProperty("signingConfig.storePassword") != null

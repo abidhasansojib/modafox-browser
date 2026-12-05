@@ -6,7 +6,7 @@ Milestones, active priorities, and release verification checklist.
 
 - [x] **Hard Fork & Package Migration:** Migrated package, namespace, `applicationId`, ProGuard rules, intent/broadcast actions, and built-in WebExtension (`modafox@modafox.org`) to `org.modafox.browser`.
 - [x] **Rebranding & Legal Setup:** Updated all 12 localized `strings.xml` files, adaptive launcher icons, centralized `BrandConfig.kt`, removed upstream donations/promos, and aligned license/attribution docs.
-- [x] **CI/CD Pipelines:** Configured `pr-check.yml`, `release.yml` (with `versionCode` guard and SHA-256 checksums), and `sync-upstream.yml` on GitHub-hosted runners.
+- [x] **CI/CD Pipelines:** Configured `pr-check.yml`, `release.yml` (tag push or `workflow_dispatch`, SemVer-derived `versionCode`, `app/build.gradle.kts` sync, auto/manual `CHANGELOG.md`, and SHA-256 checksums), and `sync-upstream.yml` on GitHub-hosted runners.
 - [x] **UI Redesign & Bloat Removal:** Redesigned onboarding, home shortcuts, browser menu, tab switcher, 2×2 tab group folders, and unified Downloads screen (including direct APK install); removed C++ Website Blocker/NDK, Backup & Restore, Parental Controls, Split bar, Popup menu, LongShot, Data Saver, Performance Boost, and legacy view dependencies.
 - [x] **Core Engine & Feature Upgrades:** Added Tab Suspension, isolated WebExtension process + auto-updates, upgraded on-device Translations, Reader Mode live controls, WebAuthn passkeys (Credential Manager) + Autofill, native Gecko Web Notifications, Web Share/folder uploads/runtime permissions, Brave default search + matched suggestions, Baseline ProfileInstaller, and SHA-256 update verification.
 
