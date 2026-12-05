@@ -1,11 +1,17 @@
 {
-  "version": "1.0.0",
-  "changelog": "# ModaFox v1.0.0\n\nInitial release of ModaFox (`org.modafox.browser`), forked from Clint Gecko `v1.0.6-r2`.",
+  "version": "1.0.1",
+  "changelog": "# ModaFox v1.0.1\n\n### Features\n\n- **downloads:** Set Compact list as default and simplify library view modes\n- **home:** Update default homepage shortcuts to Facebook, YouTube, and GitHub\n- **search:** Replace Paste & Go chip with privacy-safe clipboard card\n- **video,media:** Move Media Capture to floating video pill, fullscreen player, and menu sheet\n- **tabs:** Redesign Tab Menu cards, empty state, and floating Undo toast\n- **ui,video:** Fix add-on store navigation, first-load video detection, draggable player bar, and simplify settings\n- **notifications:** Wire native Gecko WebNotificationDelegate and desktop notification permissions\n- **web:** Implement Web Share API, form resubmission, and folder upload prompts\n- **permissions:** Handle GeckoView Android runtime, local network, storage access, and vibrate permissions\n- **search:** Add home button beside engine switcher and cache overlay IME position\n- **reader:** Add live appearance controls, article header, and improved extraction\n- **ui:** Complete ModaFox rebrand, UI redesigns, bloat removal, and extension/tab/translation upgrades\n- Rebrand to ModaFox, add BrandConfig, replace icons, remove donations, update docs (Phase 2)\n\n### Bug Fixes\n\n- **home,history:** Sync homepage recent sites immediately on history changes\n- **auth:** Enable WebAuthn passkeys and Android autofill integration",
   "downloads": {
-    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.0.0/ModaFox-1.0.0-arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.0.0/ModaFox-1.0.0-armeabi-v7a.apk",
-    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.0.0/ModaFox-1.0.0-x86_64.apk",
-    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.0.0/ModaFox-1.0.0-universal.apk"
+    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.0.1/ModaFox-1.0.1-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.0.1/ModaFox-1.0.1-armeabi-v7a.apk",
+    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.0.1/ModaFox-1.0.1-x86_64.apk",
+    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.0.1/ModaFox-1.0.1-universal.apk"
   },
-  "versionCode": 1
+  "versionCode": 1000199,
+  "sha256": {
+    "arm64-v8a": "67dde96feb3270fcbbceedf1d37a919949be8cfa543560917ba27165d3850592",
+    "armeabi-v7a": "723ac2823bb4daa2a9c643764df29b264253d8b3b608fe1f927915c4de4e7a03",
+    "x86_64": "bdb5dc3a03664e79316e3800c5f4a57f9b693c0380678afd04118170bd2db5ca",
+    "universal": "ba113ca8fd08ada3385b521a4997a81841e5e6c188e37364810c5e0e75d9d17e"
+  }
 }

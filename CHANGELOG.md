@@ -2,6 +2,29 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.0.1
+
+### Features
+
+- **downloads:** Set Compact list as default and simplify library view modes
+- **home:** Update default homepage shortcuts to Facebook, YouTube, and GitHub
+- **search:** Replace Paste & Go chip with privacy-safe clipboard card
+- **video,media:** Move Media Capture to floating video pill, fullscreen player, and menu sheet
+- **tabs:** Redesign Tab Menu cards, empty state, and floating Undo toast
+- **ui,video:** Fix add-on store navigation, first-load video detection, draggable player bar, and simplify settings
+- **notifications:** Wire native Gecko WebNotificationDelegate and desktop notification permissions
+- **web:** Implement Web Share API, form resubmission, and folder upload prompts
+- **permissions:** Handle GeckoView Android runtime, local network, storage access, and vibrate permissions
+- **search:** Add home button beside engine switcher and cache overlay IME position
+- **reader:** Add live appearance controls, article header, and improved extraction
+- **ui:** Complete ModaFox rebrand, UI redesigns, bloat removal, and extension/tab/translation upgrades
+- Rebrand to ModaFox, add BrandConfig, replace icons, remove donations, update docs (Phase 2)
+
+### Bug Fixes
+
+- **home,history:** Sync homepage recent sites immediately on history changes
+- **auth:** Enable WebAuthn passkeys and Android autofill integration
+
 # v1.0.0
 
 Initial release of ModaFox (`org.modafox.browser`), forked from [Clint Gecko](https://github.com/jhaiian/ClintGecko) (`v1.0.6-r2`, commit `143d24c`).
