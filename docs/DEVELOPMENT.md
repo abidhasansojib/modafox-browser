@@ -76,9 +76,6 @@ All workflows run on GitHub-hosted `ubuntu-latest` with JDK 17:
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
 | `.github/workflows/pr-check.yml` | PRs & pushes to `main` (ignores `**.md`, `Update/**`) | Builds `arm64-v8a` debug APK. |
-| `.github/workflows/build.yml` | Manual | Multi-ABI `github` build. |
-| `.github/workflows/buildarm64.yml` | Manual | `arm64-v8a` `github` build. |
-| `.github/workflows/build_foss.yml` | Manual | `foss` flavor build (`IS_FOSS=true`). |
 | `.github/workflows/release.yml` | Push of `v*` tags | Checks `versionCode`, builds signed release APKs, writes SHA-256 checksums, updates `Update/Stable.json` or `Beta.json`, and publishes a GitHub Release. |
 | `.github/workflows/sync-upstream.yml` | Manual / weekly | Fast-forwards `origin/upstream` from `jhaiian/ClintGecko:main`. |
 
