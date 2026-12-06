@@ -24,7 +24,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +51,7 @@ import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.ModaFoxSheetWindowInsets
 import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.rememberMaxContentWidth
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +61,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun RecentlyClosedSheet(activity: MainActivity, onDismiss: () -> Unit, onReopened: () -> Unit) {
     val colors = LocalModaFoxColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }

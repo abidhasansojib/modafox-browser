@@ -27,10 +27,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import android.webkit.URLUtil
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -828,7 +828,7 @@ private fun ManualDownloadSheet(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,

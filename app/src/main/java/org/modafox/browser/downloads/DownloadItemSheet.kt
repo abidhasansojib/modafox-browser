@@ -40,7 +40,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -54,6 +53,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatRelativeTimestamp
@@ -74,7 +74,7 @@ internal fun DownloadItemSheet(
 ) {
     val colors = LocalModaFoxColors.current
     val context = androidx.compose.ui.platform.LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val isComplete = item.status == DownloadStatus.COMPLETE
     val kind = downloadFileKind(item.filename)
     val requestPx = rememberPx(360.dp)
@@ -245,7 +245,7 @@ internal fun DownloadsSelectionSheet(
     onDismiss: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     fun dismissThen(action: () -> Unit): () -> Unit = { onDismiss(); action() }
     val actions = listOf(
         SheetAction(stringResource(R.string.downloads_sheet_redownload), Icons.Filled.Refresh, dismissThen(onRedownload)),

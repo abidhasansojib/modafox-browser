@@ -33,7 +33,6 @@ import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +55,7 @@ import com.caverock.androidsvg.SVG
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.ui.ModaFoxSheetWindowInsets
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +78,7 @@ data class ImageLongPressRequest(
 @Composable
 internal fun ImageLongPressSheet(request: ImageLongPressRequest, activity: MainActivity, onDismiss: () -> Unit) {
     val colors = LocalModaFoxColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_system_navigation", false) }

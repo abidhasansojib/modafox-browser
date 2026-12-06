@@ -20,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -300,7 +299,7 @@ private fun BrowserMenuBottomSheet(
     } else {
         (configuration.screenHeightDp.dp - 96.dp).coerceAtLeast(320.dp)
     }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = org.modafox.browser.ui.rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -19,6 +20,24 @@ private const val SHEET_SETTLE_WAIT_MS = 1000L
 
 internal val ModaFoxSheetWindowInsets: WindowInsets
     @Composable get() = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun rememberModaFoxBottomSheetState(
+    skipPartiallyExpanded: Boolean = true,
+    confirmValueChange: (SheetValue) -> Boolean = { true }
+): SheetState {
+    val enabledValues = if (skipPartiallyExpanded) {
+        setOf(SheetValue.Hidden, SheetValue.Expanded)
+    } else {
+        setOf(SheetValue.Hidden, SheetValue.PartiallyExpanded, SheetValue.Expanded)
+    }
+    return rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = enabledValues,
+        confirmValueChange = confirmValueChange
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

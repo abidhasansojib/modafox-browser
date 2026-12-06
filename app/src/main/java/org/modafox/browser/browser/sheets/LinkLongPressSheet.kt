@@ -30,7 +30,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -53,6 +52,7 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.ui.ModaFoxSheetWindowInsets
 import org.modafox.browser.ui.FaviconCache
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
@@ -63,7 +63,7 @@ data class LinkLongPressRequest(val url: String, val linkText: String, val image
 internal fun LinkLongPressSheet(request: LinkLongPressRequest, activity: MainActivity, onDismiss: () -> Unit) {
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val flingBoundaryConnection = rememberSheetFlingConnection(sheetState)
     var favicon by remember(request.url) { mutableStateOf<Bitmap?>(null) }
     val hideStatusBar = remember { PreferenceManager.getDefaultSharedPreferences(activity).getBoolean("hide_status_bar", false) }

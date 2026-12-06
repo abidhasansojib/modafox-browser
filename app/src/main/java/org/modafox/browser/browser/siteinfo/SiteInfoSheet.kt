@@ -55,7 +55,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +84,7 @@ import org.modafox.browser.ui.ModaFoxSheetWindowInsets
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -133,7 +133,7 @@ internal fun SiteInfoSheet(
 ) {
     val colors = LocalModaFoxColors.current
     val configuration = LocalConfiguration.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val maxSheetHeight = (configuration.screenHeightDp.dp * 0.8f).coerceAtLeast(320.dp)
 
     ModalBottomSheet(

@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -49,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.ModaFoxSheetWindowInsets
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
@@ -69,7 +69,7 @@ internal fun HomeAddShortcutSheet(
     val colors = LocalModaFoxColors.current
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
 
     val availableActions = androidx.compose.runtime.remember(pinnedActionKeys) {
         HOMEPAGE_ALL_ACTIONS.filter { it !in pinnedActionKeys }

@@ -65,7 +65,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -146,7 +145,7 @@ fun MediaCaptureDialog(
     } else {
         (configuration.screenHeightDp.dp * 0.8f).coerceAtLeast(280.dp)
     }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = org.modafox.browser.ui.rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
 
     val sortMode = MediaCaptureSortState.mode
     val minBytes = remember(sizeFilter) { mediaCaptureMinBytes(sizeFilter, prefs) }

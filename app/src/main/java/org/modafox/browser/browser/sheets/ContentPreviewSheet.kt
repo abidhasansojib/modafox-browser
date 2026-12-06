@@ -32,7 +32,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -63,6 +62,7 @@ import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.ModaFoxWebViewClient
 import org.modafox.browser.ui.FaviconCache
 import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
+import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.ui.theme.SystemDarkState
 
@@ -138,7 +138,7 @@ internal fun ContentPreviewSheet(request: ContentPreviewRequest, activity: MainA
         }
     }
 
-    val sheetState = rememberModalBottomSheetState(
+    val sheetState = rememberModaFoxBottomSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { target -> !(target == SheetValue.Hidden && webViewScrollY > 0) }
     )
