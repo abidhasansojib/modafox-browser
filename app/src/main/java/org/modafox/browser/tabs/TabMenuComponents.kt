@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.outlined.Bedtime
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -89,6 +91,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
+import org.modafox.browser.ui.IncognitoIcon
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.FaviconCache
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -109,6 +112,7 @@ internal val IncognitoAccent = Color(0xFF9D8CF5)
 internal data class TabMenuToast(
     val token: Long,
     val message: String,
+    val isIncognito: Boolean = false,
     val actionLabel: String? = null,
     val onAction: (() -> Unit)? = null,
     val secondaryActionLabel: String? = null,
@@ -862,12 +866,10 @@ internal fun TabMenuEmptyState(isIncognito: Boolean, modifier: Modifier = Modifi
 @Composable
 internal fun TabMenuToastHost(
     toast: TabMenuToast?,
-    isIncognitoAccent: Boolean,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
-    val accent = if (isIncognitoAccent) IncognitoAccent else colors.primary
     var lastToast by remember { mutableStateOf(toast) }
     if (toast != null) lastToast = toast
 
@@ -880,6 +882,11 @@ internal fun TabMenuToastHost(
             .fillMaxWidth()
     ) {
         val current = lastToast ?: return@AnimatedVisibility
+        val isIncognitoAccent = current.isIncognito
+        val accent = if (isIncognitoAccent) IncognitoAccent else colors.primary
+        val containerColor = if (isIncognitoAccent) IncognitoCardBackground else colors.popupBackground
+        val contentColor = if (isIncognitoAccent) IncognitoOnCard else colors.popupText
+        val borderColor = if (isIncognitoAccent) IncognitoAccent.copy(alpha = 0.32f) else colors.popupStroke
         key(current.token) {
             SwipeToCloseContainer(
                 enabled = toast != null,
@@ -887,8 +894,8 @@ internal fun TabMenuToastHost(
             ) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
-                    color = colors.cardBackground,
-                    border = BorderStroke(1.dp, colors.divider),
+                    color = containerColor,
+                    border = BorderStroke(1.dp, borderColor),
                     shadowElevation = 8.dp,
                     tonalElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth()
@@ -896,29 +903,47 @@ internal fun TabMenuToastHost(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                            .padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(accent.copy(alpha = 0.14f))
+                        ) {
+                            Icon(
+                                imageVector = if (isIncognitoAccent) IncognitoIcon else Icons.Rounded.Tab,
+                                contentDescription = null,
+                                tint = accent,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+
                         Text(
                             text = current.message,
-                            color = colors.onSurface,
-                            fontSize = 14.5.sp,
+                            color = contentColor,
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 12.dp, end = 6.dp)
                         )
 
                         if (current.secondaryActionLabel != null || current.actionLabel != null) {
-                            Spacer(Modifier.width(8.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 current.secondaryActionLabel?.let { secLabel ->
                                     TabMenuToastActionButton(
                                         label = secLabel,
                                         accent = accent,
-                                        horizontalPadding = 10.dp,
-                                        fontSize = 14.5.sp,
+                                        tonal = false,
                                         onClick = {
                                             val action = current.onSecondaryAction
                                             onDismiss()
@@ -930,8 +955,8 @@ internal fun TabMenuToastHost(
                                     TabMenuToastActionButton(
                                         label = actLabel,
                                         accent = accent,
-                                        horizontalPadding = 12.dp,
-                                        fontSize = 15.sp,
+                                        tonal = true,
+                                        leadingIcon = Icons.AutoMirrored.Filled.Undo,
                                         onClick = {
                                             val action = current.onAction
                                             onDismiss()
@@ -952,22 +977,32 @@ internal fun TabMenuToastHost(
 private fun TabMenuToastActionButton(
     label: String,
     accent: Color,
-    horizontalPadding: Dp,
-    fontSize: androidx.compose.ui.unit.TextUnit,
+    tonal: Boolean,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     onClick: () -> Unit
 ) {
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(CircleShape)
+            .then(if (tonal) Modifier.background(accent.copy(alpha = 0.14f)) else Modifier)
             .clickable(onClick = onClick)
-            .padding(horizontal = horizontalPadding, vertical = 8.dp),
-        contentAlignment = Alignment.Center
+            .padding(horizontal = if (tonal) 12.dp else 10.dp, vertical = 7.dp)
     ) {
+        if (leadingIcon != null) {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(16.dp)
+            )
+        }
         Text(
             text = label,
             color = accent,
-            fontSize = fontSize,
-            fontWeight = FontWeight.Bold,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
     }

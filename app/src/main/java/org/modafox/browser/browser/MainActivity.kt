@@ -32,6 +32,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
@@ -457,7 +459,9 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 MainScreen(activity = this, state = uiState)
                 overlayContent?.invoke()
                 org.modafox.browser.extensions.ExtensionHost()
-                ModaFoxSnackbarHost(hostState = snackbarHostState)
+                val density = LocalDensity.current
+                val snackbarBottomOffset = with(density) { maxOf(uiState.contentPaddingBottomPx, uiState.imeInsetPx).toDp() } + 12.dp
+                ModaFoxSnackbarHost(hostState = snackbarHostState, bottomOffset = snackbarBottomOffset)
             }
         }
 

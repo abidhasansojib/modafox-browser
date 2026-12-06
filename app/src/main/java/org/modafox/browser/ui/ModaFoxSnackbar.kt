@@ -3,24 +3,31 @@ package org.modafox.browser.ui
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -30,12 +37,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.LifecycleOwner
@@ -49,7 +58,7 @@ interface SnackbarHostActivity {
     val snackbarHostState: SnackbarHostState
 }
 
-const val UNDO_SNACKBAR_TIMEOUT_MS = 3000L
+const val UNDO_SNACKBAR_TIMEOUT_MS = 4500L
 
 private fun Any.recommendedSnackbarTimeout(timeoutMs: Long): Long {
     val context = this as? android.content.Context ?: return timeoutMs
@@ -193,70 +202,93 @@ private fun SwipeToDismissSnackbar(onDismiss: () -> Unit, content: @Composable (
 }
 
 @Composable
-fun ModaFoxSnackbarHost(hostState: SnackbarHostState) {
+fun ModaFoxSnackbarHost(hostState: SnackbarHostState, bottomOffset: Dp? = null) {
     val colors = LocalModaFoxColors.current
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp),
+            .then(
+                if (bottomOffset != null) {
+                    Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = bottomOffset)
+                } else {
+                    Modifier
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 88.dp)
+                }
+            ),
         contentAlignment = Alignment.BottomCenter
     ) {
-        SnackbarHost(hostState) { data ->
+        SnackbarHost(hostState, modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) { data ->
             val visuals = data.visuals
             SwipeToDismissSnackbar(onDismiss = { data.dismiss() }) {
-                if (visuals is ModaFoxDestinationSnackbarVisuals) {
-                    Snackbar(
-                        action = {
-                            TextButton(onClick = { data.performAction() }) {
-                                Text(visuals.actionLabel, color = colors.primary, fontWeight = FontWeight.Medium)
-                            }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        containerColor = colors.popupBackground,
-                        contentColor = colors.popupText
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = colors.popupBackground,
+                    contentColor = colors.popupText,
+                    border = BorderStroke(1.dp, colors.popupStroke),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 10.dp, top = 10.dp, bottom = 10.dp)
                     ) {
-                        Column {
-                            Text(visuals.message, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
-                                visuals.destination,
-                                color = colors.primary,
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
+                                text = visuals.message,
+                                color = colors.popupText,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
                                 maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(top = 4.dp)
+                                overflow = TextOverflow.Ellipsis
                             )
+                            if (visuals is ModaFoxDestinationSnackbarVisuals) {
+                                Text(
+                                    text = visuals.destination,
+                                    color = colors.primary,
+                                    fontSize = 12.sp,
+                                    fontFamily = FontFamily.Monospace,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
+                            }
                         }
-                    }
-                } else if (visuals is ModaFoxTwoActionSnackbarVisuals) {
-                    Snackbar(
-                        action = {
-                            Row {
+                        if (visuals is ModaFoxTwoActionSnackbarVisuals) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { data.dismiss(); visuals.onSecondaryAction() }) {
                                     Text(visuals.secondaryActionLabel, color = colors.primary, fontWeight = FontWeight.Medium)
                                 }
-                                TextButton(onClick = { data.performAction() }) {
-                                    Text(visuals.actionLabel, color = colors.primary, fontWeight = FontWeight.Medium)
-                                }
+                                SnackbarActionPill(visuals.actionLabel, colors.primary) { data.performAction() }
                             }
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        containerColor = colors.popupBackground,
-                        contentColor = colors.popupText
-                    ) {
-                        Text(visuals.message, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        } else {
+                            visuals.actionLabel?.let { label ->
+                                SnackbarActionPill(label, colors.primary) { data.performAction() }
+                            }
+                        }
                     }
-                } else {
-                    Snackbar(
-                        snackbarData = data,
-                        shape = RoundedCornerShape(12.dp),
-                        containerColor = colors.popupBackground,
-                        contentColor = colors.popupText,
-                        actionColor = colors.primary
-                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SnackbarActionPill(
+    label: String,
+    accent: androidx.compose.ui.graphics.Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(accent.copy(alpha = 0.14f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp)
+    ) {
+        Text(label, color = accent, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }

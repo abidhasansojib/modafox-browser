@@ -229,6 +229,22 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     var searchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var activeToast by remember { mutableStateOf<TabMenuToast?>(null) }
+    val focusGroupId = remember {
+        val requested = activity.uiState.tabMenuFocusGroupId
+        activity.uiState.tabMenuFocusGroupId = null
+        if (requested != null && tabManager.group(requested)?.collapsed == true) {
+            tabManager.updateGroup(requested) { it.copy(collapsed = false) }
+            groups.clear(); groups.addAll(tabManager.groups)
+            activity.saveTabs()
+        }
+        requested
+    }
+    var selectedIncognito by remember {
+        mutableStateOf(
+            focusGroupId?.let { tabManager.group(it)?.isIncognito }
+                ?: (tabManager.activeTab?.isIncognito == true)
+        )
+    }
     val accessibilityManager = remember {
         activity.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
     }
@@ -253,6 +269,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         activeToast = TabMenuToast(
             token = System.nanoTime(),
             message = message,
+            isIncognito = selectedIncognito,
             actionLabel = actionLabel,
             onAction = onAction,
             secondaryActionLabel = secondaryActionLabel,
@@ -297,22 +314,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         syncFromManager()
     }
 
-    val focusGroupId = remember {
-        val requested = activity.uiState.tabMenuFocusGroupId
-        activity.uiState.tabMenuFocusGroupId = null
-        if (requested != null && tabManager.group(requested)?.collapsed == true) {
-            tabManager.updateGroup(requested) { it.copy(collapsed = false) }
-            groups.clear(); groups.addAll(tabManager.groups)
-            activity.saveTabs()
-        }
-        requested
-    }
-    var selectedIncognito by remember {
-        mutableStateOf(
-            focusGroupId?.let { tabManager.group(it)?.isIncognito }
-                ?: (tabManager.activeTab?.isIncognito == true)
-        )
-    }
     var openGroupId by remember { mutableStateOf(focusGroupId) }
     val normalTabs by remember { derivedStateOf { tabs.filter { !it.isIncognito } } }
     val incognitoTabs by remember { derivedStateOf { tabs.filter { it.isIncognito } } }
@@ -1324,7 +1325,6 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         }
         TabMenuToastHost(
             toast = activeToast,
-            isIncognitoAccent = selectedIncognito,
             onDismiss = { activeToast = null },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
