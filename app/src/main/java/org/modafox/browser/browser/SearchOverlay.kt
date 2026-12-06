@@ -114,8 +114,6 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Check
@@ -632,19 +630,6 @@ internal fun SearchOverlay(
         }
     }
 
-    val engineChipBar = @Composable {
-        if (display.showEngines && engines.size > 1) {
-            SearchEngineChipBar(
-                engines = engines,
-                selectedKey = oneTimeEngine ?: currentEngine,
-                onSelect = { engineKey ->
-                    oneTimeEngine = engineKey.takeIf { it != currentEngine }
-                    focusRequester.requestFocus()
-                }
-            )
-        }
-    }
-
     Surface(color = colors.background, modifier = modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -667,12 +652,10 @@ internal fun SearchOverlay(
         ) {
             if (isBottom) {
                 Box(modifier = Modifier.weight(1f, fill = true), contentAlignment = Alignment.BottomCenter) { suggestionsList() }
-                engineChipBar()
                 fieldRow()
             } else {
                 fieldRow()
                 Box(modifier = Modifier.weight(1f, fill = true), contentAlignment = Alignment.TopCenter) { suggestionsList() }
-                engineChipBar()
             }
         }
     }
@@ -759,7 +742,7 @@ private fun CurrentPageCard(
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
-    val cardShape = RoundedCornerShape(if (compact) 16.dp else 18.dp)
+    val rowShape = if (compact) SuggestionRowShape else SuggestionCardShape
     val favicon = rememberModaFoxFavicon(url)
     val displayTitle = title.trim().ifBlank { readableUrl(url) }
 
@@ -773,32 +756,30 @@ private fun CurrentPageCard(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (compact) 52.dp else 58.dp)
-                .clip(cardShape)
-                .background(colors.cardBackground)
-                .border(1.dp, colors.popupStroke.copy(alpha = 0.4f), cardShape)
+                .heightIn(min = if (compact) 48.dp else 56.dp)
+                .clip(rowShape)
+                .then(if (compact) Modifier else Modifier.background(colors.cardBackground))
                 .clickable(onClick = onEdit)
-                .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+                .padding(start = 14.dp, end = 4.dp, top = if (compact) 4.dp else 8.dp, bottom = if (compact) 4.dp else 8.dp)
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colors.surfaceVariant)
+                    .size(if (compact) 24.dp else 36.dp)
+                    .then(if (compact) Modifier else Modifier.clip(RoundedCornerShape(10.dp)).background(colors.surfaceVariant))
             ) {
                 if (favicon != null) {
                     Image(
                         bitmap = favicon.asImageBitmap(),
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(20.dp).clip(RoundedCornerShape(4.dp))
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Filled.Public,
                         contentDescription = null,
-                        tint = colors.secondaryText,
-                        modifier = Modifier.size(18.dp)
+                        tint = colors.iconTint,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
@@ -806,16 +787,16 @@ private fun CurrentPageCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp, end = 2.dp)
+                    .padding(start = if (compact) 16.dp else 14.dp, end = 4.dp)
             ) {
                 Text(
                     text = displayTitle,
                     color = colors.onSurface,
-                    fontSize = (14.5f * textScale).sp,
-                    fontWeight = FontWeight.Medium,
+                    fontSize = (15 * textScale).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = readableUrl(url),
                     color = colors.secondaryText,
@@ -854,55 +835,6 @@ private fun CurrentPageCard(
 }
 
 @Composable
-private fun SearchEngineChipBar(
-    engines: List<SearchEngineOption>,
-    selectedKey: String,
-    onSelect: (String) -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = SuggestionContentMaxWidth)
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 6.dp)
-    ) {
-        engines.forEach { engine ->
-            val selected = engine.key == selectedKey
-            Surface(
-                color = if (selected) colors.primary.copy(alpha = 0.14f) else colors.surfaceVariant,
-                shape = CircleShape,
-                border = BorderStroke(
-                    width = 1.dp,
-                    color = if (selected) colors.primary.copy(alpha = 0.65f) else colors.popupStroke.copy(alpha = 0.35f)
-                ),
-                modifier = Modifier
-                    .height(34.dp)
-                    .clip(CircleShape)
-                    .clickable { onSelect(engine.key) }
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(horizontal = 11.dp)
-                ) {
-                    EngineIcon(engine, 16.dp)
-                    Text(
-                        text = engine.name,
-                        color = if (selected) colors.primary else colors.onSurface,
-                        fontSize = 12.5.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun ClipboardSuggestionCard(
     suggestion: ClipboardSuggestionState,
     revealedText: String?,
@@ -935,11 +867,11 @@ private fun ClipboardSuggestionCard(
         ClipboardKind.UNKNOWN -> R.string.clipboard_card_unknown_subtitle
     }
     val subtitle = if (previewVisible && !revealedText.isNullOrEmpty()) {
-        revealedText
+        if (effectiveKind == ClipboardKind.LINK) readableUrl(revealedText) else revealedText
     } else {
         stringResource(hiddenSubtitleRes)
     }
-    val cardShape = if (compact) RoundedCornerShape(16.dp) else RoundedCornerShape(20.dp)
+    val rowShape = if (compact) SuggestionRowShape else SuggestionCardShape
     val leadingIcon = if (effectiveKind == ClipboardKind.LINK) Icons.Filled.Link else Icons.Filled.ContentPaste
     val previewDesc = stringResource(
         if (previewVisible) R.string.clipboard_card_hide_desc else R.string.clipboard_card_preview_desc
@@ -955,24 +887,22 @@ private fun ClipboardSuggestionCard(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (compact) 54.dp else 62.dp)
-                .clip(cardShape)
-                .background(colors.surfaceVariant)
-                .border(1.dp, colors.popupStroke.copy(alpha = 0.45f), cardShape)
+                .heightIn(min = if (compact) 48.dp else 56.dp)
+                .clip(rowShape)
+                .then(if (compact) Modifier else Modifier.background(colors.cardBackground))
                 .clickable(onClick = onOpen)
                 .padding(
-                    start = 12.dp,
-                    end = 6.dp,
-                    top = if (compact) 8.dp else 10.dp,
-                    bottom = if (compact) 8.dp else 10.dp
+                    start = 14.dp,
+                    end = 4.dp,
+                    top = if (compact) 4.dp else 8.dp,
+                    bottom = if (compact) 4.dp else 8.dp
                 )
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(colors.primary.copy(alpha = 0.14f))
+                    .size(if (compact) 24.dp else 36.dp)
+                    .then(if (compact) Modifier else Modifier.clip(RoundedCornerShape(10.dp)).background(colors.surfaceVariant))
             ) {
                 Icon(
                     imageVector = leadingIcon,
@@ -985,20 +915,19 @@ private fun ClipboardSuggestionCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 14.dp, end = 4.dp)
+                    .padding(start = if (compact) 16.dp else 14.dp, end = 4.dp)
             ) {
                 Text(
                     text = stringResource(titleRes),
                     color = colors.onSurface,
                     fontSize = (15 * textScale).sp,
-                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = subtitle,
-                    color = colors.secondaryText,
+                    color = if (previewVisible && effectiveKind == ClipboardKind.LINK) colors.primary else colors.secondaryText,
                     fontSize = (12 * textScale).sp,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
