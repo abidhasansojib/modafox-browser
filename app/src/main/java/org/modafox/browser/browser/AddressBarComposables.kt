@@ -36,9 +36,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LockOpen
@@ -66,6 +69,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
@@ -99,7 +103,9 @@ import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.extensions.ExtensionIconTile
 import org.modafox.browser.extensions.ExtensionInfo
 import org.modafox.browser.extensions.ExtensionStatus
+import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import kotlin.math.abs
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -181,6 +187,7 @@ internal fun AddressBarRow(
         (translationState.canTranslate || translationState.isRequested)
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var swipeDirection by remember { mutableIntStateOf(0) }
+    var crossedSwipeThreshold by remember { mutableStateOf(false) }
     val swipeThresholdPx = with(density) { 56.dp.toPx() }
     val maxDragPx = with(density) { 72.dp.toPx() }
     var verticalDrag by remember { mutableFloatStateOf(0f) }
@@ -347,9 +354,21 @@ internal fun AddressBarRow(
                         .draggable(
                             orientation = Orientation.Horizontal,
                             state = rememberDraggableState { delta ->
-                                dragOffset = (dragOffset + delta).coerceIn(-maxDragPx, maxDragPx)
+                                val candidate = dragOffset + delta
+                                val dir = if (candidate < 0f) -1 else 1
+                                val hasTarget = activity.peekSwipeTab(dir) != null
+                                val limit = if (hasTarget) maxDragPx else maxDragPx * 0.3f
+                                dragOffset = candidate.coerceIn(-limit, limit)
+                                val atThreshold = hasTarget && abs(dragOffset) >= swipeThresholdPx
+                                if (atThreshold && !crossedSwipeThreshold) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    crossedSwipeThreshold = true
+                                } else if (!atThreshold) {
+                                    crossedSwipeThreshold = false
+                                }
                             },
                             onDragStopped = {
+                                crossedSwipeThreshold = false
                                 val value = dragOffset
                                 val settle: suspend (Float) -> Unit = { start ->
                                     androidx.compose.animation.core.animate(start, 0f, animationSpec = tween(220)) { v, _ -> dragOffset = v }
@@ -427,6 +446,70 @@ internal fun AddressBarRow(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
+                    }
+                    if (abs(dragOffset) > 10f) {
+                        val previewDir = if (dragOffset < 0f) -1 else 1
+                        val previewTab = remember(previewDir, activeTabId, activity.uiState.tabsRevision) {
+                            activity.peekSwipeTab(previewDir)
+                        }
+                        if (previewTab != null) {
+                            val progress = (abs(dragOffset) / swipeThresholdPx).coerceIn(0f, 1f)
+                            val previewFavicon = rememberModaFoxFavicon(previewTab.url)
+                            Surface(
+                                color = if (crossedSwipeThreshold) colors.primary.copy(alpha = 0.16f) else colors.surfaceVariant,
+                                shape = CircleShape,
+                                border = BorderStroke(
+                                    width = 1.dp,
+                                    color = if (crossedSwipeThreshold) colors.primary else colors.popupStroke.copy(alpha = 0.45f)
+                                ),
+                                modifier = Modifier
+                                    .align(if (previewDir > 0) Alignment.CenterStart else Alignment.CenterEnd)
+                                    .graphicsLayer {
+                                        alpha = progress
+                                        val s = 0.85f + 0.15f * progress
+                                        scaleX = s
+                                        scaleY = s
+                                    }
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp)
+                                ) {
+                                    if (previewDir > 0) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = null,
+                                            tint = if (crossedSwipeThreshold) colors.primary else colors.iconTint,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                    }
+                                    if (previewFavicon != null) {
+                                        Image(
+                                            bitmap = previewFavicon.asImageBitmap(),
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp).clip(CircleShape)
+                                        )
+                                    } else {
+                                        Icon(
+                                            imageVector = Icons.Filled.Public,
+                                            contentDescription = null,
+                                            tint = if (crossedSwipeThreshold) colors.primary else colors.secondaryText,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                    if (previewDir < 0) {
+                                        Spacer(Modifier.width(4.dp))
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                            contentDescription = null,
+                                            tint = if (crossedSwipeThreshold) colors.primary else colors.iconTint,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 

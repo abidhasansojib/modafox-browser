@@ -271,6 +271,11 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     }
                 }
             }
+            val activeTab = remember(state.activeTabId, state.searchOverlayOpen, state.isHomePage) {
+                activity.tabManager.activeTab?.takeUnless { state.isHomePage || org.modafox.browser.browser.home.isModaFoxHomeUrl(it.url) }
+            }
+            val currentPageUrl = activeTab?.webView?.url?.takeUnless { org.modafox.browser.browser.home.isModaFoxHomeUrl(it) }.orEmpty()
+            val currentPageTitle = activeTab?.title.orEmpty()
             SearchOverlay(
                 fieldShape = RoundedCornerShape(50),
                 initialText = state.searchQuery,
@@ -309,6 +314,16 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onHomeClick = {
                     activity.closeSearchOverlay()
                     activity.navGoHome()
+                },
+                currentPageUrl = currentPageUrl,
+                currentPageTitle = currentPageTitle,
+                onCopyCurrentPage = {
+                    activity.copyCurrentPageLink(currentPageUrl)
+                    activity.closeSearchOverlay()
+                },
+                onShareCurrentPage = {
+                    activity.closeSearchOverlay()
+                    activity.onMenuShare()
                 },
                 isVisible = state.searchOverlayOpen
             )

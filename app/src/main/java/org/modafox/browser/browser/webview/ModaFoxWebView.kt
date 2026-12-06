@@ -2,6 +2,10 @@ package org.modafox.browser.browser.webview
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.Uri
 import android.util.Base64
 import android.view.MotionEvent
@@ -147,6 +151,7 @@ class ModaFoxWebView(
     private var currentUrl: String? = null
     private var currentTitle: String? = null
     private var lastFailedUrl: String? = null
+    private var networkRetryCallback: ConnectivityManager.NetworkCallback? = null
     private var awaitingRealLoad = false
     private var homeShown = false
     var progress: Int = 0
@@ -435,6 +440,7 @@ class ModaFoxWebView(
     }
 
     private fun doLoad(url: String) {
+        clearNetworkRetryWatcher()
         htmlDataUri = null
         if (isModaFoxHomeUrl(url)) {
             showHome()
@@ -447,7 +453,58 @@ class ModaFoxWebView(
         session.loadUri(url)
     }
 
+    private fun clearNetworkRetryWatcher() {
+        val cb = networkRetryCallback ?: return
+        networkRetryCallback = null
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
+        runCatching { manager.unregisterNetworkCallback(cb) }
+    }
+
+    private fun scheduleNetworkRetryWatcher(targetUrl: String, wasOffline: Boolean) {
+        clearNetworkRetryWatcher()
+        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return
+        val request = NetworkRequest.Builder()
+            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            @Volatile private var sawDrop = wasOffline
+            @Volatile private var triggered = false
+
+            private fun maybeReload(caps: NetworkCapabilities?) {
+                if (triggered || !sawDrop || caps == null) return
+                val ready = caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                    caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                if (!ready) return
+                triggered = true
+                ModaFoxGecko.main.postDelayed({
+                    if (!destroyed && lastFailedUrl == targetUrl &&
+                        (currentUrl == null || currentUrl?.startsWith(ERROR_PAGE_PREFIX) == true || rawUrl?.startsWith(ERROR_PAGE_PREFIX) == true)
+                    ) {
+                        clearNetworkRetryWatcher()
+                        loadUrl(targetUrl)
+                    }
+                }, 350L)
+            }
+
+            override fun onLost(network: Network) {
+                sawDrop = true
+            }
+
+            override fun onAvailable(network: Network) {
+                maybeReload(runCatching { manager.getNetworkCapabilities(network) }.getOrNull())
+            }
+
+            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+                maybeReload(networkCapabilities)
+            }
+        }
+        networkRetryCallback = callback
+        runCatching { manager.registerNetworkCallback(request, callback) }
+            .onFailure { networkRetryCallback = null }
+    }
+
     private fun showHome() {
+        clearNetworkRetryWatcher()
         homeShown = true
         pagePainted = false
         awaitingRealLoad = false
@@ -468,6 +525,7 @@ class ModaFoxWebView(
 
     fun reload(bypassCache: Boolean = false) {
         if (isModaFoxHomeUrl(currentUrl)) return
+        clearNetworkRetryWatcher()
         if (recoverIfNeeded()) return
         if (destroyed || !session.isOpen) return
         if (bypassCache) session.reload(org.mozilla.geckoview.GeckoSession.LOAD_FLAGS_BYPASS_CACHE) else session.reload()
@@ -639,6 +697,7 @@ class ModaFoxWebView(
     fun destroy() {
         if (destroyed) return
         destroyed = true
+        clearNetworkRetryWatcher()
         removeCallbacks(hideCoverRunnable)
         ModaFoxGecko.main.removeCallbacks(detachDeactivateRunnable)
         pendingEval.clear()
@@ -872,7 +931,13 @@ class ModaFoxWebView(
             val lookup = error.code == WebRequestError.ERROR_UNKNOWN_HOST
             if (webViewClient?.onReceivedError(this@ModaFoxWebView, parsed, lookup) == true) return null
             lastFailedUrl = target
-            return GeckoResult.fromValue(ModaFoxErrorPage.build(context, target, error))
+            if (ModaFoxErrorPage.shouldAutoRetryOnNetwork(context, error)) {
+                val offlineNow = ModaFoxErrorPage.isOfflineNow(context) || error.code == WebRequestError.ERROR_OFFLINE
+                scheduleNetworkRetryWatcher(target, offlineNow)
+            } else {
+                clearNetworkRetryWatcher()
+            }
+            return GeckoResult.fromValue(ModaFoxErrorPage.build(context, target, error, isPrivate))
         }
     }
 
@@ -886,7 +951,10 @@ class ModaFoxWebView(
             progress = 0
             translator.reset()
             if (url.startsWith(ERROR_PAGE_PREFIX)) hideCover() else if (url != "about:blank" && !isModaFoxHomeUrl(url) && !pagePainted) showCover()
-            if (!url.startsWith(ERROR_PAGE_PREFIX)) lastFailedUrl = null
+            if (!url.startsWith(ERROR_PAGE_PREFIX)) {
+                lastFailedUrl = null
+                clearNetworkRetryWatcher()
+            }
             val mapped = mapUrl(url) ?: return
             webViewClient?.onPageStarted(this@ModaFoxWebView, mapped)
         }

@@ -2298,4 +2298,7 @@
     <string name="privacy_advanced_summary">Fingerprinting, WebRTC, certificates, isolation</string>
     <string name="download_engine_title">Advanced engine</string>
     <string name="download_engine_summary">Multi-threading, speed limits, scheduling, retries</string>
+    <string name="search_overlay_edit_url">Edit URL</string>
+    <string name="error_page_search_web">Search the web</string>
+    <string name="error_page_auto_retry_waiting">Waiting for connection — will reload automatically</string>
 </resources>

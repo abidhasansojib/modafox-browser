@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
+import org.modafox.browser.browser.searchEngineFor
+import org.modafox.browser.browser.searchQueryUrlFor
 import org.modafox.browser.privacy.PrivacyPrefs
 import org.modafox.browser.ui.theme.ModaFoxColors
 import org.modafox.browser.ui.theme.ThemeMode
@@ -93,7 +95,9 @@ internal object ModaFoxErrorPage {
         val tips: List<Int> = emptyList(),
         val danger: Boolean = false,
         val proceed: Boolean = false,
-        val offline: Boolean = false
+        val offline: Boolean = false,
+        val autoRetry: Boolean = false,
+        val searchFallback: Boolean = false
     )
 
     private class ThemeStyle(val palette: String, val colorScheme: String)
@@ -104,8 +108,14 @@ internal object ModaFoxErrorPage {
         code, Icon.OFFLINE, R.string.error_page_offline_title, R.string.error_page_offline_message,
         messageHasHost = false,
         tips = listOf(R.string.error_page_tip_airplane, R.string.error_page_tip_connection),
-        offline = true
+        offline = true,
+        autoRetry = true
     )
+
+    fun isOfflineNow(context: Context): Boolean = isDeviceOffline(context)
+
+    fun shouldAutoRetryOnNetwork(context: Context, error: WebRequestError): Boolean =
+        specFor(error, strictCertificates = false, deviceOffline = error.code == WebRequestError.ERROR_UNKNOWN_HOST && isDeviceOffline(context)).autoRetry
 
     private fun isDeviceOffline(context: Context): Boolean {
         val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
@@ -124,27 +134,38 @@ internal object ModaFoxErrorPage {
         WebRequestError.ERROR_OFFLINE -> offlineSpec("ERROR_OFFLINE")
         WebRequestError.ERROR_UNKNOWN_HOST -> Spec(
             "ERROR_UNKNOWN_HOST", Icon.GLOBE, R.string.error_page_dns_title, R.string.error_page_dns_message,
-            tips = listOf(R.string.error_page_tip_spelling, R.string.error_page_tip_connection, R.string.error_page_tip_secure_dns)
+            tips = listOf(R.string.error_page_tip_spelling, R.string.error_page_tip_connection, R.string.error_page_tip_secure_dns),
+            autoRetry = true,
+            searchFallback = true
         )
         WebRequestError.ERROR_CONNECTION_REFUSED -> Spec(
             "ERROR_CONNECTION_REFUSED", Icon.GLOBE, R.string.error_page_connection_title, R.string.error_page_refused_message,
-            tips = connectionTips
+            tips = connectionTips,
+            autoRetry = true,
+            searchFallback = true
         )
         WebRequestError.ERROR_NET_RESET -> Spec(
             "ERROR_NET_RESET", Icon.GLOBE, R.string.error_page_connection_title, R.string.error_page_reset_message,
-            tips = connectionTips
+            tips = connectionTips,
+            autoRetry = true,
+            searchFallback = true
         )
         WebRequestError.ERROR_NET_INTERRUPT -> Spec(
             "ERROR_NET_INTERRUPT", Icon.GLOBE, R.string.error_page_connection_title, R.string.error_page_interrupted_message,
-            tips = connectionTips
+            tips = connectionTips,
+            autoRetry = true,
+            searchFallback = true
         )
         WebRequestError.ERROR_UNKNOWN_SOCKET_TYPE -> Spec(
             "ERROR_UNKNOWN_SOCKET_TYPE", Icon.GLOBE, R.string.error_page_connection_title, R.string.error_page_message,
-            tips = connectionTips
+            tips = connectionTips,
+            autoRetry = true
         )
         WebRequestError.ERROR_NET_TIMEOUT -> Spec(
             "ERROR_NET_TIMEOUT", Icon.CLOCK, R.string.error_page_timeout_title, R.string.error_page_timeout_message,
-            tips = connectionTips
+            tips = connectionTips,
+            autoRetry = true,
+            searchFallback = true
         )
         WebRequestError.ERROR_REDIRECT_LOOP -> Spec(
             "ERROR_REDIRECT_LOOP", Icon.LOOP, R.string.error_page_redirect_title, R.string.error_page_redirect_message,
@@ -243,7 +264,15 @@ internal object ModaFoxErrorPage {
         )
     }
 
-    fun build(context: Context, uri: String, error: WebRequestError): String {
+    private fun searchFallbackQuery(uri: String): String {
+        val parsed = runCatching { Uri.parse(uri) }.getOrNull() ?: return uri
+        val hostPart = parsed.host?.removePrefix("www.")?.takeIf { it.isNotBlank() }
+        val pathPart = parsed.path?.trim('/')?.takeIf { it.isNotBlank() && it.length <= 40 }
+            ?.replace('-', ' ')?.replace('_', ' ')?.replace('/', ' ')
+        return listOfNotNull(hostPart, pathPart).joinToString(" ").ifBlank { uri }
+    }
+
+    fun build(context: Context, uri: String, error: WebRequestError, isPrivate: Boolean = false): String {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         val spec = specFor(
             error,
@@ -258,8 +287,15 @@ internal object ModaFoxErrorPage {
         val theme = themeStyle(context)
 
         val retry = "<a id=\"retry\" class=\"btn ${if (spec.danger) "secondary" else "primary"}\" href=\"${enc(uri)}\">${enc(context.getString(R.string.error_page_retry))}</a>"
+        val searchFallbackBtn = if (spec.searchFallback && (uri.startsWith("http://") || uri.startsWith("https://"))) {
+            val searchUrl = searchQueryUrlFor(prefs, searchEngineFor(prefs, isPrivate), Uri.encode(searchFallbackQuery(uri)))
+            "<a id=\"search\" class=\"btn secondary\" href=\"${enc(searchUrl)}\">${enc(context.getString(R.string.error_page_search_web))}</a>"
+        } else ""
         val back = "<button id=\"back\" class=\"btn ${if (spec.danger) "primary" else "secondary"}\" hidden>${enc(context.getString(R.string.error_page_back))}</button>"
-        val actions = if (spec.danger) back + retry else retry + back
+        val actions = if (spec.danger) back + retry else retry + searchFallbackBtn + back
+        val autoRetryNote = if (spec.offline) {
+            "<p class=\"auto-retry-note\">${enc(context.getString(R.string.error_page_auto_retry_waiting))}</p>"
+        } else ""
 
         val tips = if (spec.tips.isEmpty()) "" else {
             "<section class=\"tips\">" +
@@ -285,6 +321,7 @@ internal object ModaFoxErrorPage {
             "<p class=\"msg\">${enc(message)}</p>" +
             tips +
             "<div class=\"actions\">$actions</div>" +
+            autoRetryNote +
             "<details class=\"advanced\">" +
             "<summary><span>${enc(context.getString(R.string.error_page_details))}</span>$chevron</summary>" +
             "<div class=\"advanced-panel\">" +
@@ -388,6 +425,7 @@ internal object ModaFoxErrorPage {
             ".tips ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}" +
             ".tips li{line-height:1.5}" +
             ".actions{display:flex;flex-direction:column;gap:10px}" +
+            ".auto-retry-note{margin:12px 0 0;color:var(--fg2);font-size:.86rem;line-height:1.4}" +
             ".btn{font:inherit;font-size:.94rem;font-weight:600;min-height:46px;padding:0 20px;border:0;border-radius:8px;" +
             "cursor:pointer;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;justify-content:center;" +
             "text-decoration:none;transition:opacity .12s ease,transform .1s ease}" +

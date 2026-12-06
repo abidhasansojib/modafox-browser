@@ -104,9 +104,8 @@ private fun combineSuggestions(
 internal fun MainActivity.openSearchOverlay(isBottom: Boolean) {
     uiState.find.voicePending = false
     uiState.searchOverlayIsBottom = isBottom
-    val current = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: ""
     uiState.searchOverlayOpen = true
-    onSearchQueryChanged(current)
+    onSearchQueryChanged("")
 }
 
 private fun android.content.ClipDescription.hasClipboardTextMime(): Boolean =

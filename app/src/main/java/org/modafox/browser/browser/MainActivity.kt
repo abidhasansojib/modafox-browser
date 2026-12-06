@@ -865,13 +865,17 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     }
 
     fun onTabSelected(index: Int) { captureActiveTabThumbnail(); tabManager.switchTo(index); attachActiveWebView() }
-    fun onSwipeTabChange(direction: Int): Boolean {
+    private fun swipeTargetIndex(direction: Int): Int? {
         val visibleIndices = tabManager.tabs.indices.filter { !tabManager.isGhostTab(tabManager.tabs[it]) }
         val currentPos = visibleIndices.indexOf(tabManager.activeIndex)
-        if (currentPos == -1) return false
-        val newPos = currentPos - direction
-        if (newPos !in visibleIndices.indices) return false
-        onTabSelected(visibleIndices[newPos])
+        if (currentPos == -1) return null
+        return visibleIndices.getOrNull(currentPos - direction)
+    }
+    fun peekSwipeTab(direction: Int): org.modafox.browser.tabs.BrowserTab? =
+        swipeTargetIndex(direction)?.let { tabManager.tabs.getOrNull(it) }
+    fun onSwipeTabChange(direction: Int): Boolean {
+        val target = swipeTargetIndex(direction) ?: return false
+        onTabSelected(target)
         return true
     }
     fun releaseShortcutGroupTabs(ids: List<String>) {

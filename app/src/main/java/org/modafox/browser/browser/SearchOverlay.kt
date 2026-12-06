@@ -114,9 +114,13 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.unit.Dp
 import androidx.compose.material.icons.filled.Edit
@@ -216,6 +220,10 @@ internal fun SearchOverlay(
     isUrlCheck: (String) -> Boolean = { it.startsWith("http://") || it.startsWith("https://") },
     showHomeButton: Boolean = false,
     onHomeClick: () -> Unit = {},
+    currentPageUrl: String = "",
+    currentPageTitle: String = "",
+    onCopyCurrentPage: () -> Unit = {},
+    onShareCurrentPage: () -> Unit = {},
     isVisible: Boolean = true
 ) {
     val colors = LocalModaFoxColors.current
@@ -472,6 +480,7 @@ internal fun SearchOverlay(
         resolveClipboardText(::submit)
     }
 
+    val showCurrentPage = currentPageUrl.isNotBlank() && query.isEmpty()
     val showPaste = clipboardSuggestion.available &&
         !clipboardEmptyAfterRead &&
         display.showPaste &&
@@ -486,6 +495,23 @@ internal fun SearchOverlay(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier.fillMaxSize().nestedScroll(hideKeyboardOnDrag)
         ) {
+            if (showCurrentPage) {
+                item(key = "current_page") {
+                    CurrentPageCard(
+                        url = currentPageUrl,
+                        title = currentPageTitle,
+                        compact = display.compact,
+                        textScale = display.textScale,
+                        onEdit = {
+                            fill(currentPageUrl)
+                            focusRequester.requestFocus()
+                        },
+                        onCopy = onCopyCurrentPage,
+                        onShare = onShareCurrentPage,
+                        modifier = Modifier.animateItem()
+                    )
+                }
+            }
             if (showPaste) {
                 item(key = "paste") {
                     ClipboardSuggestionCard(
@@ -606,6 +632,19 @@ internal fun SearchOverlay(
         }
     }
 
+    val engineChipBar = @Composable {
+        if (display.showEngines && engines.size > 1) {
+            SearchEngineChipBar(
+                engines = engines,
+                selectedKey = oneTimeEngine ?: currentEngine,
+                onSelect = { engineKey ->
+                    oneTimeEngine = engineKey.takeIf { it != currentEngine }
+                    focusRequester.requestFocus()
+                }
+            )
+        }
+    }
+
     Surface(color = colors.background, modifier = modifier.fillMaxSize()) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -628,10 +667,12 @@ internal fun SearchOverlay(
         ) {
             if (isBottom) {
                 Box(modifier = Modifier.weight(1f, fill = true), contentAlignment = Alignment.BottomCenter) { suggestionsList() }
+                engineChipBar()
                 fieldRow()
             } else {
                 fieldRow()
                 Box(modifier = Modifier.weight(1f, fill = true), contentAlignment = Alignment.TopCenter) { suggestionsList() }
+                engineChipBar()
             }
         }
     }
@@ -702,6 +743,161 @@ internal fun EngineIcon(engine: SearchEngineOption, size: Dp) {
                 tint = colors.iconTint,
                 modifier = Modifier.size(size * 0.8f)
             )
+        }
+    }
+}
+
+@Composable
+private fun CurrentPageCard(
+    url: String,
+    title: String,
+    compact: Boolean,
+    textScale: Float,
+    onEdit: () -> Unit,
+    onCopy: () -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalModaFoxColors.current
+    val cardShape = RoundedCornerShape(if (compact) 16.dp else 18.dp)
+    val favicon = rememberModaFoxFavicon(url)
+    val displayTitle = title.trim().ifBlank { readableUrl(url) }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .widthIn(max = SuggestionContentMaxWidth)
+            .padding(vertical = if (compact) 4.dp else 6.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = if (compact) 52.dp else 58.dp)
+                .clip(cardShape)
+                .background(colors.cardBackground)
+                .border(1.dp, colors.popupStroke.copy(alpha = 0.4f), cardShape)
+                .clickable(onClick = onEdit)
+                .padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(colors.surfaceVariant)
+            ) {
+                if (favicon != null) {
+                    Image(
+                        bitmap = favicon.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Filled.Public,
+                        contentDescription = null,
+                        tint = colors.secondaryText,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp, end = 2.dp)
+            ) {
+                Text(
+                    text = displayTitle,
+                    color = colors.onSurface,
+                    fontSize = (14.5f * textScale).sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = readableUrl(url),
+                    color = colors.secondaryText,
+                    fontSize = (12 * textScale).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            IconButton(onClick = onShare, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Share,
+                    contentDescription = stringResource(R.string.share_url),
+                    tint = colors.secondaryText,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            IconButton(onClick = onCopy, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.ContentCopy,
+                    contentDescription = stringResource(R.string.address_bar_copy_link),
+                    tint = colors.secondaryText,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Edit,
+                    contentDescription = stringResource(R.string.search_overlay_edit_url),
+                    tint = colors.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchEngineChipBar(
+    engines: List<SearchEngineOption>,
+    selectedKey: String,
+    onSelect: (String) -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = SuggestionContentMaxWidth)
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        engines.forEach { engine ->
+            val selected = engine.key == selectedKey
+            Surface(
+                color = if (selected) colors.primary.copy(alpha = 0.14f) else colors.surfaceVariant,
+                shape = CircleShape,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (selected) colors.primary.copy(alpha = 0.65f) else colors.popupStroke.copy(alpha = 0.35f)
+                ),
+                modifier = Modifier
+                    .height(34.dp)
+                    .clip(CircleShape)
+                    .clickable { onSelect(engine.key) }
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(horizontal = 11.dp)
+                ) {
+                    EngineIcon(engine, 16.dp)
+                    Text(
+                        text = engine.name,
+                        color = if (selected) colors.primary else colors.onSurface,
+                        fontSize = 12.5.sp,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
