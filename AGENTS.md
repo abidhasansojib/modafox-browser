@@ -7,7 +7,7 @@ For architecture, features, roadmap, and local setup, see [docs/README.md](docs/
 
 - **App / Package:** `ModaFox` (`org.modafox.browser`, debug: `org.modafox.browser.debug`)
 - **Repository:** `abidhasansojib/modafox-browser` (`main` = active development; `upstream` = untouched mirror of `jhaiian/ClintGecko:main`)
-- **Stack:** Kotlin `2.4.21`, AGP `9.5.1`, Compose BOM `2026.09.00`, GeckoView `160`, JDK `17`, `compileSdk 37.2`, `minSdk 26`, 0 XML layouts, no NDK/C++.
+- **Stack:** Kotlin `2.5.0`, AGP `9.5.3`, Compose BOM `2026.12.00`, GeckoView `161`, JDK `17`, `compileSdk 37.2`, `minSdk 26`, 0 XML layouts, no NDK/C++.
 - **License:** GPLv3. Preserve `LICENSE`, `Attribution.md`, and upstream copyright headers; do not reintroduce Clint Gecko branding or donation links.
 
 ## Workflow Rules
@@ -30,6 +30,7 @@ For architecture, features, roadmap, and local setup, see [docs/README.md](docs/
   - Use only for visual/UX inspiration (palettes, spacing, icon style). Never copy legacy WebView/XML/`RecyclerView` code or Onyx branding.
   - If cloning locally, clone shallowly outside the repo (`/tmp/onyx-ref`).
 - **Runtime & R8 invariants:**
+  - Only use **stable** GeckoView releases (`org.mozilla.geckoview:geckoview`, never `geckoview-beta` or `geckoview-nightly`). Before or when updating GeckoView, check the official [GeckoView API Changelog](https://mozilla.github.io/geckoview/javadoc/mozilla-central/org/mozilla/geckoview/doc-files/CHANGELOG) for breaking changes, deprecations, and new APIs and adapt ModaFox accordingly.
   - Keep repository, update, and legal URLs centralized in [BrandConfig.kt](app/src/main/java/org/modafox/browser/BrandConfig.kt).
   - Keep the built-in WebExtension ID identical (`modafox@modafox.org`) across `app/src/main/assets/modafox-ext/manifest.json`, `ModaFoxGecko.kt`, and `ModaFoxExtensions.kt`.
   - Ensure any new `@JavascriptInterface`, WorkManager `ListenableWorker`, or persisted enum is covered by [app/proguard-rules.pro](app/proguard-rules.pro).

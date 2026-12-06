@@ -5,7 +5,7 @@
   <p>
     <a href="https://github.com/abidhasansojib/modafox-browser/releases"><img src="https://img.shields.io/badge/Releases-GitHub-F97316?style=flat-square&logo=github&logoColor=white" alt="GitHub Releases" /></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square" alt="Android 8.0+" />
-    <img src="https://img.shields.io/badge/GeckoView-160-FF7139?style=flat-square" alt="GeckoView 160" />
+    <img src="https://img.shields.io/badge/GeckoView-161-FF7139?style=flat-square" alt="GeckoView 161" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3" /></a>
   </p>
 </div>

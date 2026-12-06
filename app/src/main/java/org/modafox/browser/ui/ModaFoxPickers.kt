@@ -158,18 +158,18 @@ fun ModaFoxTimePickerDialog(
     val pickerColors = TimePickerDefaults.colors(
         clockDialColor = colors.surfaceVariant,
         clockDialSelectedContentColor = colors.onPrimary,
-        clockDialUnselectedContentColor = colors.onSurface,
+        clockDialContentColor = colors.onSurface,
         selectorColor = colors.primary,
         containerColor = colors.popupBackground,
         periodSelectorBorderColor = colors.divider,
         periodSelectorSelectedContainerColor = colors.primary.copy(alpha = 0.24f),
-        periodSelectorUnselectedContainerColor = colors.popupBackground,
+        periodSelectorContainerColor = colors.popupBackground,
         periodSelectorSelectedContentColor = colors.primary,
-        periodSelectorUnselectedContentColor = colors.secondaryText,
+        periodSelectorContentColor = colors.secondaryText,
         timeSelectorSelectedContainerColor = colors.primary.copy(alpha = 0.24f),
-        timeSelectorUnselectedContainerColor = colors.surfaceVariant,
+        timeSelectorContainerColor = colors.surfaceVariant,
         timeSelectorSelectedContentColor = colors.primary,
-        timeSelectorUnselectedContentColor = colors.onSurface
+        timeSelectorContentColor = colors.onSurface
     )
 
     Dialog(

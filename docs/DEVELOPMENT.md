@@ -103,3 +103,8 @@ git show <commit-sha>
 2. Port only desired fixes or engine updates into `org.modafox.browser` (skip removed features listed in [FEATURES.md](FEATURES.md#intentionally-removed-upstream-features)).
 3. Record the decision and updated SHA in [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md).
 4. Verify via ADB and merge into `main`.
+
+## 5. GeckoView Updates
+
+- Always pin the **stable** channel artifact (`org.mozilla.geckoview:geckoview` from `https://maven.mozilla.org/maven2/`), never `geckoview-beta` or `geckoview-nightly`.
+- Before bumping GeckoView, review the official [GeckoView API Changelog](https://mozilla.github.io/geckoview/javadoc/mozilla-central/org/mozilla/geckoview/doc-files/CHANGELOG) for the target version's breaking changes, deprecations, and API updates, and update ModaFox callers/delegates accordingly.

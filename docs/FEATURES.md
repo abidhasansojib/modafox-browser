@@ -5,7 +5,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 ## Implemented Features
 
 ### Browsing & Web Platform
-- **GeckoView Engine:** Mozilla GeckoView `160.x` with telemetry, studies, and captive portal checks disabled.
+- **GeckoView Engine:** Mozilla GeckoView `161.x` with telemetry, studies, and captive portal checks disabled.
 - **Address Bar & Search:** Top or Bottom bar placement; Brave Search default with custom engines; Search Suggestions auto-matched to the active engine; Search Overlay with quick Home button, cached IME position, and a privacy-safe clipboard card (`Link you copied` / `Text you copied`) with preview reveal and search-bar fill actions.
 - **Reader Mode (`browser/reader/`):** Mozilla Readability extraction with article header and live typography/theme controls.
 - **Web Platform:** Android 14+ Credential Manager WebAuthn passkeys and Autofill (`ModaFoxAutofill`), native Gecko Web Notifications (`GeckoWebNotifications`), Web Share API, form resubmission confirmation, folder upload prompts, runtime/local-network/storage/vibrate permissions, Desktop Mode, Find in Page, Site Info, Cookies Control, and Android Custom Tabs.
