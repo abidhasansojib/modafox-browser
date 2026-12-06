@@ -1,23 +1,30 @@
 <div align="center">
   <img src="docs/assets/logo.svg" width="96" height="96" alt="ModaFox Logo" />
   <h1>ModaFox</h1>
-  <p>Privacy-focused Android browser powered by Mozilla GeckoView and Jetpack Compose.</p>
+  <p>Privacy-focused Firefox-based Android browser with extension support, media capture, and a built-in download manager.</p>
   <p>
-    <a href="https://github.com/abidhasansojib/modafox-browser/releases"><img src="https://img.shields.io/badge/Releases-GitHub-F97316?style=flat-square&logo=github&logoColor=white" alt="GitHub Releases" /></a>
+    <a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://img.shields.io/badge/Download-Latest%20APK-F97316?style=flat-square&logo=github&logoColor=white" alt="Download Latest APK" /></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square" alt="Android 8.0+" />
     <img src="https://img.shields.io/badge/GeckoView-161-FF7139?style=flat-square" alt="GeckoView 161" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3" /></a>
   </p>
 </div>
 
+ModaFox is an open-source Android web browser built on Mozilla's Gecko engine (GeckoView) with telemetry removed, full Firefox add-on support, multi-part downloads, and webpage media capture.
+
+## Download
+
+Grab the latest signed APK from [GitHub Releases](https://github.com/abidhasansojib/modafox-browser/releases/latest) (Android 8.0+ · `arm64-v8a`, `armeabi-v7a`, `x86_64`). Releases include SHA-256 checksums and built-in update checks.
+
 ## Features
 
-- **Privacy & Isolation** — No engine telemetry or studies, Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, DNS-over-HTTPS, isolated profiles, and biometric App Lock.
-- **Firefox Add-ons** — Install extensions from AMO or `.xpi` files in an isolated extension process with per-extension incognito control.
-- **Pure Compose UI** — 100% Jetpack Compose & Material 3, top or bottom address bar, tab groups, tab suspension, Reader Mode, and on-device translations.
-- **Downloads & Media** — Multi-part download manager with scheduling and MEGA support, plus video/HLS/DASH capture with PiP and background playback.
+- **Privacy & Isolation** — No engine telemetry, studies, or analytics; Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, fingerprinting & WebRTC leak protection, Global Privacy Control, DNS-over-HTTPS, isolated profiles, incognito keyboard, screenshot blocking, and biometric App Lock.
+- **Firefox Add-ons** — Install extensions directly from Mozilla Add-ons (AMO) or local `.xpi` files in an isolated extension process with background auto-updates and per-extension incognito control.
+- **Fast, Customizable Browsing** — Top or bottom address bar with horizontal tab-swipe, Brave Search default with custom search engines, tab groups, automatic tab suspension, Reader Mode with live typography controls, WebAuthn passkeys, and on-device page translations.
+- **Built-in Download Manager** — Multi-part parallel downloader with pause/resume, speed & per-host limiters, scheduling, custom folders, direct APK install, and MEGA link downloads.
+- **Media Capture & Playback** — Detects webpage video, audio, subtitle, HLS, and DASH streams for preview or download, plus Picture-in-Picture and background playback with media controls.
 
-## Build
+## Build from Source
 
 Requires **JDK 17** and Android SDK (`compileSdk 37.2`, `minSdk 26`).
 
