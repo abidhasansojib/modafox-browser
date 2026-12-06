@@ -2,6 +2,17 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.1.0
+
+### Features
+
+- **browser:** Add search current-page card, engine chips, swipe haptics, and error auto-retry
+- **translation:** Replace auto translate popup with quiet address bar indicator
+
+### Bug Fixes
+
+- **downloads:** Default to 3 concurrent downloads and keep paused items in place
+
 # v1.0.1
 
 ### Features
