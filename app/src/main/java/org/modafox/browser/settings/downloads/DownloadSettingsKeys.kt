@@ -23,7 +23,7 @@ object DownloadSettingsKeys {
     const val DEFAULT_RETRY_COUNT          = 10
     const val DEFAULT_RETRY_INTERVAL       = 5
     const val PREF_CONCURRENT_DOWNLOADS    = "download_concurrent_limit"
-    const val DEFAULT_CONCURRENT_DOWNLOADS = 1
+    const val DEFAULT_CONCURRENT_DOWNLOADS = 3
     const val PREF_SPLIT_PARTS             = "download_split_parts"
     const val DEFAULT_SPLIT_PARTS          = 0
     const val PREF_MULTITHREADING_PARTS    = "download_multithreading_parts"

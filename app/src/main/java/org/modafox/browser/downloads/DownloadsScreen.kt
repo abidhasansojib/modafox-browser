@@ -88,7 +88,7 @@ fun DownloadsScreen(
     val colors = LocalModaFoxColors.current
     val unfinished = remember(allItems) {
         allItems.filter { it.status != DownloadStatus.COMPLETE }
-            .sortedWith(compareBy<DownloadItem>({ statusPriority[it.status] ?: 99 }, { it.queueOrder }, { -it.startedAt }))
+            .sortedWith(compareBy<DownloadItem>({ it.queueOrder }, { -it.startedAt }, { it.id }))
     }
     val finished = remember(allItems, state.sortKey, state.sortOrder) {
         sortDownloads(allItems.filter { it.status == DownloadStatus.COMPLETE }, state.sortKey, state.sortOrder)
