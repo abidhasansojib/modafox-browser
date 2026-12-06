@@ -2,6 +2,7 @@ package org.modafox.browser.browser
 
 import android.content.SharedPreferences
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -449,11 +450,28 @@ internal fun AddressBarRow(
                     }
                 } else {
                     if (showTranslateButton) {
+                        val pulseScale = remember { Animatable(1f) }
+                        LaunchedEffect(activeTabId, translationState.hasQuietOffer) {
+                            if (translationState.hasQuietOffer && activeWebView?.translator?.consumeQuietOfferPulse() == true) {
+                                pulseScale.animateTo(1.18f, tween(180))
+                                pulseScale.animateTo(1f, tween(220))
+                            } else {
+                                pulseScale.snapTo(1f)
+                            }
+                        }
+                        val accentTranslate = translationState.isTranslated || translationState.hasQuietOffer
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(38.dp)
                                 .clip(CircleShape)
+                                .then(
+                                    if (accentTranslate) {
+                                        Modifier.background(colors.primary.copy(alpha = 0.14f))
+                                    } else {
+                                        Modifier
+                                    }
+                                )
                                 .clickable(
                                     onClickLabel = stringResource(R.string.translation_menu_translate),
                                     onClick = { activity.openTranslatePage() }
@@ -469,8 +487,13 @@ internal fun AddressBarRow(
                                 Icon(
                                     imageVector = Icons.Filled.Translate,
                                     contentDescription = stringResource(R.string.translation_menu_translate),
-                                    tint = if (translationState.isTranslated) colors.primary else colors.iconTint,
-                                    modifier = Modifier.size(21.dp)
+                                    tint = if (accentTranslate) colors.primary else colors.iconTint,
+                                    modifier = Modifier
+                                        .size(21.dp)
+                                        .graphicsLayer {
+                                            scaleX = pulseScale.value
+                                            scaleY = pulseScale.value
+                                        }
                                 )
                             }
                         }

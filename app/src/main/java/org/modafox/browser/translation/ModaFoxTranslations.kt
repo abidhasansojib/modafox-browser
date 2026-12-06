@@ -1,6 +1,7 @@
 package org.modafox.browser.translation
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +17,7 @@ import java.util.Locale
 import kotlin.coroutines.resume
 
 const val PREF_TRANSLATION_OFFER = "translation_offer"
+const val DEFAULT_TRANSLATION_OFFER = false
 const val PREF_TRANSLATION_SHOW_BUTTON = "translation_show_button"
 const val PREF_TRANSLATION_TARGET = "translation_target_language"
 const val PREF_TRANSLATION_AUTO = "translation_auto_translate"
@@ -51,7 +53,8 @@ data class PageTranslationState(
     val requestedFrom: String? = null,
     val requestedTo: String? = null,
     val isEngineReady: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val hasQuietOffer: Boolean = false
 ) {
     val isRequested: Boolean get() = requestedTo != null
     val isTranslating: Boolean get() = isRequested && error == null && !isEngineReady
@@ -80,6 +83,9 @@ class PageTranslator(
     val state: StateFlow<PageTranslationState> = mutableState.asStateFlow()
     @Volatile private var pendingRestorePair: Pair<String, String>? = null
     @Volatile private var autoTranslatedDoc: String? = null
+    @Volatile private var quietOfferDoc: String? = null
+    @Volatile private var quietOfferDismissedDoc: String? = null
+    @Volatile private var quietOfferPulsed: Boolean = false
 
     val delegate = object : SessionTranslation.Delegate {
         override fun onOfferTranslate(session: GeckoSession) {
@@ -93,7 +99,7 @@ class PageTranslator(
             }
             val detected = translationState.detectedLanguages
             val pair = translationState.requestedTranslationPair
-            val next = PageTranslationState(
+            val base = PageTranslationState(
                 docLanguage = detected?.docLangTag,
                 userLanguage = detected?.userLangTag,
                 isDocLanguageSupported = detected?.isDocLangTagSupported == true,
@@ -102,6 +108,13 @@ class PageTranslator(
                 isEngineReady = translationState.isEngineReady == true,
                 error = translationState.error
             )
+            val keepQuietOffer = quietOfferDoc != null &&
+                !base.isRequested &&
+                base.error == null &&
+                base.canTranslate &&
+                ModaFoxTranslations.sameLanguage(quietOfferDoc, base.docLanguage) &&
+                !ModaFoxTranslations.sameLanguage(quietOfferDismissedDoc, base.docLanguage)
+            val next = if (keepQuietOffer) base.copy(hasQuietOffer = true) else base
             mutableState.value = next
             val restore = pendingRestorePair
             if (restore != null && !next.isRequested && next.docLanguage != null) {
@@ -121,6 +134,36 @@ class PageTranslator(
         autoTranslatedDoc = docLang
     }
 
+    fun wasQuietOfferShown(docLang: String): Boolean =
+        ModaFoxTranslations.sameLanguage(quietOfferDoc, docLang) ||
+            ModaFoxTranslations.sameLanguage(quietOfferDismissedDoc, docLang)
+
+    fun markQuietOffer(docLang: String) {
+        if (wasQuietOfferShown(docLang)) return
+        val current = mutableState.value
+        if (current.isRequested || current.error != null || !current.canTranslate) return
+        quietOfferDoc = docLang
+        quietOfferPulsed = false
+        mutableState.value = current.copy(hasQuietOffer = true)
+    }
+
+    fun acknowledgeQuietOffer() {
+        quietOfferDismissedDoc = mutableState.value.docLanguage ?: quietOfferDoc ?: quietOfferDismissedDoc
+        quietOfferDoc = null
+        quietOfferPulsed = false
+        val current = mutableState.value
+        if (current.hasQuietOffer) {
+            mutableState.value = current.copy(hasQuietOffer = false)
+        }
+    }
+
+    fun consumeQuietOfferPulse(): Boolean {
+        val current = mutableState.value
+        if (!current.hasQuietOffer || quietOfferPulsed) return false
+        quietOfferPulsed = true
+        return true
+    }
+
     fun captureForSuspend() {
         val current = mutableState.value
         val from = current.requestedFrom
@@ -132,6 +175,9 @@ class PageTranslator(
 
     fun reset() {
         autoTranslatedDoc = null
+        quietOfferDoc = null
+        quietOfferDismissedDoc = null
+        quietOfferPulsed = false
         mutableState.value = PageTranslationState()
     }
 
@@ -162,6 +208,9 @@ object ModaFoxTranslations {
     @Volatile var offerHandler: ((ModaFoxWebView) -> Unit)? = null
     @Volatile var stateChangeHandler: ((ModaFoxWebView, PageTranslationState) -> Unit)? = null
 
+    fun isOfferPopupEnabled(prefs: SharedPreferences): Boolean =
+        prefs.getBoolean(PREF_TRANSLATION_OFFER, DEFAULT_TRANSLATION_OFFER)
+
     fun applyPrefs(context: Context) {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
         runCatching {
@@ -170,7 +219,7 @@ object ModaFoxTranslations {
         runCatching {
             GeckoPreferenceController.setGeckoPref(
                 "browser.translations.automaticallyPopup",
-                prefs.getBoolean(PREF_TRANSLATION_OFFER, true),
+                isOfferPopupEnabled(prefs),
                 GeckoPreferenceController.PREF_BRANCH_USER
             )
         }

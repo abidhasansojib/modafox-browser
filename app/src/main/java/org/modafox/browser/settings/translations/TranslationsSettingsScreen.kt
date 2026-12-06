@@ -90,7 +90,7 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
     val locale = remember(configuration) { ModaFoxTranslations.appLocale(activity) }
     val scope = rememberCoroutineScope()
 
-    var offerEnabled by remember { mutableStateOf(prefs.getBoolean(PREF_TRANSLATION_OFFER, true)) }
+    var offerEnabled by remember { mutableStateOf(ModaFoxTranslations.isOfferPopupEnabled(prefs)) }
     var showButton by remember { mutableStateOf(prefs.getBoolean(PREF_TRANSLATION_SHOW_BUTTON, true)) }
     var autoTranslate by remember { mutableStateOf(ModaFoxTranslations.isAutoTranslateEnabled(activity)) }
     var targetCode by remember { mutableStateOf(ModaFoxTranslations.savedTarget(activity)) }

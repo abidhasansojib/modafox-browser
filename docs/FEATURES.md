@@ -20,7 +20,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 - Isolated extension process with crash recovery dialog, `onPageAction`, full `SessionTabDelegate` (`onCloseTab`, `onUpdateTab`, private `onNewTab`), `openOptionsPageInTab`, popup back navigation, per-extension incognito toggle, per-profile state, and WorkManager background auto-updates (`ExtensionUpdateWorker`).
 
 ### Translations (`translation/`)
-- On-device GeckoView translations with Auto-Detect → Target flow, `Translate Into` picker, auto-translate toggle, `preferredLanguages` filtering, bottom-aware `TranslateBar` with one-tap swap, mobile-data model download prompt, storage management, and suspended-tab recovery.
+- On-device GeckoView translations with Auto-Detect → Target flow, `Translate Into` picker, auto-translate toggle, `preferredLanguages` filtering, quiet address-bar indicator by default (with optional automatic popup), bottom-aware `TranslateBar` with one-tap swap, mobile-data model download prompt, storage management, and suspended-tab recovery.
 
 ### Download Manager (`downloads/`)
 - Unified Queue + Library list (`DownloadsScreen`), category filter tabs, Material 3 manual add-download sheet, and direct system APK installer launch.

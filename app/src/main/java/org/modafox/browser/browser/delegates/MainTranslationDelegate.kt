@@ -30,10 +30,13 @@ internal fun MainActivity.teardownTranslations() {
 
 private fun MainActivity.onTranslationStateUpdated(view: ModaFoxWebView, state: PageTranslationState) {
     if (isFinishing || isDestroyed) return
-    if (!ModaFoxTranslations.isAutoTranslateEnabled(this)) return
+    val autoTranslate = ModaFoxTranslations.isAutoTranslateEnabled(this)
+    val offerPopup = ModaFoxTranslations.isOfferPopupEnabled(prefs)
+    if (!autoTranslate && (offerPopup || !uiState.showTranslateButton)) return
     val docLang = state.docLanguage?.takeIf { it.isNotBlank() } ?: return
     if (!state.isDocLanguageSupported || state.isRequested || state.error != null) return
-    if (view.translator.wasAutoTranslated(docLang)) return
+    if (autoTranslate && view.translator.wasAutoTranslated(docLang)) return
+    if (!autoTranslate && view.translator.wasQuietOfferShown(docLang)) return
     val tab = tabManager.activeTab ?: return
     if (tab.webView !== view) return
     val url = view.url ?: return
@@ -43,7 +46,9 @@ private fun MainActivity.onTranslationStateUpdated(view: ModaFoxWebView, state: 
         val savedTarget = ModaFoxTranslations.savedTarget(this@onTranslationStateUpdated)
         val preferred = ModaFoxTranslations.preferredLanguages()
         val locale = ModaFoxTranslations.appLocale(this@onTranslationStateUpdated)
-        if (savedTarget == null && preferred.any { ModaFoxTranslations.sameLanguage(it, docLang) }) return@launch
+        val skipPreferred = (!autoTranslate || savedTarget == null) &&
+            preferred.any { ModaFoxTranslations.sameLanguage(it, docLang) }
+        if (skipPreferred) return@launch
 
         val support = ModaFoxTranslations.supportedLanguages(locale) ?: return@launch
         val fromCode = ModaFoxTranslations.findCompatible(docLang, support.fromLanguages)?.code ?: return@launch
@@ -63,13 +68,28 @@ private fun MainActivity.onTranslationStateUpdated(view: ModaFoxWebView, state: 
 
         if (isFinishing || isDestroyed) return@launch
         val latest = view.translator.state.value
-        if (latest.isRequested || latest.error != null || view.translator.wasAutoTranslated(docLang)) return@launch
+        if (latest.isRequested || latest.error != null) return@launch
+
+        if (!autoTranslate) {
+            if (tabManager.activeTab?.webView === view && !ModaFoxTranslations.isOfferPopupEnabled(prefs)) {
+                view.translator.markQuietOffer(docLang)
+            }
+            return@launch
+        }
+
+        if (view.translator.wasAutoTranslated(docLang)) return@launch
 
         val downloadBytes = ModaFoxTranslations.downloadSize(fromCode, toCode) ?: 0L
         if (downloadBytes > 0L && ModaFoxTranslations.isMeteredNetwork(this@onTranslationStateUpdated)) {
             view.translator.markAutoTranslated(docLang)
-            if (prefs.getBoolean(PREF_TRANSLATION_OFFER, true) && uiState.translateBarRequest == null && tabManager.activeTab?.webView === view) {
-                uiState.translateBarRequest = TranslateBarRequest(view, tab.id, allowSiteSetting = !tab.isIncognito, offered = true)
+            if (tabManager.activeTab?.webView === view) {
+                if (ModaFoxTranslations.isOfferPopupEnabled(prefs)) {
+                    if (uiState.translateBarRequest == null) {
+                        uiState.translateBarRequest = TranslateBarRequest(view, tab.id, allowSiteSetting = !tab.isIncognito, offered = true)
+                    }
+                } else {
+                    view.translator.markQuietOffer(docLang)
+                }
             }
             return@launch
         }
@@ -90,7 +110,7 @@ private fun MainActivity.onTranslationOffered(view: ModaFoxWebView) {
     if (isFinishing || isDestroyed) return
     val tab = tabManager.activeTab ?: return
     if (tab.webView !== view) return
-    if (!prefs.getBoolean(PREF_TRANSLATION_OFFER, true)) return
+    if (!ModaFoxTranslations.isOfferPopupEnabled(prefs)) return
     if (uiState.translateBarRequest != null) return
     val state = view.translator.state.value
     if (!state.canTranslate || state.isRequested) return
@@ -111,6 +131,7 @@ internal fun MainActivity.openTranslatePage() {
     val tab = tabManager.activeTab ?: return
     val url = tab.webView.url ?: return
     if (!url.startsWith("http://") && !url.startsWith("https://")) return
+    tab.webView.translator.acknowledgeQuietOffer()
     if (uiState.translateBarRequest?.webView === tab.webView) {
         uiState.translateBarRequest = null
         return
