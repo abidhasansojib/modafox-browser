@@ -2,6 +2,8 @@ package org.modafox.browser.bookmarks
 
 import org.modafox.browser.R
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -30,6 +32,7 @@ class BookmarksActivity : ModaFoxActivity() {
 
         onBackPressedDispatcher.addCallback(this) {
             when {
+                uiState.isFabMenuOpen -> uiState.isFabMenuOpen = false
                 uiState.isSearchMode -> { uiState.isSearchMode = false; uiState.searchQuery = "" }
                 uiState.isInSelectionMode -> uiState.exitSelectionMode()
                 uiState.currentFolderId != null -> uiState.navigateUp()
@@ -57,8 +60,13 @@ class BookmarksActivity : ModaFoxActivity() {
                     onExit = { finish() },
                     onOpenItem = { item -> openBookmark(item) },
                     onDeleteSelectedClick = { showDeleteConfirm() },
+                    onDeleteBookmark = { item -> deleteSingleBookmark(item) },
+                    onDeleteFolder = { folder -> showDeleteSingleFolderConfirm(folder) },
                     onCreateFolder = { name -> createFolder(name) },
                     onAddBookmark = { title, url -> addBookmark(title, url) },
+                    onEditBookmark = { item, title, url -> editBookmark(item, title, url) },
+                    onCopyLink = { item -> copyBookmarkLink(item) },
+                    onShareBookmark = { item -> shareBookmark(item) },
                     onRenameFolder = { folder, name -> renameFolder(folder, name) },
                     onMoveConfirm = { targetFolderId -> moveSelected(targetFolderId) },
                     onImportHtml = { uri -> importHtml(uri) },
@@ -93,15 +101,27 @@ class BookmarksActivity : ModaFoxActivity() {
         val parentId = uiState.currentFolderId
         lifecycleScope.launch {
             val newId = withContext(Dispatchers.IO) { BookmarkManager.createFolder(applicationContext, name, parentId) }
-            uiState.allFolders = uiState.allFolders + BookmarkFolder(
+            val updated = uiState.allFolders + BookmarkFolder(
                 id = newId, name = name, parentId = parentId, createdAt = System.currentTimeMillis()
             )
+            uiState.allFolders = updated
+            if (uiState.moveDialogOpen) {
+                val excluded = when (val pending = uiState.pendingMoveKey) {
+                    is BookmarkEntryKey.Folder -> setOf(pending.id) + collectDescendantIds(updated, setOf(pending.id))
+                    is BookmarkEntryKey.Item -> emptySet()
+                    null -> uiState.selectedFolderIds + collectDescendantIds(updated, uiState.selectedFolderIds)
+                }
+                uiState.moveDialogTree = buildFolderTree(updated, excluded)
+            }
         }
     }
 
+    private fun normalizeBookmarkUrl(url: String): String =
+        if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
+
     private fun addBookmark(title: String, url: String) {
         val folderId = uiState.currentFolderId
-        val normalizedUrl = if (url.startsWith("http://") || url.startsWith("https://")) url else "https://$url"
+        val normalizedUrl = normalizeBookmarkUrl(url)
         val bookmark = Bookmark(
             url = normalizedUrl,
             title = title.ifBlank { normalizedUrl },
@@ -112,6 +132,57 @@ class BookmarksActivity : ModaFoxActivity() {
             withContext(Dispatchers.IO) { BookmarkManager.add(applicationContext, bookmark) }
             uiState.allBookmarks = uiState.allBookmarks + bookmark
         }
+    }
+
+    private fun editBookmark(bookmark: Bookmark, newTitle: String, newUrl: String) {
+        val normalizedUrl = normalizeBookmarkUrl(newUrl)
+        val resolvedTitle = newTitle.ifBlank { normalizedUrl }
+        lifecycleScope.launch {
+            val updated = withContext(Dispatchers.IO) {
+                BookmarkManager.updateBookmark(applicationContext, bookmark.url, resolvedTitle, normalizedUrl)
+            }
+            if (!updated) {
+                Toast.makeText(this@BookmarksActivity, getString(R.string.bookmarks_edit_duplicate_url), Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            uiState.allBookmarks = uiState.allBookmarks.map {
+                if (it.url == bookmark.url) it.copy(title = resolvedTitle, url = normalizedUrl) else it
+            }
+            if (uiState.isInSelectionMode) uiState.exitSelectionMode()
+        }
+    }
+
+    private fun copyBookmarkLink(bookmark: Bookmark) {
+        val clipboard = getSystemService(ClipboardManager::class.java) ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText(bookmark.title.ifBlank { bookmark.url }, bookmark.url))
+        Toast.makeText(this, getString(R.string.bookmarks_link_copied), Toast.LENGTH_SHORT).show()
+    }
+
+    private fun shareBookmark(bookmark: Bookmark) {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, bookmark.title)
+            putExtra(Intent.EXTRA_TEXT, bookmark.url)
+        }
+        startActivity(Intent.createChooser(intent, getString(R.string.bookmarks_share)))
+    }
+
+    private fun deleteSingleBookmark(bookmark: Bookmark) {
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { BookmarkManager.remove(applicationContext, bookmark.url) }
+            uiState.allBookmarks = uiState.allBookmarks.filterNot { it.url == bookmark.url }
+            Toast.makeText(this@BookmarksActivity, getString(R.string.bookmarks_item_deleted), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun showDeleteSingleFolderConfirm(folder: BookmarkFolder) {
+        uiState.deleteConfirm = ConfirmDialogConfig(
+            title = getString(R.string.bookmarks_delete_confirm_title),
+            message = getString(R.string.bookmarks_delete_confirm_message_folders, 1),
+            negativeLabel = getString(R.string.action_cancel),
+            positiveLabel = getString(R.string.bookmarks_delete_selected),
+            onPositive = { deleteEntries(setOf(folder.id), emptySet()) }
+        )
     }
 
     private fun renameFolder(folder: BookmarkFolder, newName: String) {
@@ -140,8 +211,14 @@ class BookmarksActivity : ModaFoxActivity() {
     }
 
     private fun deleteSelected() {
-        val selectedFolderIds = uiState.selectedFolderIds
-        val selectedUrls = uiState.selectedItemUrls
+        deleteEntries(uiState.selectedFolderIds, uiState.selectedItemUrls, exitSelection = true)
+    }
+
+    private fun deleteEntries(
+        selectedFolderIds: Set<Long>,
+        selectedUrls: Set<String>,
+        exitSelection: Boolean = false
+    ) {
         val descendantIds = collectDescendantIds(uiState.allFolders, selectedFolderIds)
         val removedFolderIds = selectedFolderIds + descendantIds
         val removedUrls = selectedUrls + uiState.allBookmarks
@@ -157,14 +234,15 @@ class BookmarksActivity : ModaFoxActivity() {
             uiState.allBookmarks = uiState.allBookmarks.filterNot { it.url in removedUrls }
             val openFolderId = uiState.currentFolderId
             if (openFolderId != null && openFolderId in removedFolderIds) uiState.currentFolderId = null
-            uiState.exitSelectionMode()
+            if (exitSelection) uiState.exitSelectionMode()
             Toast.makeText(this@BookmarksActivity, getString(R.string.bookmarks_items_deleted), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun moveSelected(targetFolderId: Long?) {
-        val selectedFolderIds = uiState.selectedFolderIds
-        val selectedUrls = uiState.selectedItemUrls
+        val pending = uiState.pendingMoveKey
+        val selectedFolderIds = if (pending is BookmarkEntryKey.Folder) setOf(pending.id) else if (pending == null) uiState.selectedFolderIds else emptySet()
+        val selectedUrls = if (pending is BookmarkEntryKey.Item) setOf(pending.url) else if (pending == null) uiState.selectedItemUrls else emptySet()
         lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 selectedFolderIds.forEach { BookmarkManager.moveFolder(applicationContext, it, targetFolderId) }
@@ -176,8 +254,9 @@ class BookmarksActivity : ModaFoxActivity() {
             uiState.allBookmarks = uiState.allBookmarks.map {
                 if (it.url in selectedUrls) it.copy(folderId = targetFolderId) else it
             }
+            uiState.pendingMoveKey = null
             uiState.moveDialogOpen = false
-            uiState.exitSelectionMode()
+            if (pending == null) uiState.exitSelectionMode()
         }
     }
 

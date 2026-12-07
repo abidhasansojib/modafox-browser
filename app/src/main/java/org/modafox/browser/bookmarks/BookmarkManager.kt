@@ -165,6 +165,19 @@ object BookmarkManager {
         )
     }
 
+    fun updateBookmark(context: Context, oldUrl: String, newTitle: String, newUrl: String): Boolean {
+        val values = ContentValues().apply {
+            put(BookmarkDatabase.COL_TITLE, newTitle)
+            put(BookmarkDatabase.COL_URL, newUrl)
+        }
+        return runCatching {
+            db(context).writableDatabase.update(
+                BookmarkDatabase.TABLE, values,
+                "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE", arrayOf(oldUrl, pid(context))
+            ) > 0
+        }.getOrDefault(false)
+    }
+
     fun add(context: Context, bookmark: Bookmark) {
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_URL, bookmark.url)

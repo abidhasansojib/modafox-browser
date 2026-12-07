@@ -1,25 +1,25 @@
 package org.modafox.browser.bookmarks
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.DriveFileMove
 import androidx.compose.material.icons.filled.Abc
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.BookmarkBorder
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.automirrored.filled.DriveFileMove
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
-import androidx.compose.material.icons.filled.SwapVert
-
-import org.modafox.browser.R
-
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import org.modafox.browser.R
 import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.ListSortOrder
 import org.modafox.browser.ui.listscreen.PopupShape
@@ -45,20 +45,20 @@ fun BookmarksSortMenu(
         containerColor = colors.popupBackground,
         border = BorderStroke(1.dp, colors.popupStroke)
     ) {
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Abc, stringResource(R.string.history_sort_by_title), sortKey == BookmarksSortKey.TITLE) {
+        ListMenuItem(Icons.Filled.Abc, stringResource(R.string.history_sort_by_title), sortKey == BookmarksSortKey.TITLE) {
             onDismiss(); onSortByTitle()
         }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.DateRange, stringResource(R.string.history_sort_by_last_visit), sortKey == BookmarksSortKey.LAST_VISIT) {
+        ListMenuItem(Icons.Filled.DateRange, stringResource(R.string.history_sort_by_last_visit), sortKey == BookmarksSortKey.LAST_VISIT) {
             onDismiss(); onSortByLastVisit()
         }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.BookmarkBorder, stringResource(R.string.bookmarks_sort_by_date_added), sortKey == BookmarksSortKey.DATE_ADDED) {
+        ListMenuItem(Icons.Filled.BookmarkBorder, stringResource(R.string.bookmarks_sort_by_date_added), sortKey == BookmarksSortKey.DATE_ADDED) {
             onDismiss(); onSortByDateAdded()
         }
         HorizontalDivider(color = colors.divider)
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.ArrowUpward, stringResource(R.string.history_sort_ascending), sortOrder == ListSortOrder.ASCENDING) {
+        ListMenuItem(Icons.Filled.ArrowUpward, stringResource(R.string.history_sort_ascending), sortOrder == ListSortOrder.ASCENDING) {
             onDismiss(); onSortAscending()
         }
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.ArrowDownward, stringResource(R.string.history_sort_descending), sortOrder == ListSortOrder.DESCENDING) {
+        ListMenuItem(Icons.Filled.ArrowDownward, stringResource(R.string.history_sort_descending), sortOrder == ListSortOrder.DESCENDING) {
             onDismiss(); onSortDescending()
         }
     }
@@ -79,42 +79,12 @@ fun BookmarksMoreMenu(
         containerColor = colors.popupBackground,
         border = BorderStroke(1.dp, colors.popupStroke)
     ) {
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.FileUpload, stringResource(R.string.bookmarks_import), checked = false) {
+        ListMenuItem(Icons.Filled.FileUpload, stringResource(R.string.bookmarks_import), checked = false) {
             onDismiss(); onImportClick()
         }
         HorizontalDivider(color = colors.divider)
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.FileDownload, stringResource(R.string.bookmarks_export), checked = false) {
+        ListMenuItem(Icons.Filled.FileDownload, stringResource(R.string.bookmarks_export), checked = false) {
             onDismiss(); onExportClick()
-        }
-    }
-}
-
-@Composable
-fun BookmarksSelectionOptionsMenu(
-    expanded: Boolean,
-    onDismiss: () -> Unit,
-    onSelectAll: () -> Unit,
-    onInvertSelection: () -> Unit,
-    onDeselectAll: () -> Unit
-) {
-    val colors = LocalModaFoxColors.current
-    DropdownMenu(
-        expanded = expanded,
-        onDismissRequest = onDismiss,
-        shape = PopupShape,
-        containerColor = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke)
-    ) {
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Check, stringResource(R.string.history_select_all), checked = false) {
-            onDismiss(); onSelectAll()
-        }
-        HorizontalDivider(color = colors.divider)
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.SwapVert, stringResource(R.string.history_invert_selection), checked = false) {
-            onDismiss(); onInvertSelection()
-        }
-        HorizontalDivider(color = colors.divider)
-        ListMenuItem(androidx.compose.material.icons.Icons.Filled.Close, stringResource(R.string.history_deselect_all), checked = false) {
-            onDismiss(); onDeselectAll()
         }
     }
 }
@@ -125,7 +95,11 @@ fun BookmarksSelectionItemOptionsMenu(
     onDismiss: () -> Unit,
     onMoveTo: () -> Unit,
     showRename: Boolean,
-    onRename: () -> Unit
+    onRename: () -> Unit,
+    showEdit: Boolean,
+    onEdit: () -> Unit,
+    showCopyLink: Boolean,
+    onCopyLink: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
     DropdownMenu(
@@ -135,14 +109,92 @@ fun BookmarksSelectionItemOptionsMenu(
         containerColor = colors.popupBackground,
         border = BorderStroke(1.dp, colors.popupStroke)
     ) {
-        ListMenuItem(androidx.compose.material.icons.Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.bookmarks_move_to), checked = false) {
+        ListMenuItem(Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.bookmarks_move_to), checked = false) {
             onDismiss(); onMoveTo()
         }
         if (showRename) {
             HorizontalDivider(color = colors.divider)
-            ListMenuItem(androidx.compose.material.icons.Icons.Filled.Edit, stringResource(R.string.bookmarks_rename_folder), checked = false) {
+            ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_rename_folder), checked = false) {
                 onDismiss(); onRename()
             }
+        }
+        if (showEdit) {
+            HorizontalDivider(color = colors.divider)
+            ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_edit_bookmark), checked = false) {
+                onDismiss(); onEdit()
+            }
+        }
+        if (showCopyLink) {
+            HorizontalDivider(color = colors.divider)
+            ListMenuItem(Icons.Filled.ContentCopy, stringResource(R.string.bookmarks_copy_link), checked = false) {
+                onDismiss(); onCopyLink()
+            }
+        }
+    }
+}
+
+@Composable
+fun BookmarkItemContextMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onCopyLink: () -> Unit,
+    onShare: () -> Unit,
+    onMoveTo: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = PopupShape,
+        containerColor = colors.popupBackground,
+        border = BorderStroke(1.dp, colors.popupStroke)
+    ) {
+        ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_edit_bookmark), checked = false) {
+            onDismiss(); onEdit()
+        }
+        ListMenuItem(Icons.Filled.ContentCopy, stringResource(R.string.bookmarks_copy_link), checked = false) {
+            onDismiss(); onCopyLink()
+        }
+        ListMenuItem(Icons.Filled.Share, stringResource(R.string.bookmarks_share), checked = false) {
+            onDismiss(); onShare()
+        }
+        ListMenuItem(Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.bookmarks_move_to), checked = false) {
+            onDismiss(); onMoveTo()
+        }
+        HorizontalDivider(color = colors.divider)
+        ListMenuItem(Icons.Filled.Delete, stringResource(R.string.action_delete), checked = false) {
+            onDismiss(); onDelete()
+        }
+    }
+}
+
+@Composable
+fun FolderItemContextMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onRename: () -> Unit,
+    onMoveTo: () -> Unit,
+    onDelete: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        shape = PopupShape,
+        containerColor = colors.popupBackground,
+        border = BorderStroke(1.dp, colors.popupStroke)
+    ) {
+        ListMenuItem(Icons.Filled.Edit, stringResource(R.string.bookmarks_rename_folder), checked = false) {
+            onDismiss(); onRename()
+        }
+        ListMenuItem(Icons.AutoMirrored.Filled.DriveFileMove, stringResource(R.string.bookmarks_move_to), checked = false) {
+            onDismiss(); onMoveTo()
+        }
+        HorizontalDivider(color = colors.divider)
+        ListMenuItem(Icons.Filled.Delete, stringResource(R.string.action_delete), checked = false) {
+            onDismiss(); onDelete()
         }
     }
 }

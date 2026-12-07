@@ -38,8 +38,10 @@ class BookmarksUiState {
     var newFolderDialogOpen by mutableStateOf(false)
     var newBookmarkDialogOpen by mutableStateOf(false)
     var renameFolderTarget by mutableStateOf<BookmarkFolder?>(null)
+    var editBookmarkTarget by mutableStateOf<Bookmark?>(null)
     var moveDialogOpen by mutableStateOf(false)
     var moveDialogTree by mutableStateOf<List<FolderTreeEntry>>(emptyList())
+    var pendingMoveKey by mutableStateOf<BookmarkEntryKey?>(null)
 
     var deleteConfirm by mutableStateOf<ConfirmDialogConfig?>(null)
 
@@ -47,6 +49,16 @@ class BookmarksUiState {
 
     val selectedFolderIds get() = selectedKeys.filterIsInstance<BookmarkEntryKey.Folder>().map { it.id }.toSet()
     val selectedItemUrls get() = selectedKeys.filterIsInstance<BookmarkEntryKey.Item>().map { it.url }.toSet()
+
+    val singleSelectedFolder: BookmarkFolder?
+        get() = if (selectedKeys.size == 1) {
+            (selectedKeys.first() as? BookmarkEntryKey.Folder)?.let { key -> allFolders.find { it.id == key.id } }
+        } else null
+
+    val singleSelectedBookmark: Bookmark?
+        get() = if (selectedKeys.size == 1) {
+            (selectedKeys.first() as? BookmarkEntryKey.Item)?.let { key -> allBookmarks.find { it.url == key.url } }
+        } else null
 
     fun toggleSelection(key: BookmarkEntryKey) {
         selectedKeys = if (key in selectedKeys) selectedKeys - key else selectedKeys + key
