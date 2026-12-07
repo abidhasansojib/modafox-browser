@@ -27,11 +27,12 @@ Signed APKs (`arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`) with SHA-256 che
 <details>
 <summary>Screenshots</summary>
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="150" alt="Home screen" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="150" alt="Browser view" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="150" alt="Tabs & tools" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="150" alt="Firefox add-ons" />
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="150" alt="Settings" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="135" alt="Home screen" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/6.png" width="135" alt="Web browsing" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="135" alt="Tab switcher" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="135" alt="Browser menu" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="135" alt="Firefox add-ons" />
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/5.png" width="135" alt="Downloads" />
 </p>
 </details>
 
