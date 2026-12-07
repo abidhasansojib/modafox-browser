@@ -70,6 +70,8 @@ import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.scrollToSelection
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 private sealed interface TranslationsSettingsDialog {
@@ -110,12 +112,18 @@ fun TranslationsSettingsPane(activity: SettingsActivity) {
         ModaFoxGecko.init(activity)
         engineSupported = ModaFoxTranslations.isEngineSupported()
         if (engineSupported) {
-            models = ModaFoxTranslations.models(locale)
-            val support = ModaFoxTranslations.supportedLanguages(locale)
-            supportedLanguages = support?.fromLanguages.orEmpty()
-            targetLanguages = support?.toLanguages.orEmpty()
-            languageSettings = ModaFoxTranslations.languageSettings().orEmpty()
-            neverSites = ModaFoxTranslations.neverTranslateSites().orEmpty()
+            coroutineScope {
+                val modelsJob = async { ModaFoxTranslations.models(locale) }
+                val supportJob = async { ModaFoxTranslations.supportedLanguages(locale) }
+                val settingsJob = async { ModaFoxTranslations.languageSettings().orEmpty() }
+                val sitesJob = async { ModaFoxTranslations.neverTranslateSites().orEmpty() }
+                models = modelsJob.await()
+                val support = supportJob.await()
+                supportedLanguages = support?.fromLanguages.orEmpty()
+                targetLanguages = support?.toLanguages.orEmpty()
+                languageSettings = settingsJob.await()
+                neverSites = sitesJob.await()
+            }
         }
         loading = false
     }

@@ -179,6 +179,7 @@ object ModaFoxGecko {
         org.modafox.browser.privacy.PrivacyGuard.onRuntimeReady(appContext)
         org.modafox.browser.extensions.ModaFoxExtensions.init(appContext, runtime)
         installExtension()
+        whenReady { org.modafox.browser.translation.ModaFoxTranslations.warmup(appContext) }
         main.postDelayed({ markReady() }, READY_TIMEOUT_MS)
         io.execute {
             runCatching { loadRuntime() }

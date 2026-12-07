@@ -71,6 +71,8 @@ import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatFileSize
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -153,15 +155,21 @@ private fun TranslateBarContent(
     val pageState by request.webView.translator.state.collectAsState()
     val scope = rememberCoroutineScope()
 
-    var loading by remember(request) { mutableStateOf(true) }
-    var engineSupported by remember(request) { mutableStateOf(true) }
-    var support by remember(request) { mutableStateOf<TranslationLanguageSupport?>(null) }
-    var preferredLangs by remember(request) { mutableStateOf<List<String>>(emptyList()) }
+    val initialEngineSupported = remember(request) { ModaFoxTranslations.cachedEngineSupported() }
+    val initialSupport = remember(request, locale) { ModaFoxTranslations.cachedSupportedLanguages(locale) }
+    val initialPreferred = remember(request) { ModaFoxTranslations.cachedPreferredLanguages() }
+    var loading by remember(request) {
+        mutableStateOf(initialEngineSupported == null || (initialEngineSupported && initialSupport == null))
+    }
+    var engineSupported by remember(request) { mutableStateOf(initialEngineSupported ?: true) }
+    var support by remember(request, locale) { mutableStateOf(initialSupport) }
+    var preferredLangs by remember(request) { mutableStateOf(initialPreferred.orEmpty()) }
     var fromCode by remember(request) { mutableStateOf<String?>(null) }
     var toCode by remember(request) { mutableStateOf<String?>(null) }
     var useAutoSource by remember(request) { mutableStateOf(true) }
     var userPicked by remember(request) { mutableStateOf(false) }
     var downloadSize by remember(request) { mutableStateOf<Long?>(null) }
+    var checkingMeteredSize by remember(request) { mutableStateOf(false) }
     var pendingMeteredConfirm by remember(request) { mutableStateOf(false) }
     var languageSetting by remember(request) { mutableStateOf<TranslationLanguageSetting?>(null) }
     var neverSite by remember(request) { mutableStateOf<Boolean?>(null) }
@@ -174,11 +182,18 @@ private fun TranslateBarContent(
     val dismissThresholdPx = with(density) { 48.dp.toPx() }
 
     LaunchedEffect(request) {
-        engineSupported = ModaFoxTranslations.isEngineSupported()
-        if (engineSupported) {
-            support = ModaFoxTranslations.supportedLanguages(locale)
-            preferredLangs = ModaFoxTranslations.preferredLanguages()
-            if (request.allowSiteSetting) neverSite = request.webView.translator.isNeverTranslateSite()
+        val supported = initialEngineSupported ?: ModaFoxTranslations.isEngineSupported()
+        engineSupported = supported
+        if (supported) {
+            if (request.allowSiteSetting) {
+                launch { neverSite = request.webView.translator.isNeverTranslateSite() }
+            }
+            coroutineScope {
+                val supportJob = async { ModaFoxTranslations.supportedLanguages(locale) }
+                val preferredJob = async { ModaFoxTranslations.preferredLanguages() }
+                support = supportJob.await()
+                preferredLangs = preferredJob.await()
+            }
         }
         loading = false
     }
@@ -202,9 +217,11 @@ private fun TranslateBarContent(
             }?.code
     }
 
-    LaunchedEffect(fromCode, toCode) {
+    LaunchedEffect(fromCode, toCode, pageState.isRequested) {
         downloadSize = null
+        checkingMeteredSize = false
         pendingMeteredConfirm = false
+        if (pageState.isRequested) return@LaunchedEffect
         val from = fromCode
         val to = toCode
         if (from != null && to != null && !ModaFoxTranslations.sameLanguage(from, to)) {
@@ -473,7 +490,7 @@ private fun TranslateBarContent(
                     }
                     Box(Modifier.heightIn(min = 48.dp).padding(start = 4.dp), contentAlignment = Alignment.Center) {
                         when {
-                            loading || pageState.isTranslating -> CircularProgressIndicator(
+                            loading || pageState.isTranslating || checkingMeteredSize -> CircularProgressIndicator(
                                 color = colors.primary,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.padding(horizontal = 20.dp).size(20.dp)
@@ -485,16 +502,35 @@ private fun TranslateBarContent(
                             }
                             else -> TextButton(
                                 onClick = {
-                                    if (from != null && to != null) {
-                                        val bytes = downloadSize
-                                        if (bytes != null && bytes > 0L && ModaFoxTranslations.isMeteredNetwork(context)) {
-                                            pendingMeteredConfirm = true
+                                    if (from != null && to != null && !checkingMeteredSize) {
+                                        if (ModaFoxTranslations.isMeteredNetwork(context)) {
+                                            val bytes = downloadSize
+                                            if (bytes == null) {
+                                                checkingMeteredSize = true
+                                                scope.launch {
+                                                    val resolved = try {
+                                                        ModaFoxTranslations.downloadSize(from, to)
+                                                    } finally {
+                                                        checkingMeteredSize = false
+                                                    }
+                                                    downloadSize = resolved
+                                                    if (resolved != null && resolved > 0L) {
+                                                        pendingMeteredConfirm = true
+                                                    } else {
+                                                        onTranslate(request.webView, from, to)
+                                                    }
+                                                }
+                                            } else if (bytes > 0L) {
+                                                pendingMeteredConfirm = true
+                                            } else {
+                                                onTranslate(request.webView, from, to)
+                                            }
                                         } else {
                                             onTranslate(request.webView, from, to)
                                         }
                                     }
                                 },
-                                enabled = canTranslate
+                                enabled = canTranslate && !checkingMeteredSize
                             ) {
                                 Text(
                                     stringResource(R.string.translation_action_translate),

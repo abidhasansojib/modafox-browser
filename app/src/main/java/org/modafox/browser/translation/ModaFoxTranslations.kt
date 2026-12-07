@@ -2,18 +2,27 @@ package org.modafox.browser.translation
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import androidx.preference.PreferenceManager
 import org.modafox.browser.browser.webview.ModaFoxWebView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.mozilla.geckoview.GeckoPreferenceController
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.TranslationsController.RuntimeTranslation
 import org.mozilla.geckoview.TranslationsController.SessionTranslation
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.resume
 
 const val PREF_TRANSLATION_OFFER = "translation_offer"
@@ -54,11 +63,12 @@ data class PageTranslationState(
     val requestedTo: String? = null,
     val isEngineReady: Boolean = false,
     val error: String? = null,
-    val hasQuietOffer: Boolean = false
+    val hasQuietOffer: Boolean = false,
+    val isStarting: Boolean = false
 ) {
-    val isRequested: Boolean get() = requestedTo != null
+    val isRequested: Boolean get() = requestedTo != null || isStarting
     val isTranslating: Boolean get() = isRequested && error == null && !isEngineReady
-    val isTranslated: Boolean get() = isRequested && error == null && isEngineReady
+    val isTranslated: Boolean get() = requestedTo != null && error == null && isEngineReady
     val canTranslate: Boolean
         get() = isDocLanguageSupported && !docLanguage.isNullOrEmpty() && !userLanguage.isNullOrEmpty() &&
             !ModaFoxTranslations.sameLanguage(docLanguage, userLanguage)
@@ -86,6 +96,7 @@ class PageTranslator(
     @Volatile private var quietOfferDoc: String? = null
     @Volatile private var quietOfferDismissedDoc: String? = null
     @Volatile private var quietOfferPulsed: Boolean = false
+    @Volatile private var pendingTranslate: Boolean = false
 
     val delegate = object : SessionTranslation.Delegate {
         override fun onOfferTranslate(session: GeckoSession) {
@@ -94,11 +105,15 @@ class PageTranslator(
 
         override fun onTranslationStateChange(session: GeckoSession, translationState: SessionTranslation.TranslationState?) {
             if (translationState == null) {
+                pendingTranslate = false
                 mutableState.value = PageTranslationState()
                 return
             }
             val detected = translationState.detectedLanguages
             val pair = translationState.requestedTranslationPair
+            if (pair?.toLanguage != null || translationState.error != null) {
+                pendingTranslate = false
+            }
             val base = PageTranslationState(
                 docLanguage = detected?.docLangTag,
                 userLanguage = detected?.userLangTag,
@@ -106,7 +121,8 @@ class PageTranslator(
                 requestedFrom = pair?.fromLanguage,
                 requestedTo = pair?.toLanguage,
                 isEngineReady = translationState.isEngineReady == true,
-                error = translationState.error
+                error = translationState.error,
+                isStarting = pendingTranslate && pair?.toLanguage == null && translationState.error == null
             )
             val keepQuietOffer = quietOfferDoc != null &&
                 !base.isRequested &&
@@ -115,6 +131,7 @@ class PageTranslator(
                 ModaFoxTranslations.sameLanguage(quietOfferDoc, base.docLanguage) &&
                 !ModaFoxTranslations.sameLanguage(quietOfferDismissedDoc, base.docLanguage)
             val next = if (keepQuietOffer) base.copy(hasQuietOffer = true) else base
+            val prev = mutableState.value
             mutableState.value = next
             val restore = pendingRestorePair
             if (restore != null && !next.isRequested && next.docLanguage != null) {
@@ -123,7 +140,9 @@ class PageTranslator(
                 runCatching { session.sessionTranslation?.translate(restore.first, restore.second, options) }
                 return
             }
-            onStateChanged(next)
+            if (next != prev) {
+                onStateChanged(next)
+            }
         }
     }
 
@@ -178,13 +197,27 @@ class PageTranslator(
         quietOfferDoc = null
         quietOfferDismissedDoc = null
         quietOfferPulsed = false
+        pendingTranslate = false
         mutableState.value = PageTranslationState()
     }
 
     suspend fun translate(from: String, to: String): Boolean {
         val translation = session.sessionTranslation ?: return false
-        val options = SessionTranslation.TranslationOptions.Builder().downloadModel(true).build()
-        return runCatching { translation.translate(from, to, options) }.getOrNull()?.awaitResult()?.isSuccess == true
+        pendingTranslate = true
+        val current = mutableState.value
+        if (!current.isRequested || current.error != null) {
+            mutableState.value = current.copy(isStarting = true, error = null, hasQuietOffer = false)
+        }
+        return try {
+            val options = SessionTranslation.TranslationOptions.Builder().downloadModel(true).build()
+            runCatching { translation.translate(from, to, options) }.getOrNull()?.awaitResult()?.isSuccess == true
+        } finally {
+            pendingTranslate = false
+            val latest = mutableState.value
+            if (latest.isStarting && latest.requestedTo == null) {
+                mutableState.value = latest.copy(isStarting = false)
+            }
+        }
     }
 
     suspend fun restoreOriginal(): Boolean {
@@ -205,8 +238,45 @@ class PageTranslator(
 
 object ModaFoxTranslations {
 
+    private const val SUPPORT_CACHE_TTL_MS = 10 * 60_000L
+
+    private data class CachedSupport(
+        val localeTag: String,
+        val support: TranslationLanguageSupport,
+        val fetchedAtMs: Long
+    )
+
     @Volatile var offerHandler: ((ModaFoxWebView) -> Unit)? = null
     @Volatile var stateChangeHandler: ((ModaFoxWebView, PageTranslationState) -> Unit)? = null
+    @Volatile private var cachedEngineSupported: Boolean? = null
+    @Volatile private var cachedSupport: CachedSupport? = null
+    @Volatile private var cachedPreferred: List<String>? = null
+    @Volatile private var cachedLanguageSettings: Map<String, TranslationLanguageSetting>? = null
+    @Volatile private var warmedUp = false
+    private val cachedLanguageSettingByCode = ConcurrentHashMap<String, TranslationLanguageSetting>()
+    private val supportMutex = Mutex()
+    private val languageSettingsMutex = Mutex()
+    private val warmupScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    fun cachedEngineSupported(): Boolean? = cachedEngineSupported
+
+    fun cachedSupportedLanguages(locale: Locale): TranslationLanguageSupport? =
+        cachedSupport?.takeIf { it.localeTag == locale.toLanguageTag() }?.support
+
+    fun cachedPreferredLanguages(): List<String>? = cachedPreferred
+
+    fun warmup(context: Context) {
+        if (warmedUp) return
+        warmedUp = true
+        val appContext = context.applicationContext
+        warmupScope.launch {
+            if (isEngineSupported()) {
+                val locale = appLocale(appContext)
+                launch { supportedLanguages(locale) }
+                launch { preferredLanguages() }
+            }
+        }
+    }
 
     fun isOfferPopupEnabled(prefs: SharedPreferences): Boolean =
         prefs.getBoolean(PREF_TRANSLATION_OFFER, DEFAULT_TRANSLATION_OFFER)
@@ -272,11 +342,27 @@ object ModaFoxTranslations {
         return state.userLanguage?.takeIf { !sameLanguage(it, state.docLanguage) }
     }
 
-    suspend fun isEngineSupported(): Boolean =
-        runCatching { RuntimeTranslation.isTranslationsEngineSupported() }.getOrNull()?.awaitResult()?.getOrNull() == true
+    suspend fun isEngineSupported(): Boolean {
+        cachedEngineSupported?.let { return it }
+        val result = withContext(Dispatchers.Main.immediate) {
+            runCatching { RuntimeTranslation.isTranslationsEngineSupported() }.getOrNull()?.awaitResult()
+        } ?: return false
+        val supported = result.getOrNull() ?: return false
+        if (result.isSuccess) cachedEngineSupported = supported
+        return supported
+    }
 
-    suspend fun preferredLanguages(): List<String> =
-        runCatching { RuntimeTranslation.preferredLanguages() }.getOrNull()?.awaitResult()?.getOrNull().orEmpty()
+    suspend fun preferredLanguages(): List<String> {
+        val result = withContext(Dispatchers.Main.immediate) {
+            runCatching { RuntimeTranslation.preferredLanguages() }.getOrNull()?.awaitResult()
+        }
+        val list = result?.getOrNull()
+        if (list != null) {
+            cachedPreferred = list
+            return list
+        }
+        return cachedPreferred.orEmpty()
+    }
 
     fun isMeteredNetwork(context: Context): Boolean {
         val cm = context.getSystemService(android.net.ConnectivityManager::class.java) ?: return false
@@ -284,27 +370,54 @@ object ModaFoxTranslations {
     }
 
     suspend fun supportedLanguages(locale: Locale): TranslationLanguageSupport? {
-        val support = runCatching { RuntimeTranslation.listSupportedLanguages() }.getOrNull()?.awaitResult()?.getOrNull() ?: return null
-        fun map(list: List<org.mozilla.geckoview.TranslationsController.Language>?): List<TranslationLanguage> =
-            list.orEmpty()
-                .map { TranslationLanguage(it.code, displayName(it.code, locale, it.localizedDisplayName)) }
-                .distinctBy { it.code }
-                .sortedBy { it.name.lowercase(locale) }
-        return TranslationLanguageSupport(map(support.fromLanguages), map(support.toLanguages))
+        val tag = locale.toLanguageTag()
+        val now = SystemClock.elapsedRealtime()
+        cachedSupport?.let { cached ->
+            if (cached.localeTag == tag && now - cached.fetchedAtMs < SUPPORT_CACHE_TTL_MS) {
+                return cached.support
+            }
+        }
+        return supportMutex.withLock {
+            val latestNow = SystemClock.elapsedRealtime()
+            cachedSupport?.let { cached ->
+                if (cached.localeTag == tag && latestNow - cached.fetchedAtMs < SUPPORT_CACHE_TTL_MS) {
+                    return@withLock cached.support
+                }
+            }
+            val support = withContext(Dispatchers.Main.immediate) {
+                runCatching { RuntimeTranslation.listSupportedLanguages() }.getOrNull()?.awaitResult()?.getOrNull()
+            } ?: return@withLock cachedSupport?.takeIf { it.localeTag == tag }?.support
+            val mapped = withContext(Dispatchers.Default) {
+                fun map(list: List<org.mozilla.geckoview.TranslationsController.Language>?): List<TranslationLanguage> =
+                    list.orEmpty()
+                        .map { TranslationLanguage(it.code, displayName(it.code, locale, it.localizedDisplayName)) }
+                        .distinctBy { it.code }
+                        .sortedBy { it.name.lowercase(locale) }
+                TranslationLanguageSupport(map(support.fromLanguages), map(support.toLanguages))
+            }
+            if (mapped.fromLanguages.isNotEmpty() && mapped.toLanguages.isNotEmpty()) {
+                cachedSupport = CachedSupport(tag, mapped, SystemClock.elapsedRealtime())
+            }
+            mapped
+        }
     }
 
     suspend fun models(locale: Locale): List<TranslationModel>? {
-        val models = runCatching { RuntimeTranslation.listModelDownloadStates() }.getOrNull()?.awaitResult()?.getOrNull() ?: return null
-        return models
-            .mapNotNull { model ->
-                val language = model.language ?: return@mapNotNull null
-                TranslationModel(
-                    language = TranslationLanguage(language.code, displayName(language.code, locale, language.localizedDisplayName)),
-                    isDownloaded = model.isDownloaded == true,
-                    size = model.size
-                )
-            }
-            .sortedBy { it.language.name.lowercase(locale) }
+        val models = withContext(Dispatchers.Main.immediate) {
+            runCatching { RuntimeTranslation.listModelDownloadStates() }.getOrNull()?.awaitResult()?.getOrNull()
+        } ?: return null
+        return withContext(Dispatchers.Default) {
+            models
+                .mapNotNull { model ->
+                    val language = model.language ?: return@mapNotNull null
+                    TranslationModel(
+                        language = TranslationLanguage(language.code, displayName(language.code, locale, language.localizedDisplayName)),
+                        isDownloaded = model.isDownloaded == true,
+                        size = model.size
+                    )
+                }
+                .sortedBy { it.language.name.lowercase(locale) }
+        }
     }
 
     private suspend fun manage(operation: String, level: String, code: String?): Boolean {
@@ -327,17 +440,45 @@ object ModaFoxTranslations {
         runCatching { RuntimeTranslation.checkPairDownloadSize(from, to) }.getOrNull()?.awaitResult()?.getOrNull()
 
     suspend fun languageSetting(code: String): TranslationLanguageSetting? {
-        val value = runCatching { RuntimeTranslation.getLanguageSetting(code) }.getOrNull()?.awaitResult()?.getOrNull() ?: return null
-        return TranslationLanguageSetting.fromGecko(value)
+        cachedLanguageSettingByCode[code]?.let { return it }
+        cachedLanguageSettings?.get(code)?.let {
+            cachedLanguageSettingByCode[code] = it
+            return it
+        }
+        val value = withContext(Dispatchers.Main.immediate) {
+            runCatching { RuntimeTranslation.getLanguageSetting(code) }.getOrNull()?.awaitResult()?.getOrNull()
+        } ?: return null
+        return TranslationLanguageSetting.fromGecko(value).also {
+            cachedLanguageSettingByCode[code] = it
+        }
     }
 
     suspend fun languageSettings(): Map<String, TranslationLanguageSetting>? {
-        val settings = runCatching { RuntimeTranslation.getLanguageSettings() }.getOrNull()?.awaitResult()?.getOrNull() ?: return null
-        return settings.mapValues { TranslationLanguageSetting.fromGecko(it.value) }
+        cachedLanguageSettings?.let { return it }
+        return languageSettingsMutex.withLock {
+            cachedLanguageSettings?.let { return@withLock it }
+            val settings = withContext(Dispatchers.Main.immediate) {
+                runCatching { RuntimeTranslation.getLanguageSettings() }.getOrNull()?.awaitResult()?.getOrNull()
+            } ?: return@withLock null
+            val mapped = withContext(Dispatchers.Default) {
+                settings.mapValues { TranslationLanguageSetting.fromGecko(it.value) }
+            }
+            cachedLanguageSettingByCode.putAll(mapped)
+            cachedLanguageSettings = mapped
+            mapped
+        }
     }
 
-    suspend fun setLanguageSetting(code: String, setting: TranslationLanguageSetting): Boolean =
-        runCatching { RuntimeTranslation.setLanguageSettings(code, setting.geckoValue) }.getOrNull()?.awaitResult()?.isSuccess == true
+    suspend fun setLanguageSetting(code: String, setting: TranslationLanguageSetting): Boolean {
+        val success = withContext(Dispatchers.Main.immediate) {
+            runCatching { RuntimeTranslation.setLanguageSettings(code, setting.geckoValue) }.getOrNull()?.awaitResult()?.isSuccess == true
+        }
+        if (success) {
+            cachedLanguageSettingByCode[code] = setting
+            cachedLanguageSettings = cachedLanguageSettings?.let { it + (code to setting) }
+        }
+        return success
+    }
 
     suspend fun neverTranslateSites(): List<String>? =
         runCatching { RuntimeTranslation.getNeverTranslateSiteList() }.getOrNull()?.awaitResult()?.getOrNull()

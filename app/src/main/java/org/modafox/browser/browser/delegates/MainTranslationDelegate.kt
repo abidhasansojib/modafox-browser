@@ -13,6 +13,8 @@ import org.modafox.browser.translation.PageTranslationState
 import org.modafox.browser.translation.TranslateBarRequest
 import org.modafox.browser.translation.TranslationLanguageSetting
 import org.modafox.browser.ui.showModaFoxSnackbar
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 private const val SETTINGS_DESTINATION_TRANSLATIONS = "translations"
@@ -44,14 +46,20 @@ private fun MainActivity.onTranslationStateUpdated(view: ModaFoxWebView, state: 
 
     lifecycleScope.launch {
         val savedTarget = ModaFoxTranslations.savedTarget(this@onTranslationStateUpdated)
-        val preferred = ModaFoxTranslations.preferredLanguages()
         val locale = ModaFoxTranslations.appLocale(this@onTranslationStateUpdated)
+        val (preferred, support, neverSite) = coroutineScope {
+            val preferredJob = async { ModaFoxTranslations.preferredLanguages() }
+            val supportJob = async { ModaFoxTranslations.supportedLanguages(locale) }
+            val neverSiteJob = if (!tab.isIncognito) async { view.translator.isNeverTranslateSite() } else null
+            Triple(preferredJob.await(), supportJob.await(), neverSiteJob?.await() == true)
+        }
+        if (neverSite) return@launch
         val skipPreferred = (!autoTranslate || savedTarget == null) &&
             preferred.any { ModaFoxTranslations.sameLanguage(it, docLang) }
         if (skipPreferred) return@launch
 
-        val support = ModaFoxTranslations.supportedLanguages(locale) ?: return@launch
-        val fromCode = ModaFoxTranslations.findCompatible(docLang, support.fromLanguages)?.code ?: return@launch
+        val loadedSupport = support ?: return@launch
+        val fromCode = ModaFoxTranslations.findCompatible(docLang, loadedSupport.fromLanguages)?.code ?: return@launch
         val targetCandidates = buildList {
             add(savedTarget)
             add(state.userLanguage)
@@ -59,11 +67,10 @@ private fun MainActivity.onTranslationStateUpdated(view: ModaFoxWebView, state: 
             add(locale.toLanguageTag())
         }
         val toCode = targetCandidates.firstNotNullOfOrNull { candidate ->
-            ModaFoxTranslations.findCompatible(candidate, support.toLanguages)
+            ModaFoxTranslations.findCompatible(candidate, loadedSupport.toLanguages)
                 ?.takeIf { !ModaFoxTranslations.sameLanguage(it.code, fromCode) }
         }?.code ?: return@launch
 
-        if (!tab.isIncognito && view.translator.isNeverTranslateSite()) return@launch
         if (ModaFoxTranslations.languageSetting(fromCode) == TranslationLanguageSetting.NEVER) return@launch
 
         if (isFinishing || isDestroyed) return@launch
@@ -79,19 +86,21 @@ private fun MainActivity.onTranslationStateUpdated(view: ModaFoxWebView, state: 
 
         if (view.translator.wasAutoTranslated(docLang)) return@launch
 
-        val downloadBytes = ModaFoxTranslations.downloadSize(fromCode, toCode) ?: 0L
-        if (downloadBytes > 0L && ModaFoxTranslations.isMeteredNetwork(this@onTranslationStateUpdated)) {
-            view.translator.markAutoTranslated(docLang)
-            if (tabManager.activeTab?.webView === view) {
-                if (ModaFoxTranslations.isOfferPopupEnabled(prefs)) {
-                    if (uiState.translateBarRequest == null) {
-                        uiState.translateBarRequest = TranslateBarRequest(view, tab.id, allowSiteSetting = !tab.isIncognito, offered = true)
+        if (ModaFoxTranslations.isMeteredNetwork(this@onTranslationStateUpdated)) {
+            val downloadBytes = ModaFoxTranslations.downloadSize(fromCode, toCode) ?: 0L
+            if (downloadBytes > 0L) {
+                view.translator.markAutoTranslated(docLang)
+                if (tabManager.activeTab?.webView === view) {
+                    if (ModaFoxTranslations.isOfferPopupEnabled(prefs)) {
+                        if (uiState.translateBarRequest == null) {
+                            uiState.translateBarRequest = TranslateBarRequest(view, tab.id, allowSiteSetting = !tab.isIncognito, offered = true)
+                        }
+                    } else {
+                        view.translator.markQuietOffer(docLang)
                     }
-                } else {
-                    view.translator.markQuietOffer(docLang)
                 }
+                return@launch
             }
-            return@launch
         }
 
         view.translator.markAutoTranslated(docLang)
