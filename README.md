@@ -16,10 +16,7 @@ ModaFox is an open-source Android web browser built on Mozilla's Gecko engine (G
 
 Grab the latest signed APK from [GitHub Releases](https://github.com/abidhasansojib/modafox-browser/releases/latest) or add ModaFox to [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser) for automatic updates (Android 8.0+ · `arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`). Releases include SHA-256 checksums and built-in update checks.
 
-<p>
-  <a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="72" /></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="72" /></a>
-</p>
+<p><a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="60" /></a> <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60" /></a></p>
 
 ## Features
 
