@@ -40,7 +40,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -1197,11 +1199,13 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 }
             }
 
-            Box(
+            Column(
                 Modifier
                     .fillMaxWidth()
+                    .background(colors.background.copy(alpha = 0.96f))
                     .onGloballyPositioned { bottomBarHeightPx = it.size.height }
             ) {
+                HorizontalDivider(thickness = 0.5.dp, color = colors.divider.copy(alpha = 0.65f))
                 AnimatedContent(
                     targetState = uiState.selectionMode,
                     transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
@@ -1392,118 +1396,130 @@ private fun TabMenuTopBar(
     val colors = LocalModaFoxColors.current
     var overflowMenuExpanded by remember { mutableStateOf(false) }
 
-    if (searchActive && !selectionMode) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(metrics.topBarHeight)
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ModaFoxSearchField(
-                query = searchQuery,
-                onQueryChange = onSearchQueryChange,
-                hint = stringResource(R.string.tab_menu_search_hint),
-                onClose = onCloseSearch
-            )
-        }
-    } else if (selectionMode) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(metrics.topBarHeight)
-                .padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onExitSelectionMode, modifier = Modifier.size(metrics.topIconButtonSize)) {
-                Icon(
-                    Icons.Filled.Close,
-                    contentDescription = stringResource(R.string.action_close),
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(metrics.topOverflowIconSize)
+    val topBarMode = when {
+        searchActive && !selectionMode -> 1
+        selectionMode -> 2
+        else -> 0
+    }
+
+    AnimatedContent(
+        targetState = topBarMode,
+        transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
+        label = "tabMenuTopBar"
+    ) { mode ->
+        when (mode) {
+            1 -> Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(metrics.topBarHeight)
+                    .padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ModaFoxSearchField(
+                    query = searchQuery,
+                    onQueryChange = onSearchQueryChange,
+                    hint = stringResource(R.string.tab_menu_search_hint),
+                    onClose = onCloseSearch
                 )
             }
-            Text(
-                pluralStringResource(R.plurals.tab_menu_selected_count, selectedCount, selectedCount),
-                color = colors.onSurface,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f).padding(start = 6.dp)
-            )
-            Box {
-                IconButton(onClick = { overflowMenuExpanded = true }, modifier = Modifier.size(metrics.topIconButtonSize)) {
+            2 -> Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(metrics.topBarHeight)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onExitSelectionMode, modifier = Modifier.size(metrics.topIconButtonSize)) {
                     Icon(
-                        Icons.Filled.MoreVert,
-                        contentDescription = stringResource(R.string.tab_menu_overflow_desc),
+                        Icons.Filled.Close,
+                        contentDescription = stringResource(R.string.action_close),
                         tint = colors.onSurface,
                         modifier = Modifier.size(metrics.topOverflowIconSize)
                     )
                 }
-                TabSelectionOverflowMenu(
-                    expanded = overflowMenuExpanded,
-                    onDismiss = { overflowMenuExpanded = false },
-                    onSelectAll = onSelectAll,
-                    onInvertSelection = onInvertSelection,
-                    onSuspendSelected = onSuspendSelected,
-                    onDeleteSelected = onDeleteSelected
+                Text(
+                    pluralStringResource(R.plurals.tab_menu_selected_count, selectedCount, selectedCount),
+                    color = colors.onSurface,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f).padding(start = 6.dp)
                 )
+                Box {
+                    IconButton(onClick = { overflowMenuExpanded = true }, modifier = Modifier.size(metrics.topIconButtonSize)) {
+                        Icon(
+                            Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.tab_menu_overflow_desc),
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(metrics.topOverflowIconSize)
+                        )
+                    }
+                    TabSelectionOverflowMenu(
+                        expanded = overflowMenuExpanded,
+                        onDismiss = { overflowMenuExpanded = false },
+                        onSelectAll = onSelectAll,
+                        onInvertSelection = onInvertSelection,
+                        onSuspendSelected = onSuspendSelected,
+                        onDeleteSelected = onDeleteSelected,
+                        isIncognito = selectedIncognito
+                    )
+                }
             }
-        }
-    } else {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(metrics.topBarHeight)
-                .padding(horizontal = 10.dp)
-        ) {
-            IconButton(
-                onClick = onOpenSearch,
-                modifier = Modifier.align(Alignment.CenterStart).size(metrics.topIconButtonSize)
+            else -> Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(metrics.topBarHeight)
+                    .padding(horizontal = 10.dp)
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_tab_menu_search),
-                    contentDescription = stringResource(R.string.tab_menu_search_hint),
-                    tint = colors.onSurface,
-                    modifier = Modifier.size(metrics.topSearchIconSize)
-                )
-            }
-
-            TabModeSwitch(
-                normalCount = normalCount,
-                incognitoCount = incognitoCount,
-                selectedIncognito = selectedIncognito,
-                onSelectMode = onSelectMode,
-                metrics = metrics,
-                modifier = Modifier.align(Alignment.Center)
-            )
-
-            Box(Modifier.align(Alignment.CenterEnd)) {
                 IconButton(
-                    onClick = { overflowMenuExpanded = true },
-                    modifier = Modifier.size(metrics.topIconButtonSize)
+                    onClick = onOpenSearch,
+                    modifier = Modifier.align(Alignment.CenterStart).size(metrics.topIconButtonSize)
                 ) {
                     Icon(
-                        Icons.Filled.MoreVert,
-                        contentDescription = stringResource(R.string.tab_menu_overflow_desc),
+                        painter = painterResource(R.drawable.ic_tab_menu_search),
+                        contentDescription = stringResource(R.string.tab_menu_search_hint),
                         tint = colors.onSurface,
-                        modifier = Modifier.size(metrics.topOverflowIconSize)
+                        modifier = Modifier.size(metrics.topSearchIconSize)
                     )
                 }
-                TabMenuOverflowMenu(
-                    expanded = overflowMenuExpanded,
-                    onDismiss = { overflowMenuExpanded = false },
-                    onNewTab = onNewTab,
-                    onNewIncognitoTab = onNewIncognitoTab,
-                    onCloseAllTabs = onCloseAllTabs,
-                    onSelectTabs = onToggleSelectionMode,
-                    showProfileTab = org.modafox.browser.profiles.WebProfiles.isSupported(),
-                    onNewProfileTab = onNewProfileTab,
-                    onNewTabGroup = if (groupsEnabled) onNewTabGroup else null,
-                    onSortTabs = onSortTabs,
-                    onGroupBySite = onGroupBySite,
-                    onRecentlyClosed = onRecentlyClosed,
-                    onSuspendBackgroundTabs = onSuspendBackgroundTabs
+
+                TabModeSwitch(
+                    normalCount = normalCount,
+                    incognitoCount = incognitoCount,
+                    selectedIncognito = selectedIncognito,
+                    onSelectMode = onSelectMode,
+                    metrics = metrics,
+                    modifier = Modifier.align(Alignment.Center)
                 )
+
+                Box(Modifier.align(Alignment.CenterEnd)) {
+                    IconButton(
+                        onClick = { overflowMenuExpanded = true },
+                        modifier = Modifier.size(metrics.topIconButtonSize)
+                    ) {
+                        Icon(
+                            Icons.Filled.MoreVert,
+                            contentDescription = stringResource(R.string.tab_menu_overflow_desc),
+                            tint = colors.onSurface,
+                            modifier = Modifier.size(metrics.topOverflowIconSize)
+                        )
+                    }
+                    TabMenuOverflowMenu(
+                        expanded = overflowMenuExpanded,
+                        onDismiss = { overflowMenuExpanded = false },
+                        onNewTab = onNewTab,
+                        onNewIncognitoTab = onNewIncognitoTab,
+                        onCloseAllTabs = onCloseAllTabs,
+                        onSelectTabs = onToggleSelectionMode,
+                        showProfileTab = org.modafox.browser.profiles.WebProfiles.isSupported(),
+                        onNewProfileTab = onNewProfileTab,
+                        onNewTabGroup = if (groupsEnabled) onNewTabGroup else null,
+                        onSortTabs = onSortTabs,
+                        onGroupBySite = onGroupBySite,
+                        onRecentlyClosed = onRecentlyClosed,
+                        onSuspendBackgroundTabs = onSuspendBackgroundTabs,
+                        isIncognito = selectedIncognito
+                    )
+                }
             }
         }
     }

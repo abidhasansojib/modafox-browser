@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -171,7 +172,7 @@ internal fun tabMenuMetricsFor(screenWidth: Dp): TabMenuMetrics = when {
         cardHeaderHeight = 38.dp,
         cardFaviconOuterSize = 18.dp,
         cardFaviconInnerSize = 13.dp,
-        cardCloseButtonSize = 28.dp,
+        cardCloseButtonSize = 36.dp,
         cardCloseIconSize = 15.dp
     )
     screenWidth >= 600.dp -> TabMenuMetrics(
@@ -197,7 +198,7 @@ internal fun tabMenuMetricsFor(screenWidth: Dp): TabMenuMetrics = when {
         cardHeaderHeight = 42.dp,
         cardFaviconOuterSize = 21.dp,
         cardFaviconInnerSize = 15.dp,
-        cardCloseButtonSize = 32.dp,
+        cardCloseButtonSize = 40.dp,
         cardCloseIconSize = 17.dp
     )
     else -> TabMenuMetrics(
@@ -223,7 +224,7 @@ internal fun tabMenuMetricsFor(screenWidth: Dp): TabMenuMetrics = when {
         cardHeaderHeight = 40.dp,
         cardFaviconOuterSize = 19.dp,
         cardFaviconInnerSize = 14.dp,
-        cardCloseButtonSize = 30.dp,
+        cardCloseButtonSize = 38.dp,
         cardCloseIconSize = 16.dp
     )
 }
@@ -326,7 +327,7 @@ internal fun TabMenuCard(
                     .fillMaxWidth()
                     .height(metrics.cardHeaderHeight)
                     .background(headerBg)
-                    .padding(start = 10.dp, end = 4.dp),
+                    .padding(start = 10.dp, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AnimatedVisibility(
@@ -346,11 +347,13 @@ internal fun TabMenuCard(
                 ) {
                     if (favicon != null && !preview.isIncognito) {
                         val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
+                        val faviconShape = RoundedCornerShape(6.dp)
                         Box(
                             Modifier
                                 .size(metrics.cardFaviconOuterSize)
-                                .clip(CircleShape)
-                                .background(Color.White),
+                                .clip(faviconShape)
+                                .background(Color.White.copy(alpha = 0.92f))
+                                .border(0.5.dp, colors.divider.copy(alpha = 0.45f), faviconShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(metrics.cardFaviconInnerSize))
@@ -438,16 +441,15 @@ internal fun TabMenuCard(
                                 modifier = Modifier.size(66.dp)
                             )
                         }
-                        if (domain.isNotEmpty()) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = domain,
-                                color = onCardSecondary.copy(alpha = 0.6f),
-                                fontSize = 11.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = domain.ifEmpty { stringResource(R.string.new_tab) },
+                            color = onCardSecondary.copy(alpha = if (domain.isNotEmpty()) 0.6f else 0.52f),
+                            fontSize = 11.sp,
+                            fontWeight = if (domain.isEmpty()) FontWeight.Medium else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
 
@@ -696,15 +698,31 @@ internal fun TabModeSwitch(
                 tint = incogTint,
                 modifier = Modifier.size(metrics.incognitoIconSize)
             )
-            if (incognitoCount > 0 && !selectedIncognito) {
+            if (incognitoCount > 0) {
+                val incogLabel = if (incognitoCount > 99) "∞" else incognitoCount.toString()
                 Box(
                     Modifier
                         .align(Alignment.TopEnd)
-                        .padding(top = 5.dp, end = 5.dp)
-                        .size(5.dp)
+                        .padding(top = 2.dp, end = 2.dp)
+                        .defaultMinSize(minWidth = 14.dp, minHeight = 14.dp)
                         .clip(CircleShape)
-                        .background(IncognitoAccent)
-                )
+                        .background(if (selectedIncognito) Color.Black.copy(alpha = 0.28f) else IncognitoAccent)
+                        .padding(horizontal = 3.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = incogLabel,
+                        color = Color.White,
+                        fontSize = 8.5.sp,
+                        lineHeight = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        style = LocalTextStyle.current.copy(
+                            platformStyle = PlatformTextStyle(includeFontPadding = false)
+                        )
+                    )
+                }
             }
         }
     }

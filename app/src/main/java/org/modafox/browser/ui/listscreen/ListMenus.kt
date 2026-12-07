@@ -95,21 +95,39 @@ fun SelectionOptionsMenu(
 }
 
 @Composable
-fun ListMenuItem(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, checked: Boolean, onClick: () -> Unit) {
+fun ListMenuItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    checked: Boolean,
+    destructive: Boolean = false,
+    iconTintOverride: androidx.compose.ui.graphics.Color? = null,
+    textColorOverride: androidx.compose.ui.graphics.Color? = null,
+    onClick: () -> Unit
+) {
     val colors = LocalModaFoxColors.current
+    val labelColor = when {
+        destructive -> colors.colorError
+        textColorOverride != null -> textColorOverride
+        else -> colors.popupText
+    }
+    val iconTint = when {
+        destructive -> colors.colorError
+        iconTintOverride != null -> iconTintOverride
+        else -> colors.primary
+    }
     DropdownMenuItem(
-        text = { Text(label, color = colors.popupText, fontSize = 14.sp) },
+        text = { Text(label, color = labelColor, fontSize = 14.sp) },
         leadingIcon = {
             Icon(
                 icon, contentDescription = null,
-                tint = colors.primary, modifier = Modifier.size(20.dp).alpha(0.85f)
+                tint = iconTint, modifier = Modifier.size(20.dp).alpha(0.85f)
             )
         },
         trailingIcon = if (checked) {
             {
                 Icon(
                     androidx.compose.material.icons.Icons.Filled.Check, contentDescription = null,
-                    tint = colors.primary, modifier = Modifier.size(18.dp)
+                    tint = iconTintOverride ?: colors.primary, modifier = Modifier.size(18.dp)
                 )
             }
         } else null,
