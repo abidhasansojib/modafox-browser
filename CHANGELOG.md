@@ -2,6 +2,20 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.2.0
+
+### Features
+
+- **bookmarks:** Redesign UI, add item menus, edit dialog, and folder search
+
+### Bug Fixes
+
+- **update:** Invoke onFinished on busy check, respect inline mode, and remove beta strings
+
+### Performance
+
+- **translation:** Cache metadata, warm up engine, and parallelize UI checks
+
 # v1.1.1
 
 ### Changes

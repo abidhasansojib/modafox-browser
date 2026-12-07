@@ -1,17 +1,17 @@
 {
-  "version": "1.1.1",
-  "changelog": "### Changes\n\n- **settings,update:** Redesign About, Updates, and DocumentViewer; remove Beta channel\n- **browser:** Polish current-page actions, homepage search hint, and error page",
+  "version": "1.2.0",
+  "changelog": "### Features\n\n- **bookmarks:** Redesign UI, add item menus, edit dialog, and folder search\n\n### Bug Fixes\n\n- **update:** Invoke onFinished on busy check, respect inline mode, and remove beta strings\n\n### Performance\n\n- **translation:** Cache metadata, warm up engine, and parallelize UI checks",
   "downloads": {
-    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.1.1/ModaFox-1.1.1-arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.1.1/ModaFox-1.1.1-armeabi-v7a.apk",
-    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.1.1/ModaFox-1.1.1-x86_64.apk",
-    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.1.1/ModaFox-1.1.1-universal.apk"
+    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.2.0/ModaFox-1.2.0-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.2.0/ModaFox-1.2.0-armeabi-v7a.apk",
+    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.2.0/ModaFox-1.2.0-x86_64.apk",
+    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.2.0/ModaFox-1.2.0-universal.apk"
   },
-  "versionCode": 1010199,
+  "versionCode": 1020099,
   "sha256": {
-    "arm64-v8a": "fe6d4b1f32b0319124de99cbfd84593ec6fcbec6d9ca52929294c7132f7084b5",
-    "armeabi-v7a": "e11dafb66cd7e77d9539c0f54db8f24d7c0dd5e235fd34a36254e65f211e4509",
-    "x86_64": "5d3aad7e5225311d0662bf5d694da9b39080ec6b345c2589b5a28463398d8f10",
-    "universal": "42b68788d5302746a1cb68cd28a7e976cba56435bd3017610d04f9c89de30292"
+    "arm64-v8a": "c3c5b4ddc6b0ff815d9ba3319964b52228f638dc2a3ba3760e0035971d47b846",
+    "armeabi-v7a": "c7546254d81757eeb5494b8ae73e960f98d11352107b3429d170b2790e47f2fd",
+    "x86_64": "fc5d1a9406f6caeac8d3b954d2c8418ae0e0f1a1ef7fc4f60fe9652571c58e5b",
+    "universal": "09bd4fae33ed3744603d35cf6be90a2983bdfb57ba41b3e4c4d44c73c9da7978"
   }
 }
