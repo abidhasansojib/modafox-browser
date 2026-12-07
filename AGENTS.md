@@ -6,7 +6,7 @@ For architecture, features, roadmap, and local setup, see [docs/README.md](docs/
 ## Project Context
 
 - **App / Package:** `ModaFox` (`org.modafox.browser`, debug: `org.modafox.browser.debug`)
-- **Repository:** `abidhasansojib/modafox-browser` (`main` = active development; `upstream` = untouched mirror of `jhaiian/ClintGecko:main`)
+- **Repository:** `abidhasansojib/modafox-browser` (`main` = active development)
 - **Stack:** Kotlin `2.5.0`, AGP `9.5.3`, Compose BOM `2026.12.00`, GeckoView `161`, JDK `17`, `compileSdk 37.2`, `minSdk 26`, 0 XML layouts, no NDK/C++.
 - **License:** GPLv3. Preserve `LICENSE`, `Attribution.md`, and upstream copyright headers; do not reintroduce Clint Gecko branding or donation links.
 
@@ -16,9 +16,7 @@ For architecture, features, roadmap, and local setup, see [docs/README.md](docs/
 - **Plan and read selectively:** Identify target files before editing. Use search/grep first and read only relevant line ranges.
 - **Keep the repo clean:** No dead code, commented-out blocks, placeholder TODOs, or speculative abstractions. Remove unused code and string resources when deleting features.
 - **Sync docs with changes:** Update [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) or [docs/FEATURES.md](docs/FEATURES.md) when behavior or features change.
-- **Git hygiene:**
-  - Never commit or push to `upstream`. Work on `main` or branches off `main` (`feat/*`, `fix/*`, `upstream-port/*`).
-  - Never push upstream `v*` tags to `origin` (`v*` tags trigger `release.yml`). Always fetch upstream with `git fetch upstream main` (without `--tags`).
+- **Git hygiene:** Work on `main` or branches off `main` (`feat/*`, `fix/*`).
 
 ## Coding & UI Standards
 

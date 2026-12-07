@@ -3,7 +3,7 @@
   <h1>ModaFox</h1>
   <p>Privacy-focused Firefox-based Android browser with extension support, media capture, and a built-in download manager.</p>
   <p>
-    <a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://img.shields.io/badge/Download-Latest%20APK-F97316?style=flat-square&logo=github&logoColor=white" alt="Download Latest APK" /></a>
+    <a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://img.shields.io/github/v/release/abidhasansojib/modafox-browser?style=flat-square&logo=github&color=F97316&label=Release" alt="Latest Release" /></a>
     <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square" alt="Android 8.0+" />
     <img src="https://img.shields.io/badge/GeckoView-161-FF7139?style=flat-square" alt="GeckoView 161" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" alt="GPLv3" /></a>
@@ -14,7 +14,12 @@ ModaFox is an open-source Android web browser built on Mozilla's Gecko engine (G
 
 ## Download
 
-Grab the latest signed APK from [GitHub Releases](https://github.com/abidhasansojib/modafox-browser/releases/latest) (Android 8.0+ · `arm64-v8a`, `armeabi-v7a`, `x86_64`). Releases include SHA-256 checksums and built-in update checks.
+Grab the latest signed APK from [GitHub Releases](https://github.com/abidhasansojib/modafox-browser/releases/latest) or add ModaFox to [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser) for automatic updates (Android 8.0+ · `arm64-v8a`, `armeabi-v7a`, `x86_64`, `universal`). Releases include SHA-256 checksums and built-in update checks.
+
+<p>
+  <a href="https://github.com/abidhasansojib/modafox-browser/releases/latest"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="72" /></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/abidhasansojib/modafox-browser"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="72" /></a>
+</p>
 
 ## Features
 
