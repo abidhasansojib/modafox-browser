@@ -2,6 +2,13 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.1.1
+
+### Changes
+
+- **settings,update:** Redesign About, Updates, and DocumentViewer; remove Beta channel
+- **browser:** Polish current-page actions, homepage search hint, and error page
+
 # v1.1.0
 
 ### Features
