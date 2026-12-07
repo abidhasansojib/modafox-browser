@@ -525,12 +525,33 @@ jobs:
             echo "No release file changes to commit."
           else
             git commit -m "chore(release): v${VERSION} [skip ci]"
-            git push "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git" main
+            git -c http.https://github.com/.extraheader= push "https://x-access-token:${PUSH_TOKEN}@github.com/${{ github.repository }}.git" main
           fi
 
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            git tag -a "$TAG" -m "Release $TAG"
-            git push "https://x-access-token:${TAG_TOKEN}@github.com/${{ github.repository }}.git" "$TAG"
+            COMMIT_SHA=$(git rev-parse HEAD)
+            TAGGER_NAME="${GIT_USERNAME:-github-actions[bot]}"
+            TAGGER_EMAIL="${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
+            TAG_SHA=$(
+              COMMIT_SHA="$COMMIT_SHA" TAGGER_NAME="$TAGGER_NAME" TAGGER_EMAIL="$TAGGER_EMAIL" python3 - <<'PYEOF' | GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/tags" --input - --jq '.sha'
+import json, os
+
+print(json.dumps({
+    "tag": os.environ["TAG"],
+    "message": f"Release {os.environ['TAG']}",
+    "object": os.environ["COMMIT_SHA"],
+    "type": "commit",
+    "tagger": {
+        "name": os.environ["TAGGER_NAME"],
+        "email": os.environ["TAGGER_EMAIL"],
+    },
+}))
+PYEOF
+            )
+            GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/refs" \
+              -f ref="refs/tags/${TAG}" \
+              -f sha="$TAG_SHA" >/dev/null
+            echo "Created annotated tag ${TAG} at ${COMMIT_SHA}"
           fi
 
       - name: Delete draft release for tag if exists
