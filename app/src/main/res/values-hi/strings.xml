@@ -429,8 +429,6 @@
     <string name="check_for_updates_summary">नए स्टेबल या बीटा वर्शन की अभी जांच करें</string>
     <string name="view_changelog_title">बदलावों की सूची देखें</string>
     <string name="view_changelog_summary">देखें कि हर वर्शन में क्या नया है</string>
-    <string name="beta_channel_title">बीटा में शामिल हों</string>
-    <string name="beta_channel_summary">स्टेबल वर्शन आने से पहले ही नए बिल्ड पाएं. इनमें बग हो सकते हैं.</string>
     <string name="about_section_contributors">योगदान देने वाले</string>
     <string name="about_contributors_text">ModaFox में योगदान देने वाले सभी लोगों की पूरी सूची देखें.</string>
     <string name="about_contributors_link">Contributors.md ↗</string>
@@ -673,9 +671,6 @@
     <string name="restart_required_message">यह बदलाव लागू करने के लिए ऐप को रीस्टार्ट करना होगा.</string>
     <string name="restart_required_confirm">अभी रीस्टार्ट करें</string>
 
-    <string name="beta_enrol_title">बीटा में शामिल हों</string>
-    <string name="beta_enrol_message">बीटा वर्शन से आपको नई सुविधाएं स्टेबल चैनल पर आने से पहले ही मिल जाती हैं.\n\nबीटा बिल्ड में बग, अधूरी सुविधाएं या अनचाहा व्यवहार हो सकता है. अपने मुख्य डिवाइस पर रोज़ाना इस्तेमाल के लिए इनकी सलाह नहीं दी जाती.\n\nआप कभी भी स्टेबल पर वापस जा सकते हैं.</string>
-    <string name="beta_enrol_confirm">शामिल हों</string>
 
     <string name="update_dialog_title">v%1$s%2$s उपलब्ध है</string>
     <string name="update_dialog_skip">यह वर्शन छोड़ें</string>
@@ -1318,7 +1313,6 @@
     <string name="site_section_desktop_mode">डेस्कटॉप मोड</string>
 
     <string name="update_section_updates">अपडेट</string>
-    <string name="update_section_channel">चैनल</string>
 
     <string name="misc_section_app">ऐप</string>
 

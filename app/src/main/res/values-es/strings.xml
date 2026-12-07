@@ -433,8 +433,6 @@
     <string name="check_for_updates_summary">Busca ahora la última versión estable o beta</string>
     <string name="view_changelog_title">Ver registro de cambios</string>
     <string name="view_changelog_summary">Consulta las novedades de cada versión</string>
-    <string name="beta_channel_title">Unirse a la beta</string>
-    <string name="beta_channel_summary">Recibe compilaciones de acceso anticipado antes de que lleguen al canal estable. Pueden contener errores.</string>
     <string name="about_section_contributors">COLABORADORES</string>
     <string name="about_contributors_text">Consulta la lista completa de personas que han colaborado con ModaFox.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
@@ -677,9 +675,6 @@
     <string name="restart_required_message">La app necesita reiniciarse para aplicar este cambio.</string>
     <string name="restart_required_confirm">Reiniciar ahora</string>
 
-    <string name="beta_enrol_title">Unirse a la beta</string>
-    <string name="beta_enrol_message">Las versiones beta te dan acceso anticipado a nuevas funciones antes de que lleguen al canal estable.\n\nLas compilaciones beta pueden tener errores, funciones incompletas o comportamientos inesperados. No se recomiendan para el uso diario en tu dispositivo principal.\n\nPuedes volver al canal estable cuando quieras.</string>
-    <string name="beta_enrol_confirm">Unirme</string>
 
     <string name="update_dialog_title">v%1$s%2$s disponible</string>
     <string name="update_dialog_skip">Omitir esta versión</string>
@@ -1327,7 +1322,6 @@
     <string name="site_section_desktop_mode">MODO ESCRITORIO</string>
 
     <string name="update_section_updates">ACTUALIZACIONES</string>
-    <string name="update_section_channel">CANAL</string>
 
     <string name="misc_section_app">APP</string>
 

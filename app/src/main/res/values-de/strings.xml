@@ -429,8 +429,6 @@
     <string name="check_for_updates_summary">Jetzt nach der neuesten stabilen oder Beta-Version suchen</string>
     <string name="view_changelog_title">Änderungsprotokoll anzeigen</string>
     <string name="view_changelog_summary">Sieh nach, was in jeder Version neu ist</string>
-    <string name="beta_channel_title">Am Beta-Programm teilnehmen</string>
-    <string name="beta_channel_summary">Erhalte Vorabversionen, bevor sie als stabile Version erscheinen. Können Fehler enthalten.</string>
     <string name="about_section_contributors">MITWIRKENDE</string>
     <string name="about_contributors_text">Sieh dir die vollständige Liste aller an, die zu ModaFox beigetragen haben.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
@@ -667,9 +665,6 @@
     <string name="restart_required_title">Neustart erforderlich</string>
     <string name="restart_required_message">Die App muss neu gestartet werden, damit diese Änderung wirksam wird.</string>
     <string name="restart_required_confirm">Jetzt neu starten</string>
-    <string name="beta_enrol_title">Am Beta-Programm teilnehmen</string>
-    <string name="beta_enrol_message">Mit Beta-Versionen erhältst du frühen Zugriff auf neue Funktionen, bevor sie den stabilen Kanal erreichen.\n\nBeta-Versionen können Fehler, unvollständige Funktionen oder unerwartetes Verhalten enthalten. Sie werden für den täglichen Gebrauch auf deinem Hauptgerät nicht empfohlen.\n\nDu kannst jederzeit zur stabilen Version zurückwechseln.</string>
-    <string name="beta_enrol_confirm">Teilnehmen</string>
     <string name="update_dialog_title">v%1$s%2$s verfügbar</string>
     <string name="update_dialog_skip">Diese Version überspringen</string>
     <string name="update_dialog_download">Herunterladen</string>
@@ -1290,7 +1285,6 @@
     <string name="site_section_permissions">BERECHTIGUNGEN</string>
     <string name="site_section_desktop_mode">DESKTOP-MODUS</string>
     <string name="update_section_updates">UPDATES</string>
-    <string name="update_section_channel">KANAL</string>
     <string name="misc_section_app">APP</string>
     <string name="about_section_attribution">NAMENSNENNUNG</string>
     <string name="about_attribution_text">Sieh dir die vollständige Liste der in dieser App verwendeten Drittanbieter-Bibliotheken, Symbole und Danksagungen an.</string>

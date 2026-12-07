@@ -437,8 +437,6 @@
     <string name="check_for_updates_summary">Проверить сейчас наличие последней стабильной или бета-версии</string>
     <string name="view_changelog_title">Посмотреть журнал изменений</string>
     <string name="view_changelog_summary">Узнать, что нового в каждой версии</string>
-    <string name="beta_channel_title">Участвовать в бета-тестировании</string>
-    <string name="beta_channel_summary">Получать ранний доступ к сборкам до их выхода в стабильный канал. Может содержать ошибки.</string>
     <string name="about_section_contributors">УЧАСТНИКИ</string>
     <string name="about_contributors_text">Посмотреть полный список людей, внёсших вклад в ModaFox.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
@@ -681,9 +679,6 @@
     <string name="restart_required_message">Чтобы изменения вступили в силу, приложению нужно перезапуститься.</string>
     <string name="restart_required_confirm">Перезапустить сейчас</string>
 
-    <string name="beta_enrol_title">Участвовать в бета-тестировании</string>
-    <string name="beta_enrol_message">Бета-версии дают ранний доступ к новым функциям до их выхода в стабильный канал.\n\nБета-сборки могут содержать ошибки, незавершённые функции или неожиданное поведение. Они не рекомендуются для повседневного использования на основном устройстве.\n\nВы можете вернуться к стабильному каналу в любой момент.</string>
-    <string name="beta_enrol_confirm">Участвовать</string>
 
     <string name="update_dialog_title">Доступна версия v%1$s%2$s</string>
     <string name="update_dialog_skip">Пропустить эту версию</string>
@@ -1362,7 +1357,6 @@
     <string name="site_section_desktop_mode">РЕЖИМ ПК</string>
 
     <string name="update_section_updates">ОБНОВЛЕНИЯ</string>
-    <string name="update_section_channel">КАНАЛ</string>
 
     <string name="misc_section_app">ПРИЛОЖЕНИЕ</string>
 

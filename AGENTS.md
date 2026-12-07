@@ -12,10 +12,10 @@ For architecture, features, roadmap, and local setup, see [docs/README.md](docs/
 
 ## Workflow Rules
 
-- **Read docs before changing code:** Check [docs/FEATURES.md](docs/FEATURES.md) and [docs/PROJECT_TRACKER.md](docs/PROJECT_TRACKER.md) so you do not duplicate completed work or reintroduce intentionally removed upstream features.
+- **Read docs before changing code:** Check [docs/FEATURES.md](docs/FEATURES.md) so you do not duplicate completed work or reintroduce intentionally removed upstream features.
 - **Plan and read selectively:** Identify target files before editing. Use search/grep first and read only relevant line ranges.
 - **Keep the repo clean:** No dead code, commented-out blocks, placeholder TODOs, or speculative abstractions. Remove unused code and string resources when deleting features.
-- **Sync docs with changes:** Update [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/FEATURES.md](docs/FEATURES.md), or [docs/PROJECT_TRACKER.md](docs/PROJECT_TRACKER.md) when behavior or milestones change.
+- **Sync docs with changes:** Update [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) or [docs/FEATURES.md](docs/FEATURES.md) when behavior or features change.
 - **Git hygiene:**
   - Never commit or push to `upstream`. Work on `main` or branches off `main` (`feat/*`, `fix/*`, `upstream-port/*`).
   - Never push upstream `v*` tags to `origin` (`v*` tags trigger `release.yml`). Always fetch upstream with `git fetch upstream main` (without `--tags`).

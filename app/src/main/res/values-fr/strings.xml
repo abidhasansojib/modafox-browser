@@ -429,8 +429,6 @@
     <string name="check_for_updates_summary">Rechercher dès maintenant la dernière version stable ou bêta</string>
     <string name="view_changelog_title">Voir le journal des modifications</string>
     <string name="view_changelog_summary">Découvrez les nouveautés de chaque version</string>
-    <string name="beta_channel_title">Rejoindre la bêta</string>
-    <string name="beta_channel_summary">Recevez des versions en avant-première avant leur passage en stable. Elles peuvent contenir des bugs.</string>
     <string name="about_section_contributors">CONTRIBUTEURS</string>
     <string name="about_contributors_text">Consultez la liste complète des personnes qui ont contribué à ModaFox.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
@@ -667,9 +665,6 @@
     <string name="restart_required_title">Redémarrage requis</string>
     <string name="restart_required_message">L\'application doit redémarrer pour que cette modification prenne effet.</string>
     <string name="restart_required_confirm">Redémarrer maintenant</string>
-    <string name="beta_enrol_title">Rejoindre la bêta</string>
-    <string name="beta_enrol_message">Les versions bêta vous donnent un accès anticipé aux nouvelles fonctionnalités avant leur arrivée sur le canal stable.\n\nLes versions bêta peuvent contenir des bugs, des fonctionnalités inachevées ou des comportements inattendus. Elles ne sont pas recommandées pour un usage quotidien sur votre appareil principal.\n\nVous pouvez revenir à la version stable à tout moment.</string>
-    <string name="beta_enrol_confirm">Rejoindre</string>
     <string name="update_dialog_title">v%1$s%2$s disponible</string>
     <string name="update_dialog_skip">Ignorer cette version</string>
     <string name="update_dialog_download">Télécharger</string>
@@ -1290,7 +1285,6 @@
     <string name="site_section_permissions">AUTORISATIONS</string>
     <string name="site_section_desktop_mode">MODE ORDINATEUR</string>
     <string name="update_section_updates">MISES À JOUR</string>
-    <string name="update_section_channel">CANAL</string>
     <string name="misc_section_app">APPLICATION</string>
     <string name="about_section_attribution">ATTRIBUTIONS</string>
     <string name="about_attribution_text">Consultez la liste complète des bibliothèques tierces, des icônes et des remerciements utilisés dans cette application.</string>

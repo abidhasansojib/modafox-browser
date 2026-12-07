@@ -2,6 +2,7 @@ package org.modafox.browser.update
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Job
@@ -14,11 +15,11 @@ sealed interface UpdateFlowStep {
     data object CheckFailed : UpdateFlowStep
     data class Available(
         val version: String,
+        val currentVersion: String,
         val versionCode: Long,
         val changelog: String,
         val downloadUrl: String?,
-        val expectedSha256: String?,
-        val isBeta: Boolean
+        val expectedSha256: String?
     ) : UpdateFlowStep
     data object Downloading : UpdateFlowStep
     data class DownloadFailed(
@@ -31,10 +32,19 @@ sealed interface UpdateFlowStep {
     data class InstallPermissionRequired(val apkFile: File) : UpdateFlowStep
 }
 
+sealed interface UpdateCheckOutcome {
+    data object UpToDate : UpdateCheckOutcome
+    data class Available(val update: UpdateFlowStep.Available) : UpdateCheckOutcome
+    data object Failed : UpdateCheckOutcome
+}
+
 class DownloadProgressState {
     var statusText by mutableStateOf("")
     var isIndeterminate by mutableStateOf(true)
+    var isVerifying by mutableStateOf(false)
+    var hasChecksum by mutableStateOf(false)
     var progressFraction by mutableFloatStateOf(0f)
+    var percentage by mutableIntStateOf(0)
     var sizeText by mutableStateOf("")
     var speedText by mutableStateOf("")
 }

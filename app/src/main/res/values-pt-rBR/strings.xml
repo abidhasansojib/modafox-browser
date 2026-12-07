@@ -429,8 +429,6 @@
     <string name="check_for_updates_summary">Verificar agora a versão estável ou beta mais recente</string>
     <string name="view_changelog_title">Ver novidades</string>
     <string name="view_changelog_summary">Veja o que há de novo em cada versão</string>
-    <string name="beta_channel_title">Participar do beta</string>
-    <string name="beta_channel_summary">Receba versões antecipadas antes de chegarem ao canal estável. Podem conter bugs.</string>
     <string name="about_section_contributors">COLABORADORES</string>
     <string name="about_contributors_text">Veja a lista completa de pessoas que contribuíram com o ModaFox.</string>
     <string name="about_contributors_link">Contributors.md ↗</string>
@@ -673,9 +671,6 @@
     <string name="restart_required_message">O app precisa ser reiniciado para que esta alteração entre em vigor.</string>
     <string name="restart_required_confirm">Reiniciar agora</string>
 
-    <string name="beta_enrol_title">Participar do beta</string>
-    <string name="beta_enrol_message">As versões beta dão acesso antecipado a novos recursos antes que eles cheguem ao canal estável.\n\nAs versões beta podem ter bugs, recursos incompletos ou comportamentos inesperados. Não são recomendadas para uso diário no seu dispositivo principal.\n\nVocê pode voltar para a versão estável a qualquer momento.</string>
-    <string name="beta_enrol_confirm">Participar</string>
 
     <string name="update_dialog_title">v%1$s%2$s disponível</string>
     <string name="update_dialog_skip">Pular esta versão</string>
@@ -1318,7 +1313,6 @@
     <string name="site_section_desktop_mode">MODO DESKTOP</string>
 
     <string name="update_section_updates">ATUALIZAÇÕES</string>
-    <string name="update_section_channel">CANAL</string>
 
     <string name="misc_section_app">APP</string>
 

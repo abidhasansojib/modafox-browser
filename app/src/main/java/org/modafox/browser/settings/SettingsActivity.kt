@@ -298,7 +298,6 @@ private fun SettingsListPane(
                     onSiteSettingsClick = { onNavigate(DEST_SITE_SETTINGS, null) },
                     onDownloadsClick = { onNavigate(DEST_DOWNLOADS, null) },
                     onExtensionsClick = { org.modafox.browser.extensions.ExtensionsActivity.launch(activity) },
-                    onUpdatesClick = { onNavigate(DEST_UPDATES, null) },
                     onAboutClick = { onNavigate(DEST_ABOUT, null) }
                 )
             }
@@ -337,7 +336,7 @@ private fun SettingsDetailPane(
                     DEST_FIND_IN_PAGE -> org.modafox.browser.settings.find.FindSettingsPane(activity)
                     DEST_HOMEPAGE -> org.modafox.browser.settings.browser.HomepageSettingsPane(activity)
                     DEST_SUGGESTIONS -> org.modafox.browser.settings.browser.SuggestionsSettingsPane(activity)
-                    DEST_ABOUT -> AboutPane(activity)
+                    DEST_ABOUT -> AboutPane(activity, onUpdatesClick = { onNavigate(DEST_UPDATES) })
                 }
             }
         }
@@ -353,8 +352,7 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
     DEST_PRIVACY -> MainSettingsEntry.PRIVACY
     DEST_SITE_SETTINGS -> MainSettingsEntry.SITE_SETTINGS
     DEST_DOWNLOADS, DEST_DOWNLOAD_ENGINE -> MainSettingsEntry.DOWNLOADS
-    DEST_UPDATES -> MainSettingsEntry.UPDATES
-    DEST_ABOUT -> MainSettingsEntry.ABOUT
+    DEST_ABOUT, DEST_UPDATES -> MainSettingsEntry.ABOUT
     else -> null
 }
 
@@ -363,6 +361,7 @@ private fun parentDestination(destination: String): String? = when (destination)
     DEST_HOMEPAGE -> DEST_APPEARANCE
     DEST_SUGGESTIONS -> DEST_SEARCH
     DEST_DOWNLOAD_ENGINE -> DEST_DOWNLOADS
+    DEST_UPDATES -> DEST_ABOUT
     else -> null
 }
 

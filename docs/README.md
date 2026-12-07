@@ -3,8 +3,7 @@
 | Document | Contents |
 | --- | --- |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Stack, build flavors, GeckoView & WebExtension architecture, package map, R8 invariants. |
-| [FEATURES.md](FEATURES.md) | Implemented features and intentionally removed upstream components. |
-| [PROJECT_TRACKER.md](PROJECT_TRACKER.md) | Completed milestones, roadmap, and release verification checklist. |
+| [FEATURES.md](FEATURES.md) | Implemented features, roadmap, and intentionally removed upstream components. |
 | [DEVELOPMENT.md](DEVELOPMENT.md) | Workstation setup, Wireless ADB loop, CI/CD, and upstream porting steps. |
 | [UPSTREAM_SYNC.md](UPSTREAM_SYNC.md) | Upstream mirror state (`jhaiian/ClintGecko`) and selective porting log. |
 

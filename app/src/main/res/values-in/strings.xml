@@ -425,8 +425,6 @@
     <string name="check_for_updates_summary">Periksa sekarang rilis stabil atau beta terbaru</string>
     <string name="view_changelog_title">Lihat Log Perubahan</string>
     <string name="view_changelog_summary">Lihat apa saja yang baru di setiap rilis</string>
-    <string name="beta_channel_title">Ikut Program Beta</string>
-    <string name="beta_channel_summary">Dapatkan build lebih awal sebelum masuk ke versi stabil. Mungkin masih ada bug.</string>
     <string name="about_section_contributors">KONTRIBUTOR</string>
     <string name="about_contributors_text">Lihat daftar lengkap orang-orang yang telah berkontribusi untuk ModaFox.</string>
     <string name="about_contributors_link">Contributors.md ↗</string>
@@ -669,9 +667,6 @@
     <string name="restart_required_message">Aplikasi perlu dimulai ulang agar perubahan ini berlaku.</string>
     <string name="restart_required_confirm">Mulai ulang sekarang</string>
 
-    <string name="beta_enrol_title">Ikut Program Beta</string>
-    <string name="beta_enrol_message">Rilis beta memberi Anda akses lebih awal ke fitur baru sebelum masuk ke saluran stabil.\n\nBuild beta mungkin masih mengandung bug, fitur yang belum lengkap, atau perilaku yang tidak terduga. Build ini tidak disarankan untuk penggunaan sehari-hari di perangkat utama Anda.\n\nAnda bisa kembali ke versi stabil kapan saja.</string>
-    <string name="beta_enrol_confirm">Ikut</string>
 
     <string name="update_dialog_title">v%1$s%2$s tersedia</string>
     <string name="update_dialog_skip">Lewati versi ini</string>
@@ -1296,7 +1291,6 @@
     <string name="site_section_desktop_mode">MODE DESKTOP</string>
 
     <string name="update_section_updates">PEMBARUAN</string>
-    <string name="update_section_channel">SALURAN</string>
 
     <string name="misc_section_app">APLIKASI</string>
 

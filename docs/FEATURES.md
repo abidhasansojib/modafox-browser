@@ -34,7 +34,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 ### Privacy, Profiles, Theming & Updates
 - **Privacy & Profiles:** Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, fingerprinting protection, Global Privacy Control, WebRTC protection, DNS-over-HTTPS, biometric/device-credential App Lock, screenshot blocking, incognito keyboard, and isolated multi-profile support.
 - **Theming & Customization:** Dynamic Material You colors, curated accent presets, surface intensity options, pure Compose HSV custom color picker, customizable toolbar/menu/shortcuts, and onboarding flow.
-- **Updates (`github` flavor):** Checks `Update/Stable.json` or `Update/Beta.json` via `BrandConfig.kt` with HTTP status validation, SHA-256 APK verification, silent cooldown, and install-permission handling.
+- **Updates (`github` flavor):** Checks `Update/Stable.json` via `BrandConfig.kt` with HTTP status validation, SHA-256 APK verification, silent cooldown, and install-permission handling.
 
 ---
 

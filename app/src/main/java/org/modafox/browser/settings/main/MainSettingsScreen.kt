@@ -12,14 +12,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Accessibility
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Tab
 import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Update
 import androidx.compose.material.icons.filled.WebAsset
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -31,7 +29,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import org.modafox.browser.BuildConfig
 import org.modafox.browser.R
 import org.modafox.browser.settings.common.RowDivider
 import org.modafox.browser.settings.common.SettingsRow
@@ -41,7 +38,7 @@ import org.modafox.browser.settings.common.SettingsSectionLabel
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 enum class MainSettingsEntry {
-    GENERAL, SEARCH, TABS_NAV, APPEARANCE, ACCESSIBILITY, PRIVACY, SITE_SETTINGS, DOWNLOADS, EXTENSIONS, UPDATES, ABOUT
+    GENERAL, SEARCH, TABS_NAV, APPEARANCE, ACCESSIBILITY, PRIVACY, SITE_SETTINGS, DOWNLOADS, EXTENSIONS, ABOUT
 }
 
 private class MainSettingsItem(
@@ -66,21 +63,8 @@ fun MainSettingsScreen(
     onSiteSettingsClick: () -> Unit,
     onDownloadsClick: () -> Unit,
     onExtensionsClick: () -> Unit,
-    onUpdatesClick: () -> Unit,
     onAboutClick: () -> Unit
 ) {
-    val updatesItem = if (BuildConfig.IS_FOSS) {
-        MainSettingsItem(
-            MainSettingsEntry.UPDATES, Icons.Filled.History,
-            stringResource(R.string.view_changelog_title), stringResource(R.string.view_changelog_summary), onUpdatesClick
-        )
-    } else {
-        MainSettingsItem(
-            MainSettingsEntry.UPDATES, Icons.Filled.Update,
-            stringResource(R.string.pref_updates_title), stringResource(R.string.pref_updates_summary), onUpdatesClick
-        )
-    }
-
     val groups = listOf(
         stringResource(R.string.settings_group_browse) to listOf(
             MainSettingsItem(
@@ -125,7 +109,6 @@ fun MainSettingsScreen(
             )
         ),
         stringResource(R.string.settings_group_app) to listOf(
-            updatesItem,
             MainSettingsItem(
                 MainSettingsEntry.ABOUT, Icons.Filled.Info,
                 stringResource(R.string.about), stringResource(R.string.about_summary, versionName), onAboutClick

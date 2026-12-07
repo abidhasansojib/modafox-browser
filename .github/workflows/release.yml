@@ -167,7 +167,7 @@ jobs:
               sys.exit(1)
 
           is_prerelease = parsed[3] is not None
-          manifest = "Update/Beta.json" if is_prerelease else "Update/Stable.json"
+          manifest = "Update/Stable.json"
           release_label = "Beta" if is_prerelease else "Stable"
           version_code = calc_version_code(parsed)
 

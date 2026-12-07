@@ -425,8 +425,6 @@
     <string name="check_for_updates_summary">立即检查最新正式版或测试版</string>
     <string name="view_changelog_title">查看更新日志</string>
     <string name="view_changelog_summary">查看各版本的更新内容</string>
-    <string name="beta_channel_title">加入 Beta 测试计划</string>
-    <string name="beta_channel_summary">在正式发布前抢先体验新版本，可能存在未知错误。</string>
     <string name="about_section_contributors">贡献者</string>
     <string name="about_contributors_text">查看为 ModaFox做出贡献的完整成员名单。</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
@@ -663,9 +661,6 @@
     <string name="restart_required_title">需要重启应用</string>
     <string name="restart_required_message">需要重启应用以使更改生效。</string>
     <string name="restart_required_confirm">立即重启</string>
-    <string name="beta_enrol_title">加入 Beta 测试</string>
-    <string name="beta_enrol_message">Beta 版本可让你在功能正式上线前抢先体验。\n\nBeta 版本可能包含缺陷、未完成的功能或异常行为，不建议在主力设备上日常使用。\n\n你可以随时切换回稳定版。</string>
-    <string name="beta_enrol_confirm">加入</string>
     <string name="update_dialog_title">发现新版本 v%1$s%2$s</string>
     <string name="update_dialog_skip">跳过此版本</string>
     <string name="update_dialog_download">下载</string>
@@ -1268,7 +1263,6 @@
     <string name="site_section_permissions">权限</string>
     <string name="site_section_desktop_mode">桌面模式</string>
     <string name="update_section_updates">更新</string>
-    <string name="update_section_channel">更新渠道</string>
     <string name="misc_section_app">应用</string>
     <string name="about_section_attribution">致谢</string>
     <string name="about_attribution_text">查看此应用中使用的第三方开源库、图标及致谢完整列表。</string>

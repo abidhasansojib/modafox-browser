@@ -429,8 +429,6 @@
     <string name="check_for_updates_summary">Tingnan ngayon kung may bagong stable o beta release</string>
     <string name="view_changelog_title">Tingnan ang Changelog</string>
     <string name="view_changelog_summary">Tingnan kung ano ang bago sa bawat release</string>
-    <string name="beta_channel_title">Sumali sa Beta</string>
-    <string name="beta_channel_summary">Maagang access sa mga bagong build bago ito maging stable. Maaaring may mga bug.</string>
     <string name="about_section_contributors">MGA CONTRIBUTOR</string>
     <string name="about_contributors_text">Tingnan ang kumpletong listahan ng mga taong nag-contribute sa ModaFox.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
@@ -673,9 +671,6 @@
     <string name="restart_required_message">Kailangang mag-restart ang app para mailapat ang pagbabagong ito.</string>
     <string name="restart_required_confirm">I-restart na ngayon</string>
 
-    <string name="beta_enrol_title">Sumali sa Beta</string>
-    <string name="beta_enrol_message">Sa beta release, mauuna mong magamit ang mga bagong feature bago maging stable.\n\nMaaaring may bug, kulang na feature, o kakaibang behavior ang mga beta build, kaya hindi ito inirerekomenda para sa araw-araw na gamit sa pangunahing device mo.\n\nPuwede kang bumalik sa stable anumang oras.</string>
-    <string name="beta_enrol_confirm">Sumali</string>
 
     <string name="update_dialog_title">Available na ang v%1$s%2$s</string>
     <string name="update_dialog_skip">Laktawan ang bersyong ito</string>
@@ -1310,7 +1305,6 @@
     <string name="site_section_desktop_mode">DESKTOP MODE</string>
 
     <string name="update_section_updates">MGA UPDATE</string>
-    <string name="update_section_channel">CHANNEL</string>
 
     <string name="misc_section_app">APP</string>
 

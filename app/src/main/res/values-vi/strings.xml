@@ -425,8 +425,6 @@
     <string name="check_for_updates_summary">Kiểm tra ngay bản phát hành ổn định hoặc beta mới nhất</string>
     <string name="view_changelog_title">Xem nhật ký thay đổi</string>
     <string name="view_changelog_summary">Xem những điểm mới trong từng bản phát hành</string>
-    <string name="beta_channel_title">Tham gia Beta</string>
-    <string name="beta_channel_summary">Nhận các bản dựng sớm trước khi chúng lên bản ổn định. Có thể còn lỗi.</string>
     <string name="about_section_contributors">NGƯỜI ĐÓNG GÓP</string>
     <string name="about_contributors_text">Xem danh sách đầy đủ những người đã đóng góp cho ModaFox.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
@@ -663,9 +661,6 @@
     <string name="restart_required_title">Cần khởi động lại</string>
     <string name="restart_required_message">Ứng dụng cần khởi động lại để thay đổi này có hiệu lực.</string>
     <string name="restart_required_confirm">Khởi động lại ngay</string>
-    <string name="beta_enrol_title">Tham gia Beta</string>
-    <string name="beta_enrol_message">Các bản beta giúp bạn dùng thử sớm các tính năng mới trước khi chúng đến kênh ổn định.\n\nBản dựng beta có thể chứa lỗi, tính năng chưa hoàn thiện hoặc hành vi bất ngờ. Không nên dùng chúng hằng ngày trên thiết bị chính của bạn.\n\nBạn có thể quay lại bản ổn định bất cứ lúc nào.</string>
-    <string name="beta_enrol_confirm">Tham gia</string>
     <string name="update_dialog_title">Đã có v%1$s%2$s</string>
     <string name="update_dialog_skip">Bỏ qua phiên bản này</string>
     <string name="update_dialog_download">Tải xuống</string>
@@ -1268,7 +1263,6 @@
     <string name="site_section_permissions">QUYỀN</string>
     <string name="site_section_desktop_mode">CHẾ ĐỘ MÁY TÍNH</string>
     <string name="update_section_updates">CẬP NHẬT</string>
-    <string name="update_section_channel">KÊNH</string>
     <string name="misc_section_app">ỨNG DỤNG</string>
     <string name="about_section_attribution">GHI CÔNG</string>
     <string name="about_attribution_text">Xem danh sách đầy đủ các thư viện bên thứ ba, biểu tượng và lời cảm ơn được dùng trong ứng dụng này.</string>

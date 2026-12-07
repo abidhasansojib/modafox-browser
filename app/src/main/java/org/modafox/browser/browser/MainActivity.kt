@@ -487,9 +487,8 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             }
             if (!BuildConfig.IS_FOSS && prefs.getBoolean("check_update_on_launch", true)) {
                 val skipOnMetered = prefs.getBoolean("skip_update_on_metered", true)
-                val isBeta = prefs.getBoolean("beta_channel", false)
                 if (!skipOnMetered || !isNetworkMetered()) {
-                    UpdateChecker.check(this, isBeta, silent = true)
+                    UpdateChecker.check(this, silent = true)
                 }
             }
         }

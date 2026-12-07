@@ -15,8 +15,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,10 +36,10 @@ import java.util.zip.ZipFile
 object UpdateChecker {
 
     private const val STABLE_URL = BrandConfig.UPDATE_STABLE_URL
-    private const val BETA_URL = BrandConfig.UPDATE_BETA_URL
 
     private const val PREFS_NAME = "update_prefs"
     private const val KEY_SKIPPED_VERSION_CODE = "skipped_version_code"
+    private const val KEY_SKIPPED_VERSION_NAME = "skipped_version_name"
     private const val KEY_CACHED_APK_VERSION_CODE = "cached_apk_version_code"
     private const val KEY_LAST_CHECKED_AT = "last_checked_at"
     private const val ARCH_UNIVERSAL = "universal"
@@ -71,7 +69,39 @@ object UpdateChecker {
 
     fun installedArchLabel(context: Context): String = getInstalledAppArch(context).first
 
-    private fun mountFlow(activity: Activity): UpdateFlowState {
+    fun skippedVersionName(context: Context): String? {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val skippedCode = prefs.getLong(KEY_SKIPPED_VERSION_CODE, -1L)
+        if (skippedCode <= 0L) return null
+        val currentCode = runCatching {
+            PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
+        }.getOrDefault(0L)
+        if (skippedCode <= currentCode) {
+            prefs.edit().remove(KEY_SKIPPED_VERSION_CODE).remove(KEY_SKIPPED_VERSION_NAME).apply()
+            return null
+        }
+        return prefs.getString(KEY_SKIPPED_VERSION_NAME, "").orEmpty()
+    }
+
+    fun clearSkippedVersion(context: Context) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(KEY_SKIPPED_VERSION_CODE)
+            .remove(KEY_SKIPPED_VERSION_NAME)
+            .apply()
+    }
+
+    fun showAvailable(
+        activity: Activity,
+        available: UpdateFlowStep.Available,
+        onSkipped: (() -> Unit)? = null
+    ) {
+        if (!isActivityAlive(activity)) return
+        val state = mountFlow(activity, onSkipped)
+        state.step = available
+    }
+
+    private fun mountFlow(activity: Activity, onSkipped: (() -> Unit)? = null): UpdateFlowState {
         val host = activity as? OverlayHostActivity
             ?: return UpdateFlowState(hideStatusBar = false, hideSystemNavigation = false)
         val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -93,9 +123,13 @@ object UpdateChecker {
                 UpdateFlowHost(
                     state = state,
                     onDismiss = dismiss,
-                    onSkip = { versionCode ->
+                    onSkip = { versionCode, versionName ->
                         activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                            .edit().putLong(KEY_SKIPPED_VERSION_CODE, versionCode).apply()
+                            .edit()
+                            .putLong(KEY_SKIPPED_VERSION_CODE, versionCode)
+                            .putString(KEY_SKIPPED_VERSION_NAME, versionName)
+                            .apply()
+                        onSkipped?.invoke()
                         dismiss()
                     },
                     onDownload = { version, url, versionCode, expectedSha256 ->
@@ -128,8 +162,10 @@ object UpdateChecker {
 
     fun check(
         activity: Activity,
-        isBeta: Boolean,
         silent: Boolean,
+        inline: Boolean = false,
+        onOutcome: ((UpdateCheckOutcome) -> Unit)? = null,
+        onSkipped: (() -> Unit)? = null,
         onFinished: (() -> Unit)? = null
     ) {
         val updatePrefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -143,28 +179,15 @@ object UpdateChecker {
 
         if (!checking.compareAndSet(false, true)) return
 
-        val flowState = if (!silent && isActivityAlive(activity)) {
-            mountFlow(activity).apply { step = UpdateFlowStep.Checking }
+        val flowState = if (!silent && !inline && isActivityAlive(activity)) {
+            mountFlow(activity, onSkipped).apply { step = UpdateFlowStep.Checking }
         } else {
             null
         }
 
         val job = scopeFor(activity).launch {
             try {
-                val (json, isSelectedBeta) = withContext(Dispatchers.IO) {
-                    coroutineScope {
-                        val stableDeferred = async { fetchJson(STABLE_URL) }
-                        val betaDeferred = if (isBeta) async { runCatching { fetchJson(BETA_URL) }.getOrNull() } else null
-                        val stableJson = stableDeferred.await()
-                        val betaJson = betaDeferred?.await()
-                        when {
-                            betaJson == null -> Pair(stableJson, false)
-                            betaJson.getLong("versionCode") > stableJson.getLong("versionCode") ->
-                                Pair(betaJson, true)
-                            else -> Pair(stableJson, false)
-                        }
-                    }
-                }
+                val json = withContext(Dispatchers.IO) { fetchJson(STABLE_URL) }
 
                 updatePrefs.edit().putLong(KEY_LAST_CHECKED_AT, System.currentTimeMillis()).apply()
 
@@ -183,9 +206,9 @@ object UpdateChecker {
                     ?.trim()
                     ?.takeIf { it.length == 64 }
 
-                val currentVersionCode = PackageInfoCompat.getLongVersionCode(
-                    activity.packageManager.getPackageInfo(activity.packageName, 0)
-                )
+                val packageInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
+                val currentVersionName = packageInfo.versionName.orEmpty().ifEmpty { "1.0.0" }
+                val currentVersionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
 
                 val skippedVersionCode = updatePrefs.getLong(KEY_SKIPPED_VERSION_CODE, -1L)
                 withContext(Dispatchers.IO) { cleanStaleApk(activity, currentVersionCode) }
@@ -196,25 +219,33 @@ object UpdateChecker {
                 if (!isActivityAlive(activity)) return@launch
 
                 if (hasUpdate && !isSkipped) {
-                    val state = flowState ?: mountFlow(activity)
-                    state.step = UpdateFlowStep.Available(
+                    val available = UpdateFlowStep.Available(
                         version = remoteVersion,
+                        currentVersion = currentVersionName,
                         versionCode = remoteVersionCode,
                         changelog = changelog.trim(),
                         downloadUrl = downloadUrl,
-                        expectedSha256 = expectedSha256,
-                        isBeta = isSelectedBeta
+                        expectedSha256 = expectedSha256
                     )
-                } else if (!silent) {
-                    val state = flowState ?: mountFlow(activity)
-                    state.step = UpdateFlowStep.NoUpdate
+                    onOutcome?.invoke(UpdateCheckOutcome.Available(available))
+                    val state = flowState ?: mountFlow(activity, onSkipped)
+                    state.step = available
+                } else {
+                    onOutcome?.invoke(UpdateCheckOutcome.UpToDate)
+                    if (!silent && !inline) {
+                        val state = flowState ?: mountFlow(activity, onSkipped)
+                        state.step = UpdateFlowStep.NoUpdate
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
-                if (!silent && isActivityAlive(activity)) {
-                    val state = flowState ?: mountFlow(activity)
-                    state.step = UpdateFlowStep.CheckFailed
+                if (isActivityAlive(activity)) {
+                    onOutcome?.invoke(UpdateCheckOutcome.Failed)
+                    if (!silent && !inline) {
+                        val state = flowState ?: mountFlow(activity, onSkipped)
+                        state.step = UpdateFlowStep.CheckFailed
+                    }
                 }
             } finally {
                 checking.set(false)
@@ -309,7 +340,10 @@ object UpdateChecker {
 
         state.download.statusText = activity.getString(R.string.update_download_preparing)
         state.download.isIndeterminate = true
+        state.download.isVerifying = false
+        state.download.hasChecksum = expectedSha256 != null
         state.download.progressFraction = 0f
+        state.download.percentage = 0
         state.download.sizeText = ""
         state.download.speedText = ""
         state.step = UpdateFlowStep.Downloading
@@ -381,6 +415,10 @@ object UpdateChecker {
                         }
 
                         if (digest != null && expectedSha256 != null) {
+                            withContext(Dispatchers.Main) {
+                                state.download.isVerifying = true
+                                state.download.statusText = activity.getString(R.string.update_download_verifying)
+                            }
                             val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
                             if (!actualSha256.equals(expectedSha256, ignoreCase = true)) {
                                 throw ChecksumMismatchException()
@@ -433,10 +471,8 @@ object UpdateChecker {
         if (contentLength > 0) {
             val pct = (downloaded * 100 / contentLength).toInt().coerceIn(0, 100)
             progress.progressFraction = pct / 100f
-            progress.sizeText = activity.getString(
-                R.string.update_download_progress_size_known,
-                formatFileSize(downloaded), formatFileSize(contentLength), pct
-            )
+            progress.percentage = pct
+            progress.sizeText = "${formatFileSize(downloaded)} / ${formatFileSize(contentLength)}"
         } else {
             progress.sizeText = activity.getString(
                 R.string.update_download_progress_size_unknown, formatFileSize(downloaded)

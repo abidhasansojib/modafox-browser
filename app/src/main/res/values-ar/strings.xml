@@ -445,8 +445,6 @@
     <string name="check_for_updates_summary">تحقق الآن من أحدث إصدار مستقر أو تجريبي</string>
     <string name="view_changelog_title">عرض سجل التغييرات</string>
     <string name="view_changelog_summary">اطّلع على الجديد في كل إصدار</string>
-    <string name="beta_channel_title">الانضمام إلى بيتا</string>
-    <string name="beta_channel_summary">احصل على إصدارات مبكرة قبل وصولها إلى الإصدار المستقر. قد تحتوي على أخطاء.</string>
     <string name="about_section_contributors">المساهمون</string>
     <string name="about_contributors_text">اطّلع على القائمة الكاملة للأشخاص الذين ساهموا في ModaFox.</string>
     <string name="about_contributors_link">Contributors.md \u2197</string>
@@ -683,9 +681,6 @@
     <string name="restart_required_title">إعادة التشغيل مطلوبة</string>
     <string name="restart_required_message">يحتاج التطبيق إلى إعادة التشغيل كي يسري هذا التغيير.</string>
     <string name="restart_required_confirm">إعادة التشغيل الآن</string>
-    <string name="beta_enrol_title">الانضمام إلى بيتا</string>
-    <string name="beta_enrol_message">تتيح لك الإصدارات التجريبية (بيتا) الوصول المبكر إلى الميزات الجديدة قبل وصولها إلى القناة المستقرة.\n\nقد تحتوي إصدارات بيتا على أخطاء أو ميزات غير مكتملة أو سلوك غير متوقع. لا يُنصح باستخدامها يوميًا على جهازك الأساسي.\n\nيمكنك العودة إلى الإصدار المستقر في أي وقت.</string>
-    <string name="beta_enrol_confirm">انضمام</string>
     <string name="update_dialog_title">الإصدار v%1$s%2$s متاح</string>
     <string name="update_dialog_skip">تخطي هذا الإصدار</string>
     <string name="update_dialog_download">تنزيل</string>
@@ -1378,7 +1373,6 @@
     <string name="site_section_permissions">الأذونات</string>
     <string name="site_section_desktop_mode">وضع سطح المكتب</string>
     <string name="update_section_updates">التحديثات</string>
-    <string name="update_section_channel">القناة</string>
     <string name="misc_section_app">التطبيق</string>
     <string name="about_section_attribution">الإسناد</string>
     <string name="about_attribution_text">اطّلع على القائمة الكاملة للمكتبات والأيقونات التابعة لجهات خارجية وعبارات الشكر المستخدمة في هذا التطبيق.</string>

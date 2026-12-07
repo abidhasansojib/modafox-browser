@@ -544,7 +544,6 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
             item(R.string.skip_update_on_metered_title, R.string.skip_update_on_metered_summary, R.string.update_section_updates, icon = Icons.Filled.Wifi)
             item(R.string.check_for_updates_title, R.string.check_for_updates_summary, R.string.update_section_updates, icon = Icons.Filled.Update)
             item(R.string.view_changelog_title, R.string.view_changelog_summary, R.string.update_section_updates, icon = Icons.Filled.History)
-            item(R.string.beta_channel_title, R.string.beta_channel_summary, R.string.update_section_channel, icon = Icons.Filled.Warning)
         }
     }
 
@@ -571,11 +570,11 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
 
     page(DEST_ABOUT, R.string.about, Icons.Filled.Info) {
         item(R.string.about_section_version)
-        item(R.string.about_section_license)
-        item(R.string.about_section_repository)
+        item(R.string.about_section_repository, section = R.string.about_section_project)
+        item(R.string.about_report_issue_title, R.string.about_report_issue_summary, section = R.string.about_section_project)
+        item(R.string.about_section_license, section = R.string.about_section_legal)
         item(R.string.document_viewer_privacy_policy_title, section = R.string.about_section_legal)
         item(R.string.document_viewer_terms_title, section = R.string.about_section_legal)
-        item(R.string.about_section_attribution)
     }
 }
 

@@ -74,10 +74,8 @@ private const val DEFAULT_HTTPS_ONLY = true
 
 private const val PREF_CHECK_UPDATE_ON_LAUNCH = "check_update_on_launch"
 private const val PREF_SKIP_UPDATE_ON_METERED = "skip_update_on_metered"
-private const val PREF_BETA_CHANNEL = "beta_channel"
 private const val DEFAULT_CHECK_UPDATE_ON_LAUNCH = true
 private const val DEFAULT_SKIP_UPDATE_ON_METERED = true
-private const val DEFAULT_BETA_CHANNEL = false
 
 @Composable
 private fun OnResume(action: () -> Unit) {
@@ -695,12 +693,10 @@ fun UpdateSettingsPane(activity: SettingsActivity) {
         UpdateSettingsUiState(
             initialCheckOnLaunch = prefs.getBoolean(PREF_CHECK_UPDATE_ON_LAUNCH, DEFAULT_CHECK_UPDATE_ON_LAUNCH),
             initialSkipOnMetered = prefs.getBoolean(PREF_SKIP_UPDATE_ON_METERED, DEFAULT_SKIP_UPDATE_ON_METERED),
-            initialBetaChannel = prefs.getBoolean(PREF_BETA_CHANNEL, DEFAULT_BETA_CHANNEL),
             versionName = versionName.ifEmpty { "1.0.0" },
             initialArchLabel = android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "universal",
             initialLastCheckedAt = org.modafox.browser.update.UpdateChecker.lastCheckedAt(activity),
-            hideStatusBar = prefs.getBoolean("hide_status_bar", false),
-            hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
+            initialSkippedVersionName = org.modafox.browser.update.UpdateChecker.skippedVersionName(activity)
         )
     }
     androidx.compose.runtime.LaunchedEffect(activity) {
@@ -715,6 +711,10 @@ fun UpdateSettingsPane(activity: SettingsActivity) {
         apply(newValue)
     }
 
+    fun refreshSkipped() {
+        uiState.skippedVersionName = org.modafox.browser.update.UpdateChecker.skippedVersionName(activity)
+    }
+
     UpdateSettingsScreen(
         state = uiState,
         onCheckOnLaunchClick = { toggle(PREF_CHECK_UPDATE_ON_LAUNCH, uiState.checkOnLaunch) { uiState.checkOnLaunch = it } },
@@ -722,29 +722,34 @@ fun UpdateSettingsPane(activity: SettingsActivity) {
             if (uiState.checkOnLaunch) toggle(PREF_SKIP_UPDATE_ON_METERED, uiState.skipOnMetered) { uiState.skipOnMetered = it }
         },
         onCheckForUpdatesClick = {
+            if (uiState.isChecking) return@UpdateSettingsScreen
+            uiState.isChecking = true
             org.modafox.browser.update.UpdateChecker.check(
                 activity = activity,
-                isBeta = uiState.betaChannel,
                 silent = false,
+                inline = true,
+                onOutcome = { outcome -> uiState.checkOutcome = outcome },
+                onSkipped = { refreshSkipped() },
                 onFinished = {
+                    uiState.isChecking = false
                     uiState.lastCheckedAt = org.modafox.browser.update.UpdateChecker.lastCheckedAt(activity)
+                    refreshSkipped()
                 }
             )
         },
+        onOpenAvailableUpdate = { available ->
+            org.modafox.browser.update.UpdateChecker.showAvailable(
+                activity = activity,
+                available = available,
+                onSkipped = { refreshSkipped() }
+            )
+        },
+        onResetSkippedClick = {
+            org.modafox.browser.update.UpdateChecker.clearSkippedVersion(activity)
+            uiState.skippedVersionName = null
+        },
         onViewChangelogClick = {
             DocumentViewer.show(activity, activity.getString(R.string.document_viewer_changelog_title), DocumentViewer.CHANGELOG_URL)
-        },
-        onBetaChannelClick = {
-            if (uiState.betaChannel) {
-                toggle(PREF_BETA_CHANNEL, true) { uiState.betaChannel = it }
-            } else {
-                uiState.betaConfirmDialogOpen = true
-            }
-        },
-        onBetaConfirm = {
-            prefs.edit().putBoolean(PREF_BETA_CHANNEL, true).apply()
-            uiState.betaChannel = true
-            uiState.betaConfirmDialogOpen = false
         }
     )
 }
@@ -756,34 +761,61 @@ private fun defaultBrowserSummaryText(context: Context): String {
 }
 
 @Composable
-fun AboutPane(activity: SettingsActivity) {
-    val versionInfo = remember { aboutVersionInfoText(activity) }
-    val webViewInfo = remember { aboutWebViewInfoText(activity) }
+fun AboutPane(activity: SettingsActivity, onUpdatesClick: () -> Unit = {}) {
+    var buildInfo by remember { mutableStateOf(aboutBuildInfo(activity)) }
+    androidx.compose.runtime.LaunchedEffect(activity) {
+        val detectedArch = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            org.modafox.browser.update.UpdateChecker.installedArchLabel(activity)
+        }
+        if (detectedArch != buildInfo.arch) {
+            buildInfo = buildInfo.copy(arch = detectedArch)
+        }
+    }
     AboutScreen(
-        versionInfo = versionInfo,
-        webViewInfo = webViewInfo,
+        buildInfo = buildInfo,
+        showUpdatesAction = !BuildConfig.IS_FOSS,
+        onCopyDiagnostics = {
+            val text = activity.getString(
+                R.string.about_diagnostics_template,
+                buildInfo.versionName,
+                buildInfo.versionCode,
+                buildInfo.geckoVersion,
+                buildInfo.arch,
+                Build.VERSION.RELEASE,
+                Build.VERSION.SDK_INT,
+                "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+            )
+            val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText(activity.getString(R.string.app_name), text))
+        },
+        onUpdatesClick = onUpdatesClick,
+        onChangelogClick = {
+            DocumentViewer.show(activity, activity.getString(R.string.document_viewer_changelog_title), DocumentViewer.CHANGELOG_URL)
+        },
         onLinkClick = { url -> aboutOpenLink(activity, url) },
+        onLicenseClick = {
+            DocumentViewer.show(activity, activity.getString(R.string.about_section_license), DocumentViewer.LICENSE_URL)
+        },
         onPrivacyPolicyClick = {
             DocumentViewer.show(activity, activity.getString(R.string.document_viewer_privacy_policy_title), DocumentViewer.PRIVACY_POLICY_URL)
         },
         onTermsClick = {
             DocumentViewer.show(activity, activity.getString(R.string.document_viewer_terms_title), DocumentViewer.TERMS_URL)
-        },
-        onAttributionClick = {
-            DocumentViewer.show(activity, activity.getString(R.string.document_viewer_attribution_title), DocumentViewer.ATTRIBUTION_URL)
         }
     )
 }
 
-private fun aboutVersionInfoText(context: Context): String {
+private fun aboutBuildInfo(context: Context): org.modafox.browser.settings.about.AboutBuildInfo {
     val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
     val versionCode = PackageInfoCompat.getLongVersionCode(packageInfo)
-    val arch = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
-    return context.getString(R.string.about_version_info, packageInfo.versionName, versionCode, arch)
+    val arch = Build.SUPPORTED_ABIS.firstOrNull() ?: "universal"
+    return org.modafox.browser.settings.about.AboutBuildInfo(
+        versionName = packageInfo.versionName.orEmpty().ifEmpty { "1.0.0" },
+        versionCode = versionCode,
+        geckoVersion = ModaFoxGecko.geckoVersion,
+        arch = arch
+    )
 }
-
-private fun aboutWebViewInfoText(context: Context): String =
-    context.getString(R.string.about_webview_info, "GeckoView", "org.mozilla.geckoview", ModaFoxGecko.geckoVersion)
 
 private fun aboutOpenLink(context: Context, url: String) {
     val intent = if (url.startsWith("mailto:")) {
