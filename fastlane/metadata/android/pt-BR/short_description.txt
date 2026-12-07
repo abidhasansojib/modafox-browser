@@ -1,1 +1,1 @@
-Navegador Android baseado no Firefox com ADM, captura de mídia e extensões
+Navegador GeckoView privado com extensões, captura de mídia e downloads.

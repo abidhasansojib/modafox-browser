@@ -1,1 +1,1 @@
-Trình duyệt Android dựa trên Firefox với ADM, thu thập phương tiện và tiện ích.
+Trình duyệt GeckoView riêng tư với tiện ích, bắt phương tiện và quản lý tải.

@@ -1,1 +1,1 @@
-Android-Browser auf Firefox-Basis mit ADM, Medienerfassung und Erweiterungen.
+Privater GeckoView-Browser mit Add-ons, Medienerfassung & Download-Manager.

@@ -10,6 +10,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 - **Error Pages (`ModaFoxErrorPage`):** Material-themed error pages with `ConnectivityManager` auto-retry when back online and web-search fallback on DNS/connection failures.
 - **Reader Mode (`browser/reader/`):** Mozilla Readability extraction with article header and live typography/theme controls.
 - **Web Platform:** Android 14+ Credential Manager WebAuthn passkeys and Autofill (`ModaFoxAutofill`), native Gecko Web Notifications (`GeckoWebNotifications`), Web Share API, form resubmission confirmation, folder upload prompts, runtime/local-network/storage/vibrate permissions, Desktop Mode, Find in Page, Site Info, Cookies Control, and Android Custom Tabs.
+- **Bookmarks (`bookmarks/`):** Nested folder hierarchy with live recursive folder search, create/edit bookmark and create/rename/move folder dialogs, item & folder context menus, multi-select batch actions, sort controls, and HTML/JSON import & export (`BookmarkManager`).
 
 ### Tabs & Groups (`tabs/`)
 - **Tab Switcher:** Segmented Normal/Incognito switcher, active tab highlighting, drag reorder, multi-select, recently closed tabs, empty state without auto-spawning tabs, floating title-based close Undo toast, and Delete Browsing Data / Close All Tabs actions.
@@ -21,7 +22,7 @@ Current ModaFox capabilities and a record of upstream features intentionally rem
 - Isolated extension process with crash recovery dialog, `onPageAction`, full `SessionTabDelegate` (`onCloseTab`, `onUpdateTab`, private `onNewTab`), `openOptionsPageInTab`, popup back navigation, per-extension incognito toggle, per-profile state, and WorkManager background auto-updates (`ExtensionUpdateWorker`).
 
 ### Translations (`translation/`)
-- On-device GeckoView translations with Auto-Detect → Target flow, `Translate Into` picker, auto-translate toggle, `preferredLanguages` filtering, quiet address-bar indicator by default (with optional automatic popup), bottom-aware `TranslateBar` with one-tap swap, mobile-data model download prompt, storage management, and suspended-tab recovery.
+- On-device GeckoView translations with startup engine/language warmup and metadata caching (`ModaFoxTranslations.warmup`), Auto-Detect → Target flow, `Translate Into` picker, auto-translate toggle, `preferredLanguages` filtering, quiet address-bar indicator by default (with optional automatic popup), bottom-aware `TranslateBar` with one-tap swap, mobile-data model download prompt, storage management, and suspended-tab recovery.
 
 ### Download Manager (`downloads/`)
 - Unified Queue + Library list (`DownloadsScreen`), category filter tabs, Material 3 manual add-download sheet, and direct system APK installer launch.

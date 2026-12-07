@@ -1,1 +1,1 @@
-Navegador basado en Firefox con ADM, captura de medios y extensiones
+Navegador GeckoView privado con extensiones, captura de medios y descargas.
