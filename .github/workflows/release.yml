@@ -430,14 +430,13 @@ jobs:
               fh.write("\n")
 
           apk_paths = sorted(glob.glob(os.path.join(apk_dir, "*.apk")))
-          checksum_lines = ["## APKs (SHA-256)", "", "| File | SHA-256 |", "| --- | --- |"]
-          for apk_path in apk_paths:
-              checksum_lines.append(f"| `{os.path.basename(apk_path)}` | `{sha256_of(apk_path)}` |")
-          checksums_text = "\n".join(checksum_lines)
+          checksum_lines = [f"{sha256_of(p)}  {os.path.basename(p)}" for p in apk_paths]
+          checksum_file = os.path.join(apk_dir, "SHA256SUMS.txt")
+          with open(checksum_file, "w", encoding="utf-8", newline="\n") as fh:
+              fh.write("\n".join(checksum_lines) + "\n")
 
-          release_notes = f"{changelog_text}\n\n{checksums_text}\n"
           with open("release_notes.md", "w", encoding="utf-8") as fh:
-              fh.write(release_notes)
+              fh.write(f"{changelog_text}\n")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"changelog_updated={'true' if changelog_updated else 'false'}\n")
@@ -548,6 +547,8 @@ jobs:
           name: "ModaFox ${{ steps.info.outputs.version }} (${{ steps.info.outputs.release_label }})"
           prerelease: ${{ steps.info.outputs.is_prerelease }}
           body_path: release_notes.md
-          files: ${{ steps.apks.outputs.apk_dir }}/*.apk
+          files: |
+            ${{ steps.apks.outputs.apk_dir }}/*.apk
+            ${{ steps.apks.outputs.apk_dir }}/SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
