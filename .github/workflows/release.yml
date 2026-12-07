@@ -10,14 +10,13 @@ on:
         description: 'Version bump (ignored when explicit version is provided)'
         type: choice
         required: true
-        default: 'patch'
+        default: 'patch (X.Y.Z+1 — fixes & polish)'
         options:
-          - patch
-          - minor
-          - major
-          - beta
+          - 'patch (X.Y.Z+1 — fixes & polish)'
+          - 'minor (X.Y+1.0 — new features)'
+          - 'major (X+1.0.0 — major release)'
       version:
-        description: 'Optional explicit version override (e.g. 1.0.0 or 1.0.1-beta1)'
+        description: 'Optional explicit version override (e.g. 1.2.0)'
         type: string
         required: false
         default: ''
@@ -119,7 +118,7 @@ jobs:
                       print(f"::error::{exc}")
                       sys.exit(1)
               else:
-                  bump = os.environ.get("INPUT_BUMP", "patch").strip()
+                  bump = os.environ.get("INPUT_BUMP", "patch").strip().split()[0]
                   if tags:
                       base = tags[-1][0]
                   else:
@@ -431,6 +430,17 @@ jobs:
 
           with open("release_notes.md", "w", encoding="utf-8") as fh:
               fh.write(f"{changelog_text}\n")
+
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write(f"## ModaFox {tag}\n\n")
+                  fh.write(f"- **Version:** `{version}` (`versionCode`: `{version_code}`)\n")
+                  fh.write(f"- **Previous tag:** `{prev_tag or 'none'}`\n\n")
+                  fh.write("### Release Notes\n\n")
+                  fh.write(f"{changelog_text}\n\n")
+                  fh.write("### SHA256SUMS.txt\n\n```text\n")
+                  fh.write("\n".join(checksum_lines) + "\n```\n")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"changelog_updated={'true' if changelog_updated else 'false'}\n")
