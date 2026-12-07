@@ -960,7 +960,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     }
     fun onMenuShare() {
         val shareUrl = tabManager.activeTab?.webView?.url
-        if (isModaFoxHomeUrl(shareUrl)) return
+        if (shareUrl.isNullOrBlank() || isModaFoxHomeUrl(shareUrl)) return
         val i = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(android.content.Intent.EXTRA_TEXT, shareUrl)

@@ -319,10 +319,8 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 currentPageTitle = currentPageTitle,
                 onCopyCurrentPage = {
                     activity.copyCurrentPageLink(currentPageUrl)
-                    activity.closeSearchOverlay()
                 },
                 onShareCurrentPage = {
-                    activity.closeSearchOverlay()
                     activity.onMenuShare()
                 },
                 isVisible = state.searchOverlayOpen

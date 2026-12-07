@@ -8,6 +8,7 @@ import android.text.TextUtils
 import android.util.Base64
 import android.view.View
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
@@ -25,64 +26,55 @@ internal object ModaFoxErrorPage {
 
     private enum class Icon(val svg: String) {
         OFFLINE(
-            "<circle cx=\"32\" cy=\"32\" r=\"28\" class=\"ill-bg\"/>" +
-                "<path d=\"M32 45h.02\" class=\"ill-accent\"/>" +
-                "<path d=\"M26 39a8.5 8.5 0 0 1 12 0\" class=\"ill-stroke\"/>" +
-                "<path d=\"M20.5 33.2a16 16 0 0 1 8.5-4.3\" class=\"ill-stroke\"/>" +
-                "<path d=\"M43.5 33.2a16 16 0 0 0-3.2-2.5\" class=\"ill-stroke\"/>" +
-                "<path d=\"M15.5 27a23 23 0 0 1 6.7-4.2\" class=\"ill-stroke\"/>" +
-                "<path d=\"M48.5 27a23 23 0 0 0-18-5.9\" class=\"ill-stroke\"/>" +
-                "<path d=\"M17 17l30 30\" class=\"ill-accent\"/>"
+            "<path d=\"M2 8.82a15 15 0 0 1 4.17-2.65\" class=\"ill-stroke\"/>" +
+                "<path d=\"M10.66 5c4.01-.36 8.14.9 11.34 3.76\" class=\"ill-stroke\"/>" +
+                "<path d=\"M16.85 11.25a10 10 0 0 1 2.22 1.68\" class=\"ill-stroke\"/>" +
+                "<path d=\"M5 12.86a10 10 0 0 1 5.17-2.69\" class=\"ill-stroke\"/>" +
+                "<path d=\"M8.5 16.43a5 5 0 0 1 7 0\" class=\"ill-stroke\"/>" +
+                "<path d=\"M12 20h.01\" class=\"ill-accent\"/>" +
+                "<path d=\"M2 2l20 20\" class=\"ill-accent\"/>"
         ),
         GLOBE(
-            "<circle cx=\"32\" cy=\"32\" r=\"28\" class=\"ill-bg\"/>" +
-                "<circle cx=\"32\" cy=\"32\" r=\"16\" class=\"ill-stroke\"/>" +
-                "<ellipse cx=\"32\" cy=\"32\" rx=\"7.5\" ry=\"16\" class=\"ill-stroke\"/>" +
-                "<path d=\"M16 32h32\" class=\"ill-stroke\"/>" +
-                "<circle cx=\"45\" cy=\"45\" r=\"8\" class=\"ill-badge\"/>" +
-                "<path d=\"M42 42l6 6M48 42l-6 6\" class=\"ill-badge-fg\"/>"
+            "<circle cx=\"12\" cy=\"12\" r=\"9\" class=\"ill-stroke\"/>" +
+                "<ellipse cx=\"12\" cy=\"12\" rx=\"4\" ry=\"9\" class=\"ill-stroke\"/>" +
+                "<path d=\"M3 12h18\" class=\"ill-stroke\"/>" +
+                "<circle cx=\"18.5\" cy=\"18.5\" r=\"4.5\" class=\"ill-badge\"/>" +
+                "<path d=\"M17 17l3 3M20 17l-3 3\" class=\"ill-badge-fg\"/>"
         ),
         CLOCK(
-            "<circle cx=\"32\" cy=\"32\" r=\"28\" class=\"ill-bg\"/>" +
-                "<circle cx=\"32\" cy=\"32\" r=\"16\" class=\"ill-stroke\"/>" +
-                "<path d=\"M32 23v9l6 4\" class=\"ill-accent\"/>"
+            "<circle cx=\"12\" cy=\"12\" r=\"9\" class=\"ill-fill ill-stroke\"/>" +
+                "<path d=\"M12 7v5l3.5 2.2\" class=\"ill-accent\"/>"
         ),
         LOCK(
-            "<circle cx=\"32\" cy=\"32\" r=\"28\" class=\"ill-bg\"/>" +
-                "<path d=\"M32 14l14 5.5V31c0 9.2-6 15.6-14 19-8-3.4-14-9.8-14-19V19.5L32 14z\" class=\"ill-fill ill-stroke\"/>" +
-                "<path d=\"M32 24v8\" class=\"ill-accent\"/>" +
-                "<circle cx=\"32\" cy=\"38\" r=\"1.4\" class=\"ill-accent-fill\"/>"
+            "<path d=\"M12 3l7.5 3v5.8c0 4.9-3.2 8.5-7.5 10.2-4.3-1.7-7.5-5.3-7.5-10.2V6L12 3z\" class=\"ill-fill ill-stroke\"/>" +
+                "<path d=\"M12 8.8v4.2\" class=\"ill-accent\"/>" +
+                "<circle cx=\"12\" cy=\"15.8\" r=\"1\" class=\"ill-accent-fill\"/>"
         ),
         WARNING(
-            "<circle cx=\"32\" cy=\"32\" r=\"28\" class=\"ill-bg\"/>" +
-                "<path d=\"M29.4 17.6L16.3 40.5A3 3 0 0 0 18.9 45h26.2a3 3 0 0 0 2.6-4.5L34.6 17.6a3 3 0 0 0-5.2 0z\" class=\"ill-fill ill-stroke\"/>" +
-                "<path d=\"M32 26v7\" class=\"ill-accent\"/>" +
-                "<circle cx=\"32\" cy=\"38.5\" r=\"1.4\" class=\"ill-accent-fill\"/>"
+            "<path d=\"M10.3 4.3L2.8 17.4A2 2 0 0 0 4.5 20.4h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0z\" class=\"ill-fill ill-stroke\"/>" +
+                "<path d=\"M12 9.5v4.3\" class=\"ill-accent\"/>" +
+                "<circle cx=\"12\" cy=\"16.8\" r=\"1\" class=\"ill-accent-fill\"/>"
         ),
         LOOP(
-            "<circle cx=\"32\" cy=\"32\" r=\"28\" class=\"ill-bg\"/>" +
-                "<path d=\"M42 18l5 5-5 5\" class=\"ill-accent\"/>" +
-                "<path d=\"M18 30v-1a6 6 0 0 1 6-6h23\" class=\"ill-stroke\"/>" +
-                "<path d=\"M22 46l-5-5 5-5\" class=\"ill-accent\"/>" +
-                "<path d=\"M46 34v1a6 6 0 0 1-6 6H17\" class=\"ill-stroke\"/>"
+            "<path d=\"M17 4l3 3-3 3\" class=\"ill-accent\"/>" +
+                "<path d=\"M4 11V10a3 3 0 0 1 3-3h13\" class=\"ill-stroke\"/>" +
+                "<path d=\"M7 20l-3-3 3-3\" class=\"ill-accent\"/>" +
+                "<path d=\"M20 13v1a3 3 0 0 1-3 3H4\" class=\"ill-stroke\"/>"
         ),
         LINK_OFF(
-            "<circle cx=\"32\" cy=\"32\" r=\"28\" class=\"ill-bg\"/>" +
-                "<path d=\"M35.5 28.5l5-5a6.5 6.5 0 0 0-9.2-9.2l-5 5\" class=\"ill-stroke\"/>" +
-                "<path d=\"M28.5 35.5l-5 5a6.5 6.5 0 0 0 9.2 9.2l5-5\" class=\"ill-stroke\"/>" +
-                "<path d=\"M20 20l24 24\" class=\"ill-accent\"/>"
+            "<path d=\"M14.2 9.8l2.8-2.8a3.8 3.8 0 0 0-5.4-5.4L8.8 4.4\" class=\"ill-stroke\"/>" +
+                "<path d=\"M9.8 14.2L7 17a3.8 3.8 0 0 0 5.4 5.4l2.8-2.8\" class=\"ill-stroke\"/>" +
+                "<path d=\"M4 4l16 16\" class=\"ill-accent\"/>"
         ),
         FILE(
-            "<circle cx=\"32\" cy=\"32\" r=\"28\" class=\"ill-bg\"/>" +
-                "<path d=\"M22 16h13l9 9v23a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V18a2 2 0 0 1 2-2z\" class=\"ill-fill ill-stroke\"/>" +
-                "<path d=\"M35 16v9h9\" class=\"ill-stroke\"/>" +
-                "<path d=\"M28 33l8 8M36 33l-8 8\" class=\"ill-accent\"/>"
+            "<path d=\"M6 3h8l5 5v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\" class=\"ill-fill ill-stroke\"/>" +
+                "<path d=\"M14 3v5h5\" class=\"ill-stroke\"/>" +
+                "<path d=\"M9.5 13l5 5M14.5 13l-5 5\" class=\"ill-accent\"/>"
         ),
         ERROR(
-            "<circle cx=\"32\" cy=\"32\" r=\"28\" class=\"ill-bg\"/>" +
-                "<circle cx=\"32\" cy=\"32\" r=\"16\" class=\"ill-fill ill-stroke\"/>" +
-                "<path d=\"M32 24v9\" class=\"ill-accent\"/>" +
-                "<circle cx=\"32\" cy=\"38.5\" r=\"1.4\" class=\"ill-accent-fill\"/>"
+            "<circle cx=\"12\" cy=\"12\" r=\"9\" class=\"ill-fill ill-stroke\"/>" +
+                "<path d=\"M12 8v4.6\" class=\"ill-accent\"/>" +
+                "<circle cx=\"12\" cy=\"16\" r=\"1\" class=\"ill-accent-fill\"/>"
         )
     }
 
@@ -286,15 +278,20 @@ internal object ModaFoxErrorPage {
         val dir = if (TextUtils.getLayoutDirectionFromLocale(locale) == View.LAYOUT_DIRECTION_RTL) "rtl" else "ltr"
         val theme = themeStyle(context)
 
-        val retry = "<a id=\"retry\" class=\"btn ${if (spec.danger) "secondary" else "primary"}\" href=\"${enc(uri)}\">${enc(context.getString(R.string.error_page_retry))}</a>"
+        val retryIcon = "<svg class=\"btn-ico\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M21 12a9 9 0 1 1-2.64-6.36\"/><path d=\"M21 3v6h-6\"/></svg>"
+        val searchIcon = "<svg class=\"btn-ico\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path d=\"m20 20-3.5-3.5\"/></svg>"
+        val backIcon = "<svg class=\"btn-ico ico-flip\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M19 12H5\"/><path d=\"m12 19-7-7 7-7\"/></svg>"
+
+        val retry = "<a id=\"retry\" class=\"btn ${if (spec.danger) "secondary" else "primary"}\" href=\"${enc(uri)}\">$retryIcon<span>${enc(context.getString(R.string.error_page_retry))}</span></a>"
         val searchFallbackBtn = if (spec.searchFallback && (uri.startsWith("http://") || uri.startsWith("https://"))) {
             val searchUrl = searchQueryUrlFor(prefs, searchEngineFor(prefs, isPrivate), Uri.encode(searchFallbackQuery(uri)))
-            "<a id=\"search\" class=\"btn secondary\" href=\"${enc(searchUrl)}\">${enc(context.getString(R.string.error_page_search_web))}</a>"
+            "<a id=\"search\" class=\"btn secondary\" href=\"${enc(searchUrl)}\">$searchIcon<span>${enc(context.getString(R.string.error_page_search_web))}</span></a>"
         } else ""
-        val back = "<button id=\"back\" class=\"btn ${if (spec.danger) "primary" else "secondary"}\" hidden>${enc(context.getString(R.string.error_page_back))}</button>"
+        val back = "<button id=\"back\" class=\"btn ${if (spec.danger) "primary" else "secondary"}\" hidden>$backIcon<span>${enc(context.getString(R.string.error_page_back))}</span></button>"
         val actions = if (spec.danger) back + retry else retry + searchFallbackBtn + back
+
         val autoRetryNote = if (spec.offline) {
-            "<p class=\"auto-retry-note\">${enc(context.getString(R.string.error_page_auto_retry_waiting))}</p>"
+            "<p class=\"auto-retry\"><span class=\"dot\" aria-hidden=\"true\"></span><span>${enc(context.getString(R.string.error_page_auto_retry_waiting))}</span></p>"
         } else ""
 
         val tips = if (spec.tips.isEmpty()) "" else {
@@ -316,12 +313,12 @@ internal object ModaFoxErrorPage {
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1,viewport-fit=cover\">" +
             "<meta name=\"color-scheme\" content=\"${theme.colorScheme}\">" +
             "<title>${enc(title)}</title><style>${theme.palette}$STYLE</style></head><body$bodyClass><main>" +
-            "<div class=\"illustration\"><svg viewBox=\"0 0 64 64\" aria-hidden=\"true\">${spec.icon.svg}</svg></div>" +
+            "<div class=\"illustration\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\">${spec.icon.svg}</svg></div>" +
             "<h1>${enc(title)}</h1>" +
             "<p class=\"msg\">${enc(message)}</p>" +
+            autoRetryNote +
             tips +
             "<div class=\"actions\">$actions</div>" +
-            autoRetryNote +
             "<details class=\"advanced\">" +
             "<summary><span>${enc(context.getString(R.string.error_page_details))}</span>$chevron</summary>" +
             "<div class=\"advanced-panel\">" +
@@ -364,15 +361,17 @@ internal object ModaFoxErrorPage {
     private fun cssVars(colors: ModaFoxColors): String {
         val softFill = if (colors.isLight) 0.11f else 0.16f
         val innerFill = if (colors.isLight) 0.08f else 0.12f
+        val onError = if (colors.colorError.luminance() > 0.45f) Color(0xFF1C1B1F) else Color.White
         return "--bg:${css(colors.background)};" +
             "--panel:${css(colors.cardBackground)};" +
+            "--stroke:${css(colors.popupStroke)};" +
             "--fg:${css(colors.onSurface)};" +
             "--fg2:${css(colors.secondaryText)};" +
             "--primary:${css(colors.primary)};" +
             "--on-primary:${css(colors.onPrimary)};" +
             "--secondary-bg:${css(colors.surfaceVariant)};" +
-            "--divider:${css(colors.divider)};" +
             "--error:${css(colors.colorError)};" +
+            "--on-error:${css(onError)};" +
             "--error-bg:${css(colors.colorErrorContainer)};" +
             "--on-error-bg:${css(colors.colorOnErrorContainer)};" +
             "--ill-bg:${css(colors.primary, softFill)};" +
@@ -401,53 +400,55 @@ internal object ModaFoxErrorPage {
             "html,body{margin:0;min-height:100%;background:var(--bg);color:var(--fg)}" +
             "body{min-height:100dvh;font-family:system-ui,-apple-system,Roboto,\"Noto Sans\",sans-serif;font-size:1rem;line-height:1.55;" +
             "padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left))}" +
-            "body.danger::before{content:\"\";position:fixed;inset:0 0 auto 0;height:4px;background:var(--error);z-index:1}" +
-            "main{width:100%;max-width:500px;margin:0 auto;padding-top:min(10vh,76px)}" +
-            ".illustration{width:68px;height:68px;margin-bottom:22px}" +
-            ".illustration svg{width:100%;height:100%;display:block}" +
-            ".ill-bg{fill:var(--ill-bg)}" +
+            "main{width:100%;max-width:480px;margin:0 auto;padding-top:min(11vh,84px)}" +
+            ".illustration{width:52px;height:52px;border-radius:16px;background:var(--ill-bg);display:grid;place-items:center;margin-bottom:20px}" +
+            ".illustration svg{width:28px;height:28px;display:block}" +
             ".ill-fill{fill:var(--ill-fill)}" +
-            ".ill-stroke{fill:none;stroke:var(--fg);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}" +
-            ".ill-accent{fill:none;stroke:var(--primary);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}" +
+            ".ill-stroke{fill:none;stroke:var(--fg);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}" +
+            ".ill-accent{fill:none;stroke:var(--primary);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}" +
             ".ill-accent-fill{fill:var(--primary)}" +
             ".ill-badge{fill:var(--primary)}" +
-            ".ill-badge-fg{fill:none;stroke:var(--on-primary);stroke-width:2.2;stroke-linecap:round}" +
-            "body.danger .ill-bg{fill:var(--ill-danger-bg)}" +
+            ".ill-badge-fg{fill:none;stroke:var(--on-primary);stroke-width:2;stroke-linecap:round}" +
+            "body.danger .illustration{background:var(--ill-danger-bg)}" +
             "body.danger .ill-fill{fill:var(--ill-danger-fill)}" +
             "body.danger .ill-stroke{stroke:var(--error)}" +
             "body.danger .ill-accent{stroke:var(--error)}" +
             "body.danger .ill-accent-fill{fill:var(--error)}" +
             "body.danger .ill-badge{fill:var(--error)}" +
-            "h1{font-size:1.55rem;line-height:1.25;font-weight:700;letter-spacing:-.02em;margin:0 0 12px;overflow-wrap:anywhere}" +
-            ".msg{margin:0 0 20px;color:var(--fg2);font-size:.96rem;line-height:1.6;overflow-wrap:anywhere}" +
-            ".tips{margin:0 0 28px;color:var(--fg2);font-size:.94rem}" +
-            ".tips p{margin:0 0 8px;color:var(--fg);font-weight:600}" +
-            ".tips ul{margin:0;padding-inline-start:20px;display:flex;flex-direction:column;gap:6px}" +
-            ".tips li{line-height:1.5}" +
-            ".actions{display:flex;flex-direction:column;gap:10px}" +
-            ".auto-retry-note{margin:12px 0 0;color:var(--fg2);font-size:.86rem;line-height:1.4}" +
-            ".btn{font:inherit;font-size:.94rem;font-weight:600;min-height:46px;padding:0 20px;border:0;border-radius:8px;" +
-            "cursor:pointer;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;justify-content:center;" +
+            "body.danger .ill-badge-fg{stroke:var(--on-error)}" +
+            "h1{font-size:1.45rem;line-height:1.25;font-weight:600;letter-spacing:-.02em;margin:0 0 10px;overflow-wrap:anywhere}" +
+            ".msg{margin:0 0 16px;color:var(--fg2);font-size:.94rem;line-height:1.55;overflow-wrap:anywhere}" +
+            ".auto-retry{display:flex;align-items:center;gap:8px;margin:-4px 0 18px;color:var(--fg2);font-size:.84rem;line-height:1.4}" +
+            ".dot{width:7px;height:7px;border-radius:999px;background:var(--primary);flex-shrink:0;animation:pulse 1.8s ease-in-out infinite}" +
+            "@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}" +
+            ".tips{margin:0 0 24px;color:var(--fg2);font-size:.9rem}" +
+            ".tips p{margin:0 0 6px;color:var(--fg2);font-weight:500}" +
+            ".tips ul{margin:0;padding-inline-start:18px;display:flex;flex-direction:column;gap:5px}" +
+            ".tips li{line-height:1.45}" +
+            ".actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}" +
+            ".btn{font:inherit;font-size:.9rem;font-weight:600;min-height:44px;padding:0 20px;border:0;border-radius:999px;" +
+            "cursor:pointer;-webkit-tap-highlight-color:transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;" +
             "text-decoration:none;transition:opacity .12s ease,transform .1s ease}" +
             ".btn[hidden]{display:none}" +
-            ".btn:active{opacity:.86;transform:scale(.99)}" +
+            ".btn:active{opacity:.85;transform:scale(.98)}" +
+            ".btn-ico{width:17px;height:17px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
+            "[dir=\"rtl\"] .ico-flip{transform:scaleX(-1)}" +
             ".primary{background:var(--primary);color:var(--on-primary)}" +
-            "body.danger .primary{background:var(--error);color:var(--on-primary)}" +
+            "body.danger .primary{background:var(--error);color:var(--on-error)}" +
             ".secondary{background:var(--secondary-bg);color:var(--fg)}" +
             ".btn:focus-visible,summary:focus-visible{outline:2px solid var(--primary);outline-offset:2px}" +
-            ".advanced{margin-top:20px;border-top:1px solid var(--divider);padding-top:6px}" +
-            ".advanced summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;" +
-            "padding:12px 2px;color:var(--fg2);font-size:.92rem;font-weight:600;-webkit-tap-highlight-color:transparent}" +
+            ".advanced{margin-top:24px}" +
+            ".advanced summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;" +
+            "padding:8px 0;color:var(--fg2);font-size:.88rem;font-weight:500;-webkit-tap-highlight-color:transparent}" +
             ".advanced summary::-webkit-details-marker{display:none}" +
-            ".chev{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}" +
+            ".chev{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .18s ease}" +
             ".advanced[open] .chev{transform:rotate(180deg)}" +
-            ".advanced-panel{margin-top:4px;padding:16px;border-radius:8px;background:var(--panel);border:1px solid var(--divider);" +
-            "display:flex;flex-direction:column;gap:10px}" +
-            ".code{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem;color:var(--fg)}" +
-            ".url{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.78rem;line-height:1.45;color:var(--fg2);word-break:break-all}" +
-            ".proceed{margin-top:6px;background:var(--error-bg);color:var(--on-error-bg);min-height:42px;font-size:.88rem}" +
-            "@media (min-width:520px){.actions{flex-direction:row}.actions .btn{min-width:140px}}" +
-            "@media (min-width:840px){main{max-width:560px;padding-top:min(14vh,120px)}h1{font-size:1.85rem}.illustration{width:76px;height:76px}}" +
-            "@media (max-height:480px){main{padding-top:8px}.illustration{width:52px;height:52px;margin-bottom:14px}}" +
-            "@media (prefers-reduced-motion:reduce){.btn,.chev{transition:none}}"
+            ".advanced-panel{margin-top:8px;padding:14px 16px;border-radius:16px;background:var(--panel);border:1px solid var(--stroke);" +
+            "display:flex;flex-direction:column;gap:8px}" +
+            ".code{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem;font-weight:600;color:var(--fg)}" +
+            ".url{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.76rem;line-height:1.45;color:var(--fg2);word-break:break-all}" +
+            ".proceed{margin-top:6px;align-self:flex-start;background:var(--error-bg);color:var(--on-error-bg);min-height:40px;font-size:.86rem}" +
+            "@media (min-width:600px){main{max-width:520px;padding-top:min(14vh,112px)}h1{font-size:1.65rem}}" +
+            "@media (max-height:480px){main{padding-top:12px}.illustration{width:44px;height:44px;border-radius:14px;margin-bottom:14px}.illustration svg{width:24px;height:24px}}" +
+            "@media (prefers-reduced-motion:reduce){.btn,.chev{transition:none}.dot{animation:none}}"
 }

@@ -94,7 +94,7 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
     val tileUrls = remember(tiles) { tiles.allSites().map { it.url }.toSet() }
     val recentShown = remember(recent, tileUrls, layout.recentCount) { recent.filter { it.url !in tileUrls }.take(layout.recentCount) }
     val engineName = engineDisplayName(searchEngineFor(prefs, false), customSearchEngineName(prefs, false))
-    val hint = stringResource(R.string.search_bar_hint, engineName)
+    val hint = stringResource(R.string.search_bar_hint_short, engineName)
     val greeting = if (layout.showGreeting) {
         stringResource(
             when (Calendar.getInstance().get(Calendar.HOUR_OF_DAY)) {

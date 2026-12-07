@@ -214,7 +214,7 @@
     <string name="custom_search_suggestions_api_url_hint">Suggestions URL</string>
     <string name="custom_search_suggestions_api_url_error">Enter a valid URL that includes %1$s</string>
     <string name="search_bar_hint">Search %1$s or type URL</string>
-    <string name="search_bar_hint_generic">Search or type URL</string>
+    <string name="search_bar_hint_short">Search %1$s</string>
     <string name="default_label">Default</string>
     <string name="js_warning_title">Disable JavaScript?</string>
     <string name="js_warning_message">Many app features rely on JavaScript, including web notifications, desktop mode, and reader mode. Websites may also break or display incorrectly.\n\nAre you sure you want to turn it off?</string>

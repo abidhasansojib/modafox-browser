@@ -223,7 +223,7 @@ internal fun ModaFoxHomeScreen(
         org.modafox.browser.browser.searchEngineFor(activity.prefs, isIncognito),
         customSearchEngineName(activity.prefs, isIncognito)
     )
-    val hint = stringResource(R.string.search_bar_hint, engineName)
+    val hint = stringResource(R.string.search_bar_hint_short, engineName)
     val isBottomBar = state.addressBarPosition == AddressBarPosition.BOTTOM
 
     val design = if (isIncognito && layout.design == HOMEPAGE_DESIGN_IMAGE) HOMEPAGE_DESIGN_PLAIN else layout.design

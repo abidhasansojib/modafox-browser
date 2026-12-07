@@ -503,6 +503,7 @@ internal fun SearchOverlay(
                         onEdit = {
                             fill(currentPageUrl)
                             focusRequester.requestFocus()
+                            keyboardController?.show()
                         },
                         onCopy = onCopyCurrentPage,
                         onShare = onShareCurrentPage,
@@ -759,8 +760,12 @@ private fun CurrentPageCard(
                 .heightIn(min = if (compact) 48.dp else 56.dp)
                 .clip(rowShape)
                 .then(if (compact) Modifier else Modifier.background(colors.cardBackground))
-                .clickable(onClick = onEdit)
-                .padding(start = 14.dp, end = 4.dp, top = if (compact) 4.dp else 8.dp, bottom = if (compact) 4.dp else 8.dp)
+                .padding(
+                    start = 14.dp,
+                    end = 2.dp,
+                    top = if (compact) 0.dp else 4.dp,
+                    bottom = if (compact) 0.dp else 4.dp
+                )
         ) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -769,8 +774,9 @@ private fun CurrentPageCard(
                     .then(if (compact) Modifier else Modifier.clip(RoundedCornerShape(10.dp)).background(colors.surfaceVariant))
             ) {
                 if (favicon != null) {
+                    val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
                     Image(
-                        bitmap = favicon.asImageBitmap(),
+                        bitmap = faviconBitmap,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp).clip(RoundedCornerShape(4.dp))
                     )
@@ -787,7 +793,7 @@ private fun CurrentPageCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = if (compact) 16.dp else 14.dp, end = 4.dp)
+                    .padding(start = if (compact) 14.dp else 12.dp, end = 2.dp)
             ) {
                 Text(
                     text = displayTitle,
@@ -806,28 +812,28 @@ private fun CurrentPageCard(
                 )
             }
 
-            IconButton(onClick = onShare, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onShare) {
                 Icon(
                     imageVector = Icons.Filled.Share,
                     contentDescription = stringResource(R.string.share_url),
                     tint = colors.secondaryText,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            IconButton(onClick = onCopy, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onCopy) {
                 Icon(
                     imageVector = Icons.Filled.ContentCopy,
                     contentDescription = stringResource(R.string.address_bar_copy_link),
                     tint = colors.secondaryText,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
-            IconButton(onClick = onEdit, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onEdit) {
                 Icon(
                     imageVector = Icons.Filled.Edit,
                     contentDescription = stringResource(R.string.search_overlay_edit_url),
                     tint = colors.primary,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(20.dp)
                 )
             }
         }

@@ -175,7 +175,7 @@ internal fun AddressBarRow(
     }
     var engineMenuOpen by remember { mutableStateOf(false) }
 
-    val addressBarHint = stringResource(R.string.search_bar_hint_generic)
+    val addressBarHint = stringResource(R.string.search_bar_hint_short, currentEngineName)
     val haptic = LocalHapticFeedback.current
     var showEditMenu by remember { mutableStateOf(false) }
     var canPaste by remember { mutableStateOf(false) }
