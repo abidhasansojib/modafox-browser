@@ -1,6 +1,6 @@
 {
   "version": "1.1.0",
-  "changelog": "# ModaFox v1.1.0\n\n### Features\n\n- **browser:** Add search current-page card, engine chips, swipe haptics, and error auto-retry\n- **translation:** Replace auto translate popup with quiet address bar indicator\n\n### Bug Fixes\n\n- **downloads:** Default to 3 concurrent downloads and keep paused items in place",
+  "changelog": "### Features\n\n- **browser:** Add search current-page card, engine chips, swipe haptics, and error auto-retry\n- **translation:** Replace auto translate popup with quiet address bar indicator\n\n### Bug Fixes\n\n- **downloads:** Default to 3 concurrent downloads and keep paused items in place",
   "downloads": {
     "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.1.0/ModaFox-1.1.0-arm64-v8a.apk",
     "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.1.0/ModaFox-1.1.0-armeabi-v7a.apk",
