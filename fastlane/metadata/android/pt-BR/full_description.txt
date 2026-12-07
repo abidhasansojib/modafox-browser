@@ -1,12 +1,6 @@
-O Clint Gecko é um navegador de código aberto baseado no Firefox, com ADM (Advanced Download Manager) e Captura de mídia integrados. O objetivo do Clint Gecko é ser o seu navegador tudo em um, sem deixar de ser agradável de usar e altamente personalizável. A cada atualização, o Clint Gecko chega mais perto desse objetivo.
+O ModaFox é um navegador de código aberto baseado no Firefox, com ADM (Advanced Download Manager) e Captura de mídia integrados. O objetivo do ModaFox é ser o seu navegador tudo em um, sem deixar de ser agradável de usar e altamente personalizável. A cada atualização, o ModaFox chega mais perto desse objetivo.
 
-O ecossistema Jhaiian oferece até 500 combinações de tema, para você deixar a navegação do seu jeito.
-
-A privacidade também é prioridade. O Clint Gecko vem configurado para desativar a telemetria do GeckoView e da Mozilla, impedindo que dados de telemetria sejam enviados à Mozilla por esses serviços. O próprio Clint não coleta seus dados pessoais, porque não tem backend, análises nem servidores de coleta de dados. Tudo foi pensado para funcionar direto no seu aparelho.
-
-Fork oficial do Clint Browser (github.com/jhaiian/ClintBrowser). Se você quer uma versão mais leve, baseada no Android WebView, conheça o Clint Browser original.
-
-Criado e mantido por @jhaiian, um desenvolvedor solo das Filipinas.
+A privacidade também é prioridade. O ModaFox vem configurado para desativar a telemetria do GeckoView e da Mozilla, impedindo que dados de telemetria sejam enviados à Mozilla por esses serviços. O próprio ModaFox não coleta seus dados pessoais, porque não tem backend, análises nem servidores de coleta de dados. Tudo foi pensado para funcionar direto no seu aparelho.
 
 <b>MOTOR GECKO</b>
 • Usa o GeckoView, o motor do Firefox
@@ -36,11 +30,9 @@ Criado e mantido por @jhaiian, um desenvolvedor solo das Filipinas.
 • Pastas de download personalizadas
 
 <b>VISUAL E PERSONALIZAÇÃO</b>
-O Clint Gecko é feito com Material 3 e Jetpack Compose, com uma interface altamente personalizável.
-• 50 cores de destaque
+O ModaFox é feito com Material 3 e Jetpack Compose, com uma interface altamente personalizável.
 • Temas claro e escuro
 • 5 intensidades de superfície
-• No total, 500 combinações de tema
 
 <b>PRIVACIDADE E SEGURANÇA</b>
 • Proteção aprimorada contra rastreamento e Proteção total de cookies
@@ -51,11 +43,6 @@ O Clint Gecko é feito com Material 3 e Jetpack Compose, com uma interface altam
 • Limpeza automática da área de transferência e dos dados ao sair
 • Verificação rigorosa de certificados
 • Sem backend, análises nem coleta de dados
-
-<b>BLOQUEADOR DE SITES</b>
-• Bloqueia pornografia, apostas e outras categorias indesejadas
-• Listas de filtros por categoria (abuso, anúncios, cripto, drogas, fraude, apostas e mais)
-• Adicione seus próprios sites para bloquear
 
 <b>PERFIS</b>
 • Fique conectado a várias contas do mesmo site ao mesmo tempo
@@ -75,7 +62,6 @@ O Clint Gecko é feito com Material 3 e Jetpack Compose, com uma interface altam
 • Modo de leitura
 • Modo desktop
 • Proteção contra pop-ups
-• Economia de dados
 • Tradução de páginas no próprio aparelho
 
 É só baixar o app e explorar.

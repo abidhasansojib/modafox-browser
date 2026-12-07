@@ -1,12 +1,6 @@
-Clint Gecko là trình duyệt mã nguồn mở dựa trên Firefox, tích hợp sẵn ADM (Advanced Download Manager – Trình quản lý tải xuống nâng cao) và Media Capture (Thu thập phương tiện). Mục tiêu của Clint Gecko là trở thành trình duyệt đa năng tốt nhất dành cho bạn, đồng thời vẫn dễ chịu khi sử dụng và có khả năng tùy biến cao. Sau mỗi bản cập nhật, Clint Gecko lại tiến gần hơn đến mục tiêu đó.
+ModaFox là trình duyệt mã nguồn mở dựa trên Firefox, tích hợp sẵn ADM (Advanced Download Manager – Trình quản lý tải xuống nâng cao) và Media Capture (Thu thập phương tiện). Mục tiêu của ModaFox là trở thành trình duyệt đa năng tốt nhất dành cho bạn, đồng thời vẫn dễ chịu khi sử dụng và có khả năng tùy biến cao. Sau mỗi bản cập nhật, ModaFox lại tiến gần hơn đến mục tiêu đó.
 
-Hệ sinh thái Jhaiian mang đến tới 500 tổ hợp giao diện, cho phép bạn cá nhân hóa trải nghiệm duyệt web theo đúng ý mình.
-
-Quyền riêng tư cũng là một ưu tiên. Clint Gecko được cấu hình để từ chối gửi dữ liệu đo từ xa của GeckoView và Mozilla, nên không có dữ liệu đo từ xa nào được gửi đến Mozilla qua các dịch vụ đó. Bản thân Clint không thu thập dữ liệu cá nhân của bạn vì không có máy chủ backend, phân tích hay thu thập dữ liệu. Mọi thứ đều được thiết kế để hoạt động trực tiếp trên thiết bị của bạn.
-
-Đây là bản fork chính thức của Clint Browser (github.com/jhaiian/ClintBrowser). Nếu bạn muốn một phiên bản nhẹ hơn, xây dựng trên Android WebView, hãy xem Clint Browser gốc.
-
-Được xây dựng và duy trì bởi @jhaiian, một nhà phát triển đơn lẻ đến từ Philippines.
+Quyền riêng tư cũng là một ưu tiên. ModaFox được cấu hình để từ chối gửi dữ liệu đo từ xa của GeckoView và Mozilla, nên không có dữ liệu đo từ xa nào được gửi đến Mozilla qua các dịch vụ đó. Bản thân ModaFox không thu thập dữ liệu cá nhân của bạn vì không có máy chủ backend, phân tích hay thu thập dữ liệu. Mọi thứ đều được thiết kế để hoạt động trực tiếp trên thiết bị của bạn.
 
 <b>CÔNG CỤ GECKO</b>
 • Chạy trên GeckoView, công cụ của Firefox
@@ -36,11 +30,9 @@ Quyền riêng tư cũng là một ưu tiên. Clint Gecko được cấu hình �
 • Vị trí tải xuống tùy chỉnh
 
 <b>GIAO DIỆN VÀ TÙY BIẾN</b>
-Clint Gecko được xây dựng bằng Material 3 và Jetpack Compose, với giao diện có khả năng tùy biến cao.
-• 50 màu nhấn
+ModaFox được xây dựng bằng Material 3 và Jetpack Compose, với giao diện có khả năng tùy biến cao.
 • Chủ đề Sáng và Tối
 • 5 mức độ đậm của bề mặt
-• Tổng cộng 500 tổ hợp chủ đề
 
 <b>QUYỀN RIÊNG TƯ VÀ BẢO MẬT</b>
 • Chống theo dõi nâng cao và Bảo vệ cookie toàn diện
@@ -51,11 +43,6 @@ Clint Gecko được xây dựng bằng Material 3 và Jetpack Compose, với gi
 • Tự động xóa bộ nhớ tạm và xóa dữ liệu khi thoát
 • Kiểm tra chứng chỉ nghiêm ngặt
 • Không có backend, phân tích hay thu thập dữ liệu
-
-<b>TRÌNH CHẶN TRANG WEB</b>
-• Chặn nội dung khiêu dâm, cờ bạc và các danh mục không mong muốn khác
-• Danh sách bộ lọc theo danh mục (lạm dụng, quảng cáo, tiền mã hóa, ma túy, gian lận, cờ bạc và nhiều hơn nữa)
-• Thêm các trang web tùy chỉnh của riêng bạn để chặn
 
 <b>HỒ SƠ</b>
 • Duy trì đăng nhập nhiều tài khoản trên cùng một trang web cùng lúc
@@ -75,7 +62,6 @@ Clint Gecko được xây dựng bằng Material 3 và Jetpack Compose, với gi
 • Chế độ đọc
 • Chế độ máy tính
 • Bảo vệ cửa sổ bật lên
-• Tiết kiệm dữ liệu
 • Dịch trang ngay trên thiết bị
 
 Chỉ cần tải ứng dụng về và tự mình khám phá.

@@ -1,12 +1,6 @@
-Clint Gecko adalah browser open source berbasis Firefox dengan ADM (Advanced Download Manager) dan Media Capture bawaan. Tujuan Clint Gecko adalah menjadi browser serba bisa andalan Anda, yang tetap nyaman dipakai dan bisa diatur sesuka hati. Di setiap update, Clint Gecko makin dekat dengan tujuan itu.
+ModaFox adalah browser open source berbasis Firefox dengan ADM (Advanced Download Manager) dan Media Capture bawaan. Tujuan ModaFox adalah menjadi browser serba bisa andalan Anda, yang tetap nyaman dipakai dan bisa diatur sesuka hati. Di setiap update, ModaFox makin dekat dengan tujuan itu.
 
-Ekosistem Jhaiian menawarkan hingga 500 kombinasi tema, jadi Anda bisa mengatur tampilan browser sesuai selera.
-
-Privasi juga jadi prioritas. Clint Gecko diatur untuk menonaktifkan telemetri GeckoView dan Mozilla, sehingga data telemetri tidak dikirim ke Mozilla lewat layanan tersebut. Clint sendiri tidak mengumpulkan data pribadi Anda karena tidak punya backend, analitik, atau server pengumpul data. Semuanya dirancang untuk berjalan langsung di perangkat Anda.
-
-Fork resmi dari Clint Browser (github.com/jhaiian/ClintBrowser). Kalau Anda ingin versi yang lebih ringan berbasis Android WebView, coba Clint Browser versi aslinya.
-
-Dibuat dan dikelola oleh @jhaiian, developer tunggal dari Filipina.
+Privasi juga jadi prioritas. ModaFox diatur untuk menonaktifkan telemetri GeckoView dan Mozilla, sehingga data telemetri tidak dikirim ke Mozilla lewat layanan tersebut. ModaFox sendiri tidak mengumpulkan data pribadi Anda karena tidak punya backend, analitik, atau server pengumpul data. Semuanya dirancang untuk berjalan langsung di perangkat Anda.
 
 <b>MESIN GECKO</b>
 • Ditenagai GeckoView, mesin yang dipakai Firefox
@@ -36,11 +30,9 @@ Dibuat dan dikelola oleh @jhaiian, developer tunggal dari Filipina.
 • Lokasi download sesuai pilihan
 
 <b>TAMPILAN DAN PENYESUAIAN</b>
-Clint Gecko dibuat dengan Material 3 dan Jetpack Compose, dengan tampilan yang bisa diatur sesuka hati.
-• 50 warna aksen
+ModaFox dibuat dengan Material 3 dan Jetpack Compose, dengan tampilan yang bisa diatur sesuka hati.
 • Tema Terang dan Gelap
 • 5 tingkat intensitas permukaan
-• Total 500 kombinasi tema
 
 <b>PRIVASI DAN KEAMANAN</b>
 • Perlindungan Pelacakan yang Ditingkatkan dan Perlindungan Cookie Total
@@ -51,11 +43,6 @@ Clint Gecko dibuat dengan Material 3 dan Jetpack Compose, dengan tampilan yang b
 • Hapus clipboard otomatis dan hapus data saat keluar
 • Pemeriksaan sertifikat ketat
 • Tanpa backend, analitik, atau pengumpulan data
-
-<b>PEMBLOKIR SITUS</b>
-• Memblokir pornografi, judi, dan kategori lain yang tidak diinginkan
-• Daftar filter per kategori (penyalahgunaan, iklan, kripto, narkoba, penipuan, judi, dan lainnya)
-• Tambahkan sendiri situs yang ingin diblokir
 
 <b>PROFIL</b>
 • Tetap masuk ke beberapa akun di situs yang sama secara bersamaan
@@ -75,7 +62,6 @@ Clint Gecko dibuat dengan Material 3 dan Jetpack Compose, dengan tampilan yang b
 • Mode Baca
 • Mode Desktop
 • Perlindungan pop-up
-• Penghemat Data
 • Terjemahan halaman langsung di perangkat
 
 Download saja aplikasinya dan jelajahi sendiri.
