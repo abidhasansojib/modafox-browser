@@ -533,16 +533,7 @@ jobs:
             TAGGER_NAME="${GIT_USERNAME:-github-actions[bot]}"
             TAGGER_EMAIL="${GIT_EMAIL:-41898282+github-actions[bot]@users.noreply.github.com}"
             TAG_SHA=$(
-              COMMIT_SHA="$COMMIT_SHA" TAGGER_NAME="$TAGGER_NAME" TAGGER_EMAIL="$TAGGER_EMAIL" python3 -c '
-import json, os
-print(json.dumps({
-    "tag": os.environ["TAG"],
-    "message": f"Release {os.environ[\"TAG\"]}",
-    "object": os.environ["COMMIT_SHA"],
-    "type": "commit",
-    "tagger": {"name": os.environ["TAGGER_NAME"], "email": os.environ["TAGGER_EMAIL"]},
-}))
-' | GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/tags" --input - --jq '.sha'
+              COMMIT_SHA="$COMMIT_SHA" TAGGER_NAME="$TAGGER_NAME" TAGGER_EMAIL="$TAGGER_EMAIL" python3 -c 'import json, os; tag = os.environ["TAG"]; print(json.dumps({"tag": tag, "message": "Release " + tag, "object": os.environ["COMMIT_SHA"], "type": "commit", "tagger": {"name": os.environ["TAGGER_NAME"], "email": os.environ["TAGGER_EMAIL"]}}))' | GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/tags" --input - --jq '.sha'
             )
             GH_TOKEN="$TAG_TOKEN" gh api -X POST "repos/${{ github.repository }}/git/refs" \
               -f ref="refs/tags/${TAG}" \
