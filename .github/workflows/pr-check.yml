@@ -1,15 +1,13 @@
-name: PR & Main Check
+name: PR & Debug Build
 
 on:
   pull_request:
     branches:
       - main
-  push:
-    branches:
-      - main
     paths-ignore:
       - '**.md'
       - 'Update/**'
+  workflow_dispatch:
 
 concurrency:
   group: pr-check-${{ github.ref }}
