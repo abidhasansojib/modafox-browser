@@ -420,13 +420,13 @@
     <string name="download_status_retrying">Neuer Versuch&#8230;</string>
     <string name="download_status_retrying_in">Neuer Versuch in %1$d s&#8230;</string>
     <string name="download_retry_hint">Der Download-Link ist möglicherweise abgelaufen. Aktualisiere ihn über die Option &#8222;Link aktualisieren&#8220; im Menü des Eintrags oder nutze &#8222;Link im Browser aktualisieren&#8220;, um einen neuen zu holen.</string>
-    <string name="pref_updates_summary">Automatische Prüfungen, getaktete Netzwerke und der Beta-Kanal</string>
+    <string name="pref_updates_summary">Automatische Prüfungen, getaktete Netzwerke und Versionshinweise</string>
     <string name="check_update_on_launch_title">Beim Start nach Updates suchen</string>
     <string name="check_update_on_launch_summary">Bei jedem Start der App automatisch nach einer neuen Version suchen</string>
     <string name="skip_update_on_metered_title">Update-Suche beim Start überspringen, wenn mobile Daten oder eine getaktete Verbindung genutzt werden</string>
     <string name="skip_update_on_metered_summary">Beim Start nicht nach Updates suchen, wenn eine getaktete Verbindung oder mobile Daten genutzt werden</string>
     <string name="check_for_updates_title">Nach Updates suchen</string>
-    <string name="check_for_updates_summary">Jetzt nach der neuesten stabilen oder Beta-Version suchen</string>
+    <string name="check_for_updates_summary">Jetzt nach der neuesten stabilen Version suchen</string>
     <string name="view_changelog_title">Änderungsprotokoll anzeigen</string>
     <string name="view_changelog_summary">Sieh nach, was in jeder Version neu ist</string>
     <string name="about_section_contributors">MITWIRKENDE</string>

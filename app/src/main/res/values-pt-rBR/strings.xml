@@ -420,13 +420,13 @@
     <string name="download_status_retrying">Tentando novamente&#8230;</string>
     <string name="download_status_retrying_in">Nova tentativa em %1$d s&#8230;</string>
     <string name="download_retry_hint">O link de download pode ter expirado. Tente atualizá-lo pela opção &#8220;Atualizar link&#8221; no menu do item ou use &#8220;Atualizar link no navegador&#8221; para pegar um link novo.</string>
-    <string name="pref_updates_summary">Verificações automáticas, redes limitadas e canal beta</string>
+    <string name="pref_updates_summary">Verificações automáticas, redes limitadas e notas de lançamento</string>
     <string name="check_update_on_launch_title">Verificar atualizações ao abrir</string>
     <string name="check_update_on_launch_summary">Verificar automaticamente se há uma nova versão sempre que o app for aberto</string>
     <string name="skip_update_on_metered_title">Não verificar atualizações ao abrir quando estiver em dados móveis ou conexão limitada</string>
     <string name="skip_update_on_metered_summary">Não verificar atualizações ao abrir o app quando estiver usando dados móveis ou uma conexão limitada</string>
     <string name="check_for_updates_title">Verificar atualizações</string>
-    <string name="check_for_updates_summary">Verificar agora a versão estável ou beta mais recente</string>
+    <string name="check_for_updates_summary">Verificar agora a versão estável mais recente</string>
     <string name="view_changelog_title">Ver novidades</string>
     <string name="view_changelog_summary">Veja o que há de novo em cada versão</string>
     <string name="about_section_contributors">COLABORADORES</string>

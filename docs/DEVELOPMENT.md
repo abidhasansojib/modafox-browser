@@ -68,7 +68,7 @@ All workflows run on GitHub-hosted `ubuntu-latest` with JDK 17:
 | Workflow | Trigger | Purpose |
 | --- | --- | --- |
 | `.github/workflows/pr-check.yml` | PRs & pushes to `main` (ignores `**.md`, `Update/**`) | Builds `arm64-v8a` debug APK. |
-| `.github/workflows/release.yml` | Push of `v*` tags or manual `workflow_dispatch` (`patch`/`minor`/`major`/`beta` or explicit version) | Derives SemVer `versionCode`, builds signed release APKs, syncs `app/build.gradle.kts`, updates `Update/Stable.json` or `Beta.json`, uses manual `CHANGELOG.md` sections or auto-generates them from Conventional Commits, and publishes a GitHub Release. |
+| `.github/workflows/release.yml` | Push of `v*` tags or manual `workflow_dispatch` (`patch`/`minor`/`major` or explicit version) | Derives SemVer `versionCode`, builds signed release APKs, syncs `app/build.gradle.kts`, updates `Update/Stable.json`, uses manual `CHANGELOG.md` sections or auto-generates them from Conventional Commits, and publishes a GitHub Release. |
 
 Required repository secrets for releases: `BASE_64_SIGNING_KEY`, `LOCAL_PROPERTIES`, `GIT_USERNAME`, `GIT_EMAIL`, `PERSONAL_GITHUB_TOKEN`.
 

@@ -177,7 +177,10 @@ object UpdateChecker {
             }
         }
 
-        if (!checking.compareAndSet(false, true)) return
+        if (!checking.compareAndSet(false, true)) {
+            onFinished?.invoke()
+            return
+        }
 
         val flowState = if (!silent && !inline && isActivityAlive(activity)) {
             mountFlow(activity, onSkipped).apply { step = UpdateFlowStep.Checking }
@@ -228,8 +231,10 @@ object UpdateChecker {
                         expectedSha256 = expectedSha256
                     )
                     onOutcome?.invoke(UpdateCheckOutcome.Available(available))
-                    val state = flowState ?: mountFlow(activity, onSkipped)
-                    state.step = available
+                    if (!inline) {
+                        val state = flowState ?: mountFlow(activity, onSkipped)
+                        state.step = available
+                    }
                 } else {
                     onOutcome?.invoke(UpdateCheckOutcome.UpToDate)
                     if (!silent && !inline) {

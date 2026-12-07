@@ -420,13 +420,13 @@
     <string name="download_status_retrying">दोबारा कोशिश हो रही है&#8230;</string>
     <string name="download_status_retrying_in">%1$d सेकंड में दोबारा कोशिश&#8230;</string>
     <string name="download_retry_hint">हो सकता है डाउनलोड लिंक की समय-सीमा खत्म हो गई हो. आइटम मेन्यू में &#8220;लिंक अपडेट करें&#8221; से इसे अपडेट करके देखें, या नया लिंक पाने के लिए &#8220;ब्राउज़र में लिंक अपडेट करें&#8221; इस्तेमाल करें.</string>
-    <string name="pref_updates_summary">अपने-आप जांच, मीटर्ड नेटवर्क और बीटा चैनल</string>
+    <string name="pref_updates_summary">अपने-आप जांच, मीटर्ड नेटवर्क और रिलीज़ नोट्स</string>
     <string name="check_update_on_launch_title">ऐप खुलने पर अपडेट जांचें</string>
     <string name="check_update_on_launch_summary">ऐप शुरू होने पर हर बार नए वर्शन की जांच अपने-आप करें</string>
     <string name="skip_update_on_metered_title">मोबाइल डेटा या मीटर्ड कनेक्शन पर, ऐप खुलने पर अपडेट न जांचें</string>
     <string name="skip_update_on_metered_summary">मीटर्ड या मोबाइल डेटा कनेक्शन इस्तेमाल करते समय, ऐप खुलने पर अपडेट की जांच न करें</string>
     <string name="check_for_updates_title">अपडेट जांचें</string>
-    <string name="check_for_updates_summary">नए स्टेबल या बीटा वर्शन की अभी जांच करें</string>
+    <string name="check_for_updates_summary">नए स्टेबल वर्शन की अभी जांच करें</string>
     <string name="view_changelog_title">बदलावों की सूची देखें</string>
     <string name="view_changelog_summary">देखें कि हर वर्शन में क्या नया है</string>
     <string name="about_section_contributors">योगदान देने वाले</string>

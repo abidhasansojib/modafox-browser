@@ -420,13 +420,13 @@
     <string name="download_status_retrying">Nagre-retry&#8230;</string>
     <string name="download_status_retrying_in">Magre-retry sa loob ng %1$ds&#8230;</string>
     <string name="download_retry_hint">Maaaring nag-expire na ang download link. Subukang i-update ito gamit ang &#8220;I-update ang download link&#8221; sa menu ng item, o gamitin ang &#8220;I-update ang download link sa browser&#8221; para makakuha ng bago.</string>
-    <string name="pref_updates_summary">Awtomatikong pag-check, metered network, at beta channel</string>
+    <string name="pref_updates_summary">Awtomatikong pag-check, metered network, at mga tala ng release</string>
     <string name="check_update_on_launch_title">I-check ang mga update sa pag-launch</string>
     <string name="check_update_on_launch_summary">Awtomatikong maghanap ng bagong bersyon tuwing bubuksan ang app</string>
     <string name="skip_update_on_metered_title">Laktawan ang pag-check ng update sa pag-launch kapag naka-mobile data o metered ang koneksyon</string>
     <string name="skip_update_on_metered_summary">Hindi magche-check ng update sa pag-launch kapag metered o mobile data ang gamit na koneksyon</string>
     <string name="check_for_updates_title">I-check ang mga update</string>
-    <string name="check_for_updates_summary">Tingnan ngayon kung may bagong stable o beta release</string>
+    <string name="check_for_updates_summary">Tingnan ngayon kung may bagong stable release</string>
     <string name="view_changelog_title">Tingnan ang Changelog</string>
     <string name="view_changelog_summary">Tingnan kung ano ang bago sa bawat release</string>
     <string name="about_section_contributors">MGA CONTRIBUTOR</string>

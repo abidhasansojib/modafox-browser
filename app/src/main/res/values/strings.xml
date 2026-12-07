@@ -435,13 +435,13 @@
     <string name="download_status_retrying">Retrying&#8230;</string>
     <string name="download_status_retrying_in">Retrying in %1$ds&#8230;</string>
     <string name="download_retry_hint">The download link may have expired  try updating it via the &#8220;Update link&#8221; option in the item menu, or use &#8220;Update link in browser&#8221; to grab a fresh one.</string>
-    <string name="pref_updates_summary">Automatic checks, metered networks, and the beta channel</string>
+    <string name="pref_updates_summary">Automatic checks, metered networks, and release notes</string>
     <string name="check_update_on_launch_title">Check for updates on launch</string>
     <string name="check_update_on_launch_summary">Automatically check for a new version each time the app starts</string>
     <string name="skip_update_on_metered_title">Skip update check on launch when on mobile data or metered connection</string>
     <string name="skip_update_on_metered_summary">Don\u2019t check for updates on launch when using a metered or mobile data connection</string>
     <string name="check_for_updates_title">Check for updates</string>
-    <string name="check_for_updates_summary">Check now for the latest stable or beta release</string>
+    <string name="check_for_updates_summary">Check now for the latest stable release</string>
     <string name="view_changelog_title">View Changelog</string>
     <string name="view_changelog_summary">See what\u2019s new in each release</string>
     <string name="about_section_contributors">Contributors</string>

@@ -420,13 +420,13 @@
     <string name="download_status_retrying">Nouvelle tentative&#8230;</string>
     <string name="download_status_retrying_in">Nouvelle tentative dans %1$d s&#8230;</string>
     <string name="download_retry_hint">Le lien de téléchargement a peut-être expiré. Essayez de le mettre à jour via l\'option &#8220;Mettre à jour le lien&#8221; du menu de l\'élément, ou utilisez &#8220;Mettre à jour le lien dans le navigateur&#8221; pour en obtenir un nouveau.</string>
-    <string name="pref_updates_summary">Vérifications automatiques, réseaux limités et canal bêta</string>
+    <string name="pref_updates_summary">Vérifications automatiques, réseaux limités et notes de version</string>
     <string name="check_update_on_launch_title">Rechercher des mises à jour au lancement</string>
     <string name="check_update_on_launch_summary">Rechercher automatiquement une nouvelle version à chaque démarrage de l\'application</string>
     <string name="skip_update_on_metered_title">Ignorer la recherche de mises à jour au lancement en cas de données mobiles ou de connexion limitée</string>
     <string name="skip_update_on_metered_summary">Ne pas rechercher de mises à jour au lancement lorsque vous utilisez une connexion limitée ou des données mobiles</string>
     <string name="check_for_updates_title">Rechercher des mises à jour</string>
-    <string name="check_for_updates_summary">Rechercher dès maintenant la dernière version stable ou bêta</string>
+    <string name="check_for_updates_summary">Rechercher dès maintenant la dernière version stable</string>
     <string name="view_changelog_title">Voir le journal des modifications</string>
     <string name="view_changelog_summary">Découvrez les nouveautés de chaque version</string>
     <string name="about_section_contributors">CONTRIBUTEURS</string>

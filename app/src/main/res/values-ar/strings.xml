@@ -436,13 +436,13 @@
     <string name="download_status_retrying">جارٍ إعادة المحاولة&#8230;</string>
     <string name="download_status_retrying_in">إعادة المحاولة بعد %1$d ث&#8230;</string>
     <string name="download_retry_hint">ربما انتهت صلاحية رابط التنزيل. جرّب تحديثه عبر خيار &#8220;تحديث الرابط&#8221; في قائمة العنصر، أو استخدم &#8220;تحديث الرابط في المتصفح&#8221; للحصول على رابط جديد.</string>
-    <string name="pref_updates_summary">الفحص التلقائي والشبكات المحدودة وقناة بيتا</string>
+    <string name="pref_updates_summary">الفحص التلقائي والشبكات المحدودة وسجل التغييرات</string>
     <string name="check_update_on_launch_title">التحقق من التحديثات عند التشغيل</string>
     <string name="check_update_on_launch_summary">التحقق تلقائيًا من وجود إصدار جديد في كل مرة يبدأ فيها التطبيق</string>
     <string name="skip_update_on_metered_title">تخطي التحقق من التحديثات عند التشغيل أثناء استخدام بيانات الجوال أو اتصال محدود</string>
     <string name="skip_update_on_metered_summary">عدم التحقق من التحديثات عند التشغيل أثناء استخدام اتصال محدود أو بيانات الجوال</string>
     <string name="check_for_updates_title">التحقق من التحديثات</string>
-    <string name="check_for_updates_summary">تحقق الآن من أحدث إصدار مستقر أو تجريبي</string>
+    <string name="check_for_updates_summary">تحقق الآن من أحدث إصدار مستقر</string>
     <string name="view_changelog_title">عرض سجل التغييرات</string>
     <string name="view_changelog_summary">اطّلع على الجديد في كل إصدار</string>
     <string name="about_section_contributors">المساهمون</string>
