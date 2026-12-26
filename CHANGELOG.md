@@ -2,6 +2,24 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.8.0
+
+### Features
+
+- **video:** Add video orientation setting and fix subtitle re-enable and YouTube CC sync
+- **sync:** Polish Send Tab delivery, notifications, and device management
+- **sync:** Add Firefox Account and Sync support
+
+### Bug Fixes
+
+- **sync:** Harden sync bridges, performance, caching, and UX
+- **extensions:** Open extension options pages and persist new installs
+
+### Performance
+
+- **app:** Reduce RAM footprint, drop unused deps, and speed up Synced Tabs
+- **update:** Use adaptive HTTP/1.1 parallel downloads and background service
+
 # v1.7.1
 
 ### Bug Fixes

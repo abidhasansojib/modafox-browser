@@ -1,17 +1,17 @@
 {
-  "version": "1.7.1",
-  "changelog": "### Bug Fixes\n\n- **video:** Ignore ambient and blurred backdrop canvases in subtitle overlay detection",
+  "version": "1.8.0",
+  "changelog": "### Features\n\n- **video:** Add video orientation setting and fix subtitle re-enable and YouTube CC sync\n- **sync:** Polish Send Tab delivery, notifications, and device management\n- **sync:** Add Firefox Account and Sync support\n\n### Bug Fixes\n\n- **sync:** Harden sync bridges, performance, caching, and UX\n- **extensions:** Open extension options pages and persist new installs\n\n### Performance\n\n- **app:** Reduce RAM footprint, drop unused deps, and speed up Synced Tabs\n- **update:** Use adaptive HTTP/1.1 parallel downloads and background service",
   "downloads": {
-    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.7.1/ModaFox-1.7.1-arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.7.1/ModaFox-1.7.1-armeabi-v7a.apk",
-    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.7.1/ModaFox-1.7.1-x86_64.apk",
-    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.7.1/ModaFox-1.7.1-universal.apk"
+    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.8.0/ModaFox-1.8.0-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.8.0/ModaFox-1.8.0-armeabi-v7a.apk",
+    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.8.0/ModaFox-1.8.0-x86_64.apk",
+    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.8.0/ModaFox-1.8.0-universal.apk"
   },
-  "versionCode": 1070199,
+  "versionCode": 1080099,
   "sha256": {
-    "arm64-v8a": "b4143bfdb8016fdf54d19cb00129792f24238c4183e359c9ca0bef6249e2016e",
-    "armeabi-v7a": "23affc6d6b9cf76b1194942050527edc2e111460956299715325355e5304572b",
-    "x86_64": "1638b953a94dcc358e3ccda52b1ca77243dd22c216844384273873a16e0b75cd",
-    "universal": "3a4461e53cd7a94be998df3d4a463c8546ef4688ab1b4bf1b0f9127133a4a09c"
+    "arm64-v8a": "bdee40a78c0badf7338e833931beb35d8b97cdeaa2aaf42b71c1bf2333d240d5",
+    "armeabi-v7a": "07bcf2f9d97e44d1378adddffc28ef64b77284298e0433975e63b0bd817acd7d",
+    "x86_64": "22e6fbef9470b92565eb308bb4cbc55cdf558fbf5c0d09715e4e53f795292802",
+    "universal": "6a1bc3486dbb9f77bd34e8bb02d9bbb7fe1dfb189922e605797005af4d360cad"
   }
 }
