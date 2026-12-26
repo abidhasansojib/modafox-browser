@@ -1,5 +1,7 @@
 package org.modafox.browser.browser
 
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -7,12 +9,14 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
+@Immutable
 internal data class MegaOffer(val link: org.modafox.browser.downloads.mega.MegaLink, val userAgent: String)
 
 internal enum class AddressBarPosition { TOP, BOTTOM }
 
 internal enum class SuggestionType { FIND_IN_PAGE, TAB, BOOKMARK, HISTORY, SUGGESTION }
 
+@Immutable
 internal data class SuggestionItem(
     val query: String,
     val displayText: String,
@@ -20,6 +24,7 @@ internal data class SuggestionItem(
     val tabId: String? = null
 )
 
+@Stable
 internal class MainUiState {
 
     var addressBarPosition by mutableStateOf(AddressBarPosition.TOP)

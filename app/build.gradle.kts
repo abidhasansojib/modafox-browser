@@ -207,8 +207,6 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("io.noties.markwon:core:4.6.2")
-    implementation("io.noties.markwon:image:4.6.2")
-    implementation("com.j256.simplemagic:simplemagic:1.17")
     implementation("com.caverock:androidsvg-aar:1.4")
     implementation("androidx.activity:activity-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")

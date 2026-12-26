@@ -2,6 +2,8 @@ package org.modafox.browser.browser.find
 
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -23,8 +25,10 @@ internal const val PREF_FIND_RECENT = "find_recent"
 internal const val FIND_MATCH_RGB = 0xFFD54F
 internal const val FIND_CURRENT_RGB = 0x38D878
 
+@Immutable
 internal data class FindHit(val before: String, val match: String, val after: String)
 
+@Stable
 internal class FindUiState {
     var open by mutableStateOf(false)
     var query by mutableStateOf("")

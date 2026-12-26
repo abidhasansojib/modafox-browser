@@ -1,9 +1,11 @@
 package org.modafox.browser.tabs
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
 import org.modafox.browser.R
 import java.util.UUID
 
+@Immutable
 data class TabGroup(
     val id: String = newTabGroupId(),
     val name: String,
