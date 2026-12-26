@@ -67,6 +67,8 @@ object SyncAccountManager {
     private const val AVATAR_CACHE_ENTRIES = 8
     private const val ACCOUNT_REFRESH_TTL_MS = 10 * 60 * 1000L
     private const val BOOKMARKS_DEBOUNCE_MS = 10_000L
+    private const val TABS_DEBOUNCE_MS = 15_000L
+    private const val TABS_AUTO_SYNC_COOLDOWN_MS = 45_000L
     private const val BROWSING_DEBOUNCE_MS = 30_000L
     private const val BROWSING_AUTO_SYNC_COOLDOWN_MS = 3 * 60 * 1000L
 
@@ -85,8 +87,14 @@ object SyncAccountManager {
     private val _summaryRevision = MutableStateFlow(0L)
     val summaryRevision: StateFlow<Long> = _summaryRevision.asStateFlow()
 
-    private val _remoteDeviceTabs = MutableStateFlow<List<SyncedDeviceTabs>>(emptyList())
-    val remoteDeviceTabs: StateFlow<List<SyncedDeviceTabs>> = _remoteDeviceTabs.asStateFlow()
+    private val _remoteDeviceTabs = MutableStateFlow<Pair<String, List<SyncedDeviceTabs>>>("" to emptyList())
+    val remoteDeviceTabs: StateFlow<Pair<String, List<SyncedDeviceTabs>>> = _remoteDeviceTabs.asStateFlow()
+
+    private val _lastTabsSyncedAtMs = MutableStateFlow(0L)
+    val lastTabsSyncedAtMs: StateFlow<Long> = _lastTabsSyncedAtMs.asStateFlow()
+
+    private val _isTabsSyncing = MutableStateFlow(false)
+    val isTabsSyncing: StateFlow<Boolean> = _isTabsSyncing.asStateFlow()
 
     private val _fallbackReceivedTabs = MutableSharedFlow<List<ReceivedTabNotification>>(extraBufferCapacity = 4)
     val fallbackReceivedTabs: SharedFlow<List<ReceivedTabNotification>> = _fallbackReceivedTabs.asSharedFlow()
@@ -131,17 +139,24 @@ object SyncAccountManager {
 
     fun cachedRemoteTabs(context: Context): List<SyncedDeviceTabs> {
         val profileId = ActiveProfile.id(context)
+        val (loadedFor, live) = _remoteDeviceTabs.value
+        if (loadedFor == profileId && live.isNotEmpty()) return live
         val cached = SyncStorage.loadCachedRemoteTabs(context, profileId)
-        if (_remoteDeviceTabs.value.isEmpty() && cached.isNotEmpty()) {
-            _remoteDeviceTabs.value = cached
+        if (loadedFor != profileId) {
+            _remoteDeviceTabs.value = profileId to cached
         }
-        return _remoteDeviceTabs.value.ifEmpty { cached }
+        return cached
     }
 
     internal fun updateRemoteDeviceTabs(profileId: String, tabs: List<SyncedDeviceTabs>) {
         if (loadedProfileId == null || loadedProfileId == profileId) {
-            _remoteDeviceTabs.value = tabs
+            _remoteDeviceTabs.value = profileId to tabs
+            _lastTabsSyncedAtMs.value = System.currentTimeMillis()
         }
+    }
+
+    internal fun setTabsSyncing(syncing: Boolean) {
+        _isTabsSyncing.value = syncing
     }
 
     internal fun currentDeviceIdOrNull(profileId: String): String? =
@@ -389,7 +404,7 @@ object SyncAccountManager {
                     currentFxaState = FxaState.Disconnected
                 }
             }
-            _remoteDeviceTabs.value = emptyList()
+            _remoteDeviceTabs.value = profileId to emptyList()
             _uiState.value = SyncUiState(
                 profileId = profileId,
                 profileName = profileMeta.name,
@@ -438,7 +453,7 @@ object SyncAccountManager {
                 )
             }
         }
-        _remoteDeviceTabs.value = SyncStorage.loadCachedRemoteTabs(app, profileId)
+        _remoteDeviceTabs.value = profileId to SyncStorage.loadCachedRemoteTabs(app, profileId)
 
         withContext(Dispatchers.IO) {
             mutex.withLock {
@@ -783,14 +798,22 @@ object SyncAccountManager {
 
         val now = System.currentTimeMillis()
         val hasBookmarks = "bookmarks" in engineSet
-        val delayMs = if (hasBookmarks) {
-            BOOKMARKS_DEBOUNCE_MS
-        } else {
-            val remainingCooldown = engineSet.maxOfOrNull { eng ->
-                val lastAt = lastAutoSyncAtMsByProfileEngine["$profileId:$eng"] ?: 0L
-                (BROWSING_AUTO_SYNC_COOLDOWN_MS - (now - lastAt)).coerceAtLeast(0L)
-            } ?: 0L
-            maxOf(BROWSING_DEBOUNCE_MS, remainingCooldown)
+        val hasTabsOnly = !hasBookmarks && engineSet.size == 1 && "tabs" in engineSet
+        val delayMs = when {
+            hasBookmarks -> BOOKMARKS_DEBOUNCE_MS
+            hasTabsOnly -> {
+                val lastAt = lastAutoSyncAtMsByProfileEngine["$profileId:tabs"] ?: 0L
+                val remaining = (TABS_AUTO_SYNC_COOLDOWN_MS - (now - lastAt)).coerceAtLeast(0L)
+                maxOf(TABS_DEBOUNCE_MS, remaining)
+            }
+            else -> {
+                val remainingCooldown = engineSet.maxOfOrNull { eng ->
+                    val cooldown = if (eng == "tabs") TABS_AUTO_SYNC_COOLDOWN_MS else BROWSING_AUTO_SYNC_COOLDOWN_MS
+                    val lastAt = lastAutoSyncAtMsByProfileEngine["$profileId:$eng"] ?: 0L
+                    (cooldown - (now - lastAt)).coerceAtLeast(0L)
+                } ?: 0L
+                maxOf(BROWSING_DEBOUNCE_MS, remainingCooldown)
+            }
         }
 
         synchronized(debouncedSyncJobsByProfile) {
@@ -828,7 +851,9 @@ object SyncAccountManager {
     ): SyncRunOutcome {
         val app = context.applicationContext
         val profileId = ActiveProfile.id(app)
-        loadForProfile(app, profileId, forceRefresh = false)
+        if (onlyEngines == null) {
+            loadForProfile(app, profileId, forceRefresh = false)
+        }
         val outcome = SyncEngine.syncProfile(app, profileId, reason, onlyEngines)
         if (onlyEngines == null && !outcome.authError) {
             refreshAccount(app)
@@ -1106,7 +1131,8 @@ object SyncAccountManager {
                 lastCommandPollAtMsByProfile.remove(profileId)
                 lastAutoSyncAtMsByProfileEngine.keys.removeIf { it.startsWith("$profileId:") }
                 cachedCurrentDeviceId = null
-                _remoteDeviceTabs.value = emptyList()
+                _remoteDeviceTabs.value = "" to emptyList()
+                _lastTabsSyncedAtMs.value = 0L
                 bumpSummaryRevision()
                 refreshForegroundPolling(app)
                 if (_uiState.value.profileId == profileId) {

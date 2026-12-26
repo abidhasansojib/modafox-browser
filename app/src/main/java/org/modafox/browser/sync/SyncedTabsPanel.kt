@@ -79,7 +79,7 @@ import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatRelativeTimestamp
 
-private const val AUTO_REFRESH_AGE_MS = 60_000L
+private const val AUTO_REFRESH_THROTTLE_MS = 5_000L
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,14 +91,15 @@ internal fun SyncedTabsPanel(
     val context = LocalContext.current
     val colors = LocalModaFoxColors.current
     val scope = rememberCoroutineScope()
-    val uiState by SyncAccountManager.uiState.collectAsState()
+    val isTabsSyncing by SyncAccountManager.isTabsSyncing.collectAsState()
+    val lastTabsSyncedAtMs by SyncAccountManager.lastTabsSyncedAtMs.collectAsState()
     val syncRevision by SyncAccountManager.summaryRevision.collectAsState()
-    val remoteDevices by SyncAccountManager.remoteDeviceTabs.collectAsState()
+    val remotePair by SyncAccountManager.remoteDeviceTabs.collectAsState()
     val activeProfileId = remember(syncRevision) { ActiveProfile.id(context) }
     var cachedDevices by remember(activeProfileId) { mutableStateOf<List<SyncedDeviceTabs>>(emptyList()) }
-    val devices = remember(remoteDevices, cachedDevices, uiState.profileId, activeProfileId) {
-        if (uiState.profileId == activeProfileId && remoteDevices.isNotEmpty()) {
-            remoteDevices
+    val devices = remember(remotePair, cachedDevices, activeProfileId) {
+        if (remotePair.first == activeProfileId) {
+            remotePair.second
         } else {
             cachedDevices
         }
@@ -110,8 +111,8 @@ internal fun SyncedTabsPanel(
             SyncAccountManager.cachedRemoteTabs(context)
         }
         cachedDevices = loadedCache
-        val lastSynced = SyncAccountManager.activeSummary(context).lastSyncedAtMs
-        if (loadedCache.isEmpty() || System.currentTimeMillis() - lastSynced > AUTO_REFRESH_AGE_MS) {
+        val now = System.currentTimeMillis()
+        if (loadedCache.isEmpty() || now - SyncAccountManager.lastTabsSyncedAtMs.value > AUTO_REFRESH_THROTTLE_MS) {
             SyncAccountManager.syncNow(
                 context = context,
                 reason = SyncReason.USER,
@@ -121,7 +122,7 @@ internal fun SyncedTabsPanel(
     }
 
     val triggerSync: () -> Unit = {
-        if (!uiState.isSyncing) {
+        if (!isTabsSyncing) {
             scope.launch {
                 SyncAccountManager.syncNow(
                     context = context,
@@ -147,10 +148,10 @@ internal fun SyncedTabsPanel(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold
                 )
-                val lastSynced = uiState.lastSyncedAtMs.takeIf { it > 0L }
+                val lastSynced = lastTabsSyncedAtMs.takeIf { it > 0L }
                     ?: SyncAccountManager.activeSummary(context).lastSyncedAtMs
                 val subtitle = when {
-                    uiState.isSyncing -> stringResource(R.string.sync_status_syncing)
+                    isTabsSyncing -> stringResource(R.string.sync_status_syncing)
                     lastSynced > 0L -> stringResource(R.string.sync_status_synced_time, formatRelativeTimestamp(lastSynced))
                     else -> stringResource(R.string.sync_synced_tabs_subtitle)
                 }
@@ -164,7 +165,7 @@ internal fun SyncedTabsPanel(
             }
             FilledTonalButton(
                 onClick = triggerSync,
-                enabled = !uiState.isSyncing,
+                enabled = !isTabsSyncing,
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
                     containerColor = colors.primary.copy(alpha = 0.12f),
@@ -172,7 +173,7 @@ internal fun SyncedTabsPanel(
                 ),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
             ) {
-                if (uiState.isSyncing) {
+                if (isTabsSyncing) {
                     CircularProgressIndicator(
                         strokeWidth = 2.dp,
                         color = colors.primary,
@@ -191,7 +192,7 @@ internal fun SyncedTabsPanel(
         }
 
         PullToRefreshBox(
-            isRefreshing = uiState.isSyncing,
+            isRefreshing = isTabsSyncing,
             onRefresh = triggerSync,
             modifier = Modifier
                 .weight(1f)

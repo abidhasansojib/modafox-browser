@@ -80,21 +80,23 @@ object SyncEngine {
         }
 
         syncMutex.withLock {
+            val syncBookmarks = "bookmarks" in requestedEngines
+            val syncHistory = "history" in requestedEngines
+            val syncTabs = "tabs" in requestedEngines
             SyncAccountManager.setSyncingState(profileId, isSyncing = true, errorMessage = null)
+            if (syncTabs) SyncAccountManager.setTabsSyncing(true)
             try {
                 SyncViaductClient.ensureInitialized()
-                val places = ensurePlacesLocked(app, profileId)
-                val tabs = ensureTabsLocked(app, profileId)
+                val places = if (syncBookmarks || syncHistory) {
+                    ensurePlacesLocked(app, profileId).also { it.registerWithSyncManager() }
+                } else null
+                val tabs = if (syncTabs) {
+                    ensureTabsLocked(app, profileId).also { it.registerWithSyncManager() }
+                } else null
                 val manager = ensureSyncManagerLocked()
-                places.registerWithSyncManager()
-                tabs.registerWithSyncManager()
-
-                val syncBookmarks = "bookmarks" in requestedEngines
-                val syncHistory = "history" in requestedEngines
-                val syncTabs = "tabs" in requestedEngines
 
                 // Phase A: Push local ModaFox edits into Places & Tabs SQLite before running Sync 1.5.
-                if (syncBookmarks || syncHistory) {
+                if (places != null) {
                     val writer = places.getWriter()
                     if (syncBookmarks) {
                         BookmarksSyncBridge.pushLocalChanges(app, profileId, writer)
@@ -103,7 +105,7 @@ object SyncEngine {
                         HistorySyncBridge.pushLocalChanges(app, profileId, writer)
                     }
                 }
-                if (syncTabs) {
+                if (tabs != null) {
                     TabsSyncBridge.pushLocalTabs(app, profileId, tabs)
                 }
 
@@ -133,8 +135,8 @@ object SyncEngine {
                 }
 
                 // Phase C: Pull reconciled Places & Tabs state back into ModaFox DBs for every engine that succeeded.
-                if ((syncBookmarks && "bookmarks" in result.successful) ||
-                    (syncHistory && "history" in result.successful)
+                if (places != null && ((syncBookmarks && "bookmarks" in result.successful) ||
+                    (syncHistory && "history" in result.successful))
                 ) {
                     val reader = places.openReader()
                     try {
@@ -148,7 +150,7 @@ object SyncEngine {
                         runQuietly { reader.close() }
                     }
                 }
-                if (syncTabs && "tabs" in result.successful) {
+                if (tabs != null && "tabs" in result.successful) {
                     val deviceId = SyncAccountManager.currentDeviceIdOrNull(profileId)
                     TabsSyncBridge.pullRemoteTabs(app, profileId, deviceId, tabs)
                 }
@@ -182,6 +184,8 @@ object SyncEngine {
                 val msg = err.message?.takeIf { it.isNotBlank() } ?: app.getString(R.string.sync_error_generic)
                 SyncAccountManager.setSyncingState(profileId, isSyncing = false, errorMessage = msg)
                 SyncRunOutcome(succeeded = false, errorMessage = msg)
+            } finally {
+                if (syncTabs) SyncAccountManager.setTabsSyncing(false)
             }
         }
     }
