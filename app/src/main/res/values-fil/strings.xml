@@ -2417,6 +2417,8 @@
     <string name="sync_synced_tabs_subtitle">Mga bukas na tab mula sa iba mo pang device</string>
     <string name="sync_synced_tabs_empty_title">Wala pang naka-sync na tab</string>
     <string name="sync_synced_tabs_empty_summary">Magbukas ng mga tab sa Firefox sa iyong computer o ibang device, pagkatapos ay i-tap ang I-sync ngayon.</string>
+    <string name="sync_synced_tabs_open_all">Buksan lahat</string>
+    <string name="sync_devices_manage_action">Pamahalaan</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d tab</item>
         <item quantity="other">%d na tab</item>

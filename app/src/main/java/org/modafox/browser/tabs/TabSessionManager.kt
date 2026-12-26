@@ -101,12 +101,17 @@ object TabSessionManager {
     fun saveAsync(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
         invalidatePreload()
         val appContext = context.applicationContext
-        val signature = tabs.map { "${it.profileId}|${it.url}|${it.title}|${it.isPinned}" }.hashCode()
-        val tabsChanged = signature != lastSavedTabsSignature
-        lastSavedTabsSignature = signature
         writer.execute {
             runQuietly { saveInternal(appContext, tabs, groups) }
-            if (tabsChanged) {
+            var signature = 1
+            for (tab in tabs) {
+                signature = 31 * signature + tab.profileId.hashCode()
+                signature = 31 * signature + tab.url.hashCode()
+                signature = 31 * signature + tab.title.hashCode()
+                signature = 31 * signature + if (tab.isPinned) 1231 else 1237
+            }
+            if (signature != lastSavedTabsSignature) {
+                lastSavedTabsSignature = signature
                 org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(appContext, "tabs")
             }
         }

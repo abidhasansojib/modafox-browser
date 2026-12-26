@@ -15,6 +15,7 @@ internal object HistorySyncBridge {
     private const val INITIAL_PUSH_LIMIT = 500
     private const val PULL_MAX_ITEMS = 1000
     private val INITIAL_PULL_WINDOW_MS = TimeUnit.DAYS.toMillis(90)
+    private val INCREMENTAL_OVERLAP_MS = TimeUnit.HOURS.toMillis(24)
 
     private val EXCLUDED_VISIT_TYPES = listOf(
         VisitType.EMBED,
@@ -64,7 +65,12 @@ internal object HistorySyncBridge {
 
     fun pullRemoteHistory(context: Context, profileId: String, reader: PlacesReaderConnection) {
         val now = System.currentTimeMillis()
-        val startMs = (now - INITIAL_PULL_WINDOW_MS).coerceAtLeast(0L)
+        val lastSyncedAt = SyncStorage.getLastSyncedAt(context, profileId)
+        val startMs = if (lastSyncedAt > 0L) {
+            (lastSyncedAt - INCREMENTAL_OVERLAP_MS).coerceAtLeast(0L)
+        } else {
+            (now - INITIAL_PULL_WINDOW_MS).coerceAtLeast(0L)
+        }
         val rawVisits = runCatching {
             reader.getVisitInfos(
                 start = startMs,
@@ -84,10 +90,11 @@ internal object HistorySyncBridge {
             .forEach { visit ->
                 val url = visit.url.trim()
                 val title = visit.title.orEmpty().trim()
+                val clampedTs = visit.timestamp.coerceAtMost(now)
                 val prev = latestByUrl[url]
                 if (prev == null) {
                     if (latestByUrl.size < PULL_MAX_ITEMS) {
-                        latestByUrl[url] = HistoryItem(query = url, title = title, timestamp = visit.timestamp)
+                        latestByUrl[url] = HistoryItem(query = url, title = title, timestamp = clampedTs)
                     }
                 } else if (prev.title.isBlank() && title.isNotBlank()) {
                     latestByUrl[url] = prev.copy(title = title)
@@ -96,7 +103,7 @@ internal object HistorySyncBridge {
 
         if (latestByUrl.isNotEmpty()) {
             SearchHistoryManager.mergeSyncedVisits(context, profileId, latestByUrl.values.toList())
-            val maxPulledTs = latestByUrl.values.maxOfOrNull { it.timestamp } ?: 0L
+            val maxPulledTs = (latestByUrl.values.maxOfOrNull { it.timestamp } ?: 0L).coerceAtMost(now)
             val currentPushTs = SyncStorage.getLastHistoryPushAt(context, profileId)
             if (maxPulledTs > currentPushTs) {
                 SyncStorage.setLastHistoryPushAt(context, profileId, maxPulledTs)

@@ -10,6 +10,8 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import mozilla.appservices.syncmanager.SyncReason
 import org.modafox.browser.profiles.ActiveProfile
+import org.modafox.browser.profiles.ProfileRepository
+import org.modafox.browser.profiles.WebProfiles
 import java.util.concurrent.TimeUnit
 
 class SyncWorker(
@@ -48,12 +50,28 @@ class SyncWorker(
     }
 
     companion object {
-        private const val WORK_NAME = "modafox_firefox_sync_periodic"
+        private const val LEGACY_WORK_NAME = "modafox_firefox_sync_periodic"
         private const val KEY_PROFILE_ID = "profile_id"
+
+        private fun workNameFor(profileId: String): String =
+            "modafox_firefox_sync_periodic_$profileId"
+
+        fun rescheduleAllProfiles(context: Context) {
+            val app = context.applicationContext
+            WorkManager.getInstance(app).cancelUniqueWork(LEGACY_WORK_NAME)
+            val ids = buildList {
+                add(WebProfiles.DEFAULT_ID)
+                ProfileRepository.all(app)
+                    .filterNot { it.temporary }
+                    .forEach { add(it.id) }
+            }
+            ids.forEach { reschedule(app, it) }
+        }
 
         fun reschedule(context: Context, profileId: String = ActiveProfile.id(context)) {
             val app = context.applicationContext
             val workManager = WorkManager.getInstance(app)
+            val workName = workNameFor(profileId)
             val summary = SyncStorage.loadProfileSummary(app, profileId)
             val prefs = SyncStorage.loadSyncPreferences(app, profileId)
             if (!summary.isSignedIn ||
@@ -61,7 +79,7 @@ class SyncWorker(
                 prefs.frequency == SyncFrequency.MANUAL ||
                 prefs.enabledEngines().isEmpty()
             ) {
-                workManager.cancelUniqueWork(WORK_NAME)
+                workManager.cancelUniqueWork(workName)
                 return
             }
 
@@ -76,14 +94,14 @@ class SyncWorker(
                 .build()
 
             workManager.enqueueUniquePeriodicWork(
-                WORK_NAME,
+                workName,
                 ExistingPeriodicWorkPolicy.UPDATE,
                 request
             )
         }
 
-        fun cancel(context: Context) {
-            WorkManager.getInstance(context.applicationContext).cancelUniqueWork(WORK_NAME)
+        fun cancel(context: Context, profileId: String = ActiveProfile.id(context)) {
+            WorkManager.getInstance(context.applicationContext).cancelUniqueWork(workNameFor(profileId))
         }
     }
 }

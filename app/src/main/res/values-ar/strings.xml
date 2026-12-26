@@ -2473,6 +2473,8 @@
     <string name="sync_synced_tabs_subtitle">علامات التبويب المفتوحة من أجهزتك الأخرى</string>
     <string name="sync_synced_tabs_empty_title">لا توجد علامات تبويب متزامنة بعد</string>
     <string name="sync_synced_tabs_empty_summary">افتح علامات تبويب في Firefox على حاسوبك أو جهاز آخر، ثم اضغط على المزامنة الآن.</string>
+    <string name="sync_synced_tabs_open_all">فتح الكل</string>
+    <string name="sync_devices_manage_action">إدارة</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">علامة تبويب واحدة</item>
         <item quantity="other">%d علامات تبويب</item>

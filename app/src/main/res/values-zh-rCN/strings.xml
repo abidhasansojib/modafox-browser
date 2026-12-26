@@ -2338,6 +2338,8 @@
     <string name="sync_synced_tabs_subtitle">来自您其他设备的打开标签页</string>
     <string name="sync_synced_tabs_empty_title">暂无同步的标签页</string>
     <string name="sync_synced_tabs_empty_summary">在电脑或其他设备的 Firefox 中打开标签页，然后点击“立即同步”。</string>
+    <string name="sync_synced_tabs_open_all">全部打开</string>
+    <string name="sync_devices_manage_action">管理</string>
     <plurals name="sync_device_tab_count">
         <item quantity="other">%d 个标签页</item>
     </plurals>

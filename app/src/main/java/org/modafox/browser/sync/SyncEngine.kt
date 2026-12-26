@@ -1,7 +1,10 @@
 package org.modafox.browser.sync
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -35,6 +38,7 @@ internal data class SyncAuthCredentials(
 
 object SyncEngine {
 
+    private val trimScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val syncMutex = Mutex()
     private var openProfileId: String? = null
     private var placesApi: PlacesApi? = null
@@ -209,6 +213,19 @@ object SyncEngine {
             deviceSettings = creds.deviceSettings
         )
         return manager.sync(params)
+    }
+
+    fun trimMemory() {
+        if (placesApi == null && tabsStore == null) return
+        trimScope.launch {
+            if (syncMutex.tryLock()) {
+                try {
+                    closeOpenStoresLocked()
+                } finally {
+                    syncMutex.unlock()
+                }
+            }
+        }
     }
 
     internal suspend fun resetProfileState(context: Context, profileId: String) = withContext(Dispatchers.IO) {

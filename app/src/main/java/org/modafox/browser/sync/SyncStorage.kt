@@ -14,6 +14,7 @@ import java.io.File
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -28,6 +29,9 @@ internal object SyncStorage {
     private const val GCM_TAG_BITS = 128
     private const val ENC_PREFIX = "v1:"
     private const val MAX_PENDING_HISTORY_DELETES = 2000
+
+    private val summaryCache = ConcurrentHashMap<String, SyncProfileSummary>()
+    private val syncPrefsCache = ConcurrentHashMap<String, SyncPreferences>()
 
     private fun prefs(context: Context): SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -164,6 +168,7 @@ internal object SyncStorage {
     fun saveFxaJson(context: Context, profileId: String, json: String) {
         val encoded = encrypt(json) ?: return
         prefs(context).edit().putString(keyState(profileId), encoded).apply()
+        summaryCache.remove(profileId)
     }
 
     fun clearFxaJson(context: Context, profileId: String) {
@@ -176,6 +181,7 @@ internal object SyncStorage {
             .remove(keyDeletedHistoryUrls(profileId))
             .remove(keyCachedRemoteTabs(profileId))
             .apply()
+        summaryCache.remove(profileId)
     }
 
     fun loadSyncManagerState(context: Context, profileId: String): String? {
@@ -196,21 +202,29 @@ internal object SyncStorage {
     }
 
     fun loadSyncPreferences(context: Context, profileId: String): SyncPreferences {
-        val raw = prefs(context).getString(keySyncPrefs(profileId), null) ?: return SyncPreferences()
-        return runCatching {
-            val obj = JSONObject(raw)
-            SyncPreferences(
-                bookmarksEnabled = obj.optBoolean("bookmarks", true),
-                historyEnabled = obj.optBoolean("history", true),
-                tabsEnabled = obj.optBoolean("tabs", true),
-                sendTabEnabled = obj.optBoolean("sendTab", true),
-                frequency = SyncFrequency.fromName(obj.optString("frequency", SyncFrequency.HOURS_1.name)),
-                wifiOnly = obj.optBoolean("wifiOnly", false)
-            )
-        }.getOrDefault(SyncPreferences())
+        syncPrefsCache[profileId]?.let { return it }
+        val raw = prefs(context).getString(keySyncPrefs(profileId), null)
+        val parsed = if (raw == null) {
+            SyncPreferences()
+        } else {
+            runCatching {
+                val obj = JSONObject(raw)
+                SyncPreferences(
+                    bookmarksEnabled = obj.optBoolean("bookmarks", true),
+                    historyEnabled = obj.optBoolean("history", true),
+                    tabsEnabled = obj.optBoolean("tabs", true),
+                    sendTabEnabled = obj.optBoolean("sendTab", true),
+                    frequency = SyncFrequency.fromName(obj.optString("frequency", SyncFrequency.HOURS_1.name)),
+                    wifiOnly = obj.optBoolean("wifiOnly", false)
+                )
+            }.getOrDefault(SyncPreferences())
+        }
+        syncPrefsCache[profileId] = parsed
+        return parsed
     }
 
     fun saveSyncPreferences(context: Context, profileId: String, syncPrefs: SyncPreferences) {
+        syncPrefsCache[profileId] = syncPrefs
         val obj = JSONObject()
             .put("bookmarks", syncPrefs.bookmarksEnabled)
             .put("history", syncPrefs.historyEnabled)
@@ -226,6 +240,7 @@ internal object SyncStorage {
 
     fun setLastSyncedAt(context: Context, profileId: String, timestampMs: Long) {
         prefs(context).edit().putLong(keyLastSyncAt(profileId), timestampMs).apply()
+        summaryCache.computeIfPresent(profileId) { _, prev -> prev.copy(lastSyncedAtMs = timestampMs) }
     }
 
     fun getLastHistoryPushAt(context: Context, profileId: String): Long =
@@ -318,6 +333,7 @@ internal object SyncStorage {
                 .put("isDefaultAvatar", profile.isDefaultAvatar)
         }
         prefs(context).edit().putString(keyMeta(profileId), obj.toString()).apply()
+        summaryCache.remove(profileId)
     }
 
     fun loadCachedProfile(context: Context, profileId: String): SyncAccountProfile? {
@@ -338,12 +354,13 @@ internal object SyncStorage {
     }
 
     fun loadProfileSummary(context: Context, profileId: String): SyncProfileSummary {
+        summaryCache[profileId]?.let { return it }
         val p = prefs(context)
         val hasState = !p.getString(keyState(profileId), null).isNullOrBlank()
         val raw = p.getString(keyMeta(profileId), null)
         val lastSynced = p.getLong(keyLastSyncAt(profileId), 0L)
-        if (!hasState || raw == null) {
-            return SyncProfileSummary(
+        val loaded = if (!hasState || raw == null) {
+            SyncProfileSummary(
                 profileId = profileId,
                 isSignedIn = false,
                 hasAuthIssues = false,
@@ -353,26 +370,31 @@ internal object SyncStorage {
                 lastRefreshedAtMs = 0L,
                 lastSyncedAtMs = 0L
             )
+        } else {
+            runCatching {
+                val obj = JSONObject(raw)
+                SyncProfileSummary(
+                    profileId = profileId,
+                    isSignedIn = obj.optBoolean("signedIn", true),
+                    hasAuthIssues = obj.optBoolean("authIssues", false),
+                    email = obj.optString("email", "").takeIf { it.isNotBlank() && it != "null" },
+                    displayName = obj.optString("displayName", "").takeIf { it.isNotBlank() && it != "null" },
+                    avatarUrl = obj.optString("avatarUrl", "").takeIf { it.isNotBlank() && it != "null" },
+                    lastRefreshedAtMs = obj.optLong("refreshedAtMs", 0L),
+                    lastSyncedAtMs = lastSynced,
+                    isDefaultAvatar = obj.optBoolean("isDefaultAvatar", false)
+                )
+            }.getOrElse {
+                SyncProfileSummary(profileId, hasState, false, null, null, null, 0L, lastSynced)
+            }
         }
-        return runCatching {
-            val obj = JSONObject(raw)
-            SyncProfileSummary(
-                profileId = profileId,
-                isSignedIn = obj.optBoolean("signedIn", true),
-                hasAuthIssues = obj.optBoolean("authIssues", false),
-                email = obj.optString("email", "").takeIf { it.isNotBlank() && it != "null" },
-                displayName = obj.optString("displayName", "").takeIf { it.isNotBlank() && it != "null" },
-                avatarUrl = obj.optString("avatarUrl", "").takeIf { it.isNotBlank() && it != "null" },
-                lastRefreshedAtMs = obj.optLong("refreshedAtMs", 0L),
-                lastSyncedAtMs = lastSynced,
-                isDefaultAvatar = obj.optBoolean("isDefaultAvatar", false)
-            )
-        }.getOrElse {
-            SyncProfileSummary(profileId, hasState, false, null, null, null, 0L, lastSynced)
-        }
+        summaryCache[profileId] = loaded
+        return loaded
     }
 
     fun clearProfile(context: Context, profileId: String) {
+        summaryCache.remove(profileId)
+        syncPrefsCache.remove(profileId)
         prefs(context).edit()
             .remove(keyState(profileId))
             .remove(keyMeta(profileId))

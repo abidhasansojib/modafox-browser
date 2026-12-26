@@ -2365,6 +2365,8 @@
     <string name="sync_synced_tabs_subtitle">Onglets ouverts sur vos autres appareils</string>
     <string name="sync_synced_tabs_empty_title">Aucun onglet synchronisé</string>
     <string name="sync_synced_tabs_empty_summary">Ouvrez des onglets dans Firefox sur votre ordinateur ou un autre appareil, puis appuyez sur Synchroniser maintenant.</string>
+    <string name="sync_synced_tabs_open_all">Tout ouvrir</string>
+    <string name="sync_devices_manage_action">Gérer</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d onglet</item>
         <item quantity="other">%d onglets</item>

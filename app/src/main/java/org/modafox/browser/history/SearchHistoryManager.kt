@@ -197,6 +197,7 @@ object SearchHistoryManager {
         )
         if (deleted > 0) {
             org.modafox.browser.sync.SyncStorage.recordDeletedHistoryUrls(context, profileId, toDelete)
+            org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "history")
             bumpRevision()
         }
     }
@@ -207,6 +208,7 @@ object SearchHistoryManager {
         val deleted = db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, IN_PROFILE, arrayOf(profileId))
         if (deleted > 0) {
             org.modafox.browser.sync.SyncStorage.recordDeletedHistoryUrls(context, profileId, toDelete)
+            org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "history")
             bumpRevision()
         }
     }
