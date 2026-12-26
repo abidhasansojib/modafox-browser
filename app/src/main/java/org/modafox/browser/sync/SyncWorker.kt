@@ -28,16 +28,23 @@ class SyncWorker(
             return Result.success()
         }
         val prefs = SyncStorage.loadSyncPreferences(applicationContext, profileId)
-        if (prefs.frequency == SyncFrequency.MANUAL || prefs.enabledEngines().isEmpty()) {
+        val shouldSyncData = prefs.frequency != SyncFrequency.MANUAL && prefs.enabledEngines().isNotEmpty()
+        val shouldPollSendTab = prefs.sendTabEnabled
+        if (!shouldSyncData && !shouldPollSendTab) {
             return Result.success()
         }
 
-        val outcome = SyncEngine.syncProfile(
-            context = applicationContext,
-            profileId = profileId,
-            reason = SyncReason.SCHEDULED
-        )
-        if (!outcome.authError && prefs.sendTabEnabled) {
+        val outcome = if (shouldSyncData) {
+            SyncEngine.syncProfile(
+                context = applicationContext,
+                profileId = profileId,
+                reason = SyncReason.SCHEDULED
+            )
+        } else {
+            SyncRunOutcome(succeeded = true)
+        }
+
+        if (!outcome.authError && shouldPollSendTab) {
             val received = SyncAccountManager.pollIncomingCommands(applicationContext, profileId)
             if (received.isNotEmpty()) {
                 SendTabNotifications.showReceivedTabs(applicationContext, received)
@@ -52,6 +59,7 @@ class SyncWorker(
     companion object {
         private const val LEGACY_WORK_NAME = "modafox_firefox_sync_periodic"
         private const val KEY_PROFILE_ID = "profile_id"
+        private const val SEND_TAB_ONLY_INTERVAL_MINUTES = 30L
 
         private fun workNameFor(profileId: String): String =
             "modafox_firefox_sync_periodic_$profileId"
@@ -74,16 +82,18 @@ class SyncWorker(
             val workName = workNameFor(profileId)
             val summary = SyncStorage.loadProfileSummary(app, profileId)
             val prefs = SyncStorage.loadSyncPreferences(app, profileId)
-            if (!summary.isSignedIn ||
-                summary.hasAuthIssues ||
-                prefs.frequency == SyncFrequency.MANUAL ||
-                prefs.enabledEngines().isEmpty()
-            ) {
+            val shouldSyncData = prefs.frequency != SyncFrequency.MANUAL && prefs.enabledEngines().isNotEmpty()
+            val shouldPollSendTab = prefs.sendTabEnabled
+            if (!summary.isSignedIn || summary.hasAuthIssues || (!shouldSyncData && !shouldPollSendTab)) {
                 workManager.cancelUniqueWork(workName)
                 return
             }
 
-            val intervalMinutes = prefs.frequency.intervalMinutes.coerceAtLeast(15L)
+            val intervalMinutes = if (shouldSyncData) {
+                prefs.frequency.intervalMinutes.coerceAtLeast(15L)
+            } else {
+                SEND_TAB_ONLY_INTERVAL_MINUTES
+            }
             val networkType = if (prefs.wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
             val constraints = Constraints.Builder()
                 .setRequiredNetworkType(networkType)

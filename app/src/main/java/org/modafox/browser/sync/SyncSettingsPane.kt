@@ -25,9 +25,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceManager
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import mozilla.appservices.syncmanager.SyncReason
 import org.modafox.browser.R
@@ -121,24 +119,6 @@ fun SyncSettingsPane(activity: SettingsActivity) {
         SyncAccountManager.loadForActiveProfile(activity, forceRefresh = false)
     }
 
-    LaunchedEffect(lifecycleOwner, state.connectionState, state.syncPreferences.sendTabEnabled) {
-        if (state.connectionState != SyncConnectionState.CONNECTED || !state.syncPreferences.sendTabEnabled) return@LaunchedEffect
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            var idlePolls = 0
-            while (true) {
-                val received = SyncAccountManager.pollIncomingCommands(activity, throttleMs = 5_000L)
-                presentReceivedTabs(received)
-                idlePolls = if (received.isNotEmpty()) 0 else (idlePolls + 1).coerceAtMost(12)
-                val intervalMs = when {
-                    SyncAccountManager.isPowerSaveMode(activity) -> 60_000L
-                    idlePolls >= 12 -> 45_000L
-                    else -> 15_000L
-                }
-                delay(intervalMs)
-            }
-        }
-    }
-
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
@@ -219,6 +199,16 @@ fun SyncSettingsPane(activity: SettingsActivity) {
         onManageAccountClick = {
             scope.launch {
                 val url = SyncAccountManager.manageAccountUrl(activity)
+                    ?: SyncAccountManager.effectiveContentOrigin(activity)
+                val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    .setClass(activity, MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+                activity.startActivity(openIntent)
+            }
+        },
+        onManageDevicesClick = {
+            scope.launch {
+                val url = SyncAccountManager.manageDevicesUrl(activity)
                     ?: SyncAccountManager.effectiveContentOrigin(activity)
                 val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                     .setClass(activity, MainActivity::class.java)

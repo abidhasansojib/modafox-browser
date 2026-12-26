@@ -194,6 +194,7 @@ internal fun SyncSettingsScreen(
     onUpdateSyncPreferences: (SyncPreferences) -> Unit,
     onRenameDevice: (String) -> Unit,
     onManageAccountClick: () -> Unit,
+    onManageDevicesClick: () -> Unit,
     onSaveServerConfig: (SyncServerConfig) -> Unit,
     onSignOutConfirm: () -> Unit,
     onDismissError: () -> Unit
@@ -265,6 +266,7 @@ internal fun SyncSettingsScreen(
                 },
                 onRenameDeviceClick = { showRenameDialog = true },
                 onManageAccountClick = onManageAccountClick,
+                onManageDevicesClick = onManageDevicesClick,
                 onSignOutClick = { showSignOutDialog = true }
             )
         } else {
@@ -565,6 +567,7 @@ private fun SyncSignedInContent(
     onToggleWifiOnly: (Boolean) -> Unit,
     onRenameDeviceClick: () -> Unit,
     onManageAccountClick: () -> Unit,
+    onManageDevicesClick: () -> Unit,
     onSignOutClick: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
@@ -815,7 +818,7 @@ private fun SyncSignedInContent(
             SettingsSectionLabel(stringResource(R.string.sync_section_connected_devices))
         }
         TextButton(
-            onClick = onManageAccountClick,
+            onClick = onManageDevicesClick,
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
         ) {
             Text(

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
 import android.os.PowerManager
 import android.util.Log
@@ -14,8 +15,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -84,12 +88,22 @@ object SyncAccountManager {
     private val _remoteDeviceTabs = MutableStateFlow<List<SyncedDeviceTabs>>(emptyList())
     val remoteDeviceTabs: StateFlow<List<SyncedDeviceTabs>> = _remoteDeviceTabs.asStateFlow()
 
+    private val _fallbackReceivedTabs = MutableSharedFlow<List<ReceivedTabNotification>>(extraBufferCapacity = 4)
+    val fallbackReceivedTabs: SharedFlow<List<ReceivedTabNotification>> = _fallbackReceivedTabs.asSharedFlow()
+
     private val avatarCache = object : LruCache<String, Bitmap>(AVATAR_CACHE_ENTRIES) {}
     private val pendingDebouncedEnginesByProfile = ConcurrentHashMap<String, MutableSet<String>>()
     private val debouncedSyncJobsByProfile = ConcurrentHashMap<String, Job>()
     private val lastAutoSyncAtMsByProfileEngine = ConcurrentHashMap<String, Long>()
     private val lastCommandPollAtMsByProfile = ConcurrentHashMap<String, Long>()
     private val lastAccountRefreshAtMsByProfile = ConcurrentHashMap<String, Long>()
+    private val foregroundLock = Any()
+    private var startedActivities = 0
+    @Volatile private var appInForeground = false
+    private var foregroundAppContext: Context? = null
+    private var foregroundPollJob: Job? = null
+    private var foregroundNetworkCallback: ConnectivityManager.NetworkCallback? = null
+    @Volatile private var wasOfflineInForeground = false
     @Volatile private var cachedCurrentDeviceId: String? = null
 
     @Volatile private var loadedProfileId: String? = null
@@ -211,6 +225,131 @@ object SyncAccountManager {
 
     fun notifyProfileChanged() {
         bumpSummaryRevision()
+        foregroundAppContext?.let { refreshForegroundPolling(it) }
+    }
+
+    fun onActivityStarted(context: Context) {
+        val app = context.applicationContext
+        val becameForeground = synchronized(foregroundLock) {
+            foregroundAppContext = app
+            startedActivities++
+            if (startedActivities == 1 && !appInForeground) {
+                appInForeground = true
+                true
+            } else {
+                false
+            }
+        }
+        if (becameForeground) {
+            refreshForegroundPolling(app)
+        }
+    }
+
+    fun onActivityStopped(changingConfigurations: Boolean) {
+        val becameBackground = synchronized(foregroundLock) {
+            if (startedActivities > 0) startedActivities--
+            if (startedActivities == 0 && !changingConfigurations && appInForeground) {
+                appInForeground = false
+                true
+            } else {
+                false
+            }
+        }
+        if (becameBackground) {
+            stopForegroundPolling()
+        }
+    }
+
+    internal fun refreshForegroundPolling(context: Context) {
+        val app = context.applicationContext
+        synchronized(foregroundLock) {
+            foregroundAppContext = app
+            if (!appInForeground || !isSendTabAvailable(app)) {
+                stopForegroundPollingLocked(app)
+                return
+            }
+            if (foregroundPollJob?.isActive == true) return
+            registerNetworkCallbackLocked(app)
+            foregroundPollJob = scope.launch {
+                var idlePolls = 0
+                while (appInForeground && isSendTabAvailable(app)) {
+                    val gotTabs = pollAndDeliverIncomingTabs(app, throttleMs = 5_000L)
+                    idlePolls = if (gotTabs) 0 else (idlePolls + 1).coerceAtMost(12)
+                    val intervalMs = when {
+                        isPowerSaveMode(app) -> 60_000L
+                        idlePolls >= 12 -> 45_000L
+                        else -> 15_000L
+                    }
+                    delay(intervalMs)
+                }
+                synchronized(foregroundLock) {
+                    if (!appInForeground || !isSendTabAvailable(app)) {
+                        unregisterNetworkCallbackLocked(app)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun stopForegroundPolling() {
+        synchronized(foregroundLock) {
+            stopForegroundPollingLocked(foregroundAppContext)
+        }
+    }
+
+    private fun stopForegroundPollingLocked(app: Context?) {
+        foregroundPollJob?.cancel()
+        foregroundPollJob = null
+        wasOfflineInForeground = false
+        if (app != null) {
+            unregisterNetworkCallbackLocked(app)
+        }
+    }
+
+    private fun registerNetworkCallbackLocked(app: Context) {
+        if (foregroundNetworkCallback != null) return
+        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return
+        wasOfflineInForeground = !isNetworkAvailable(app, requireUnmetered = false)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                if (wasOfflineInForeground && appInForeground) {
+                    wasOfflineInForeground = false
+                    scope.launch {
+                        delay(1_000L)
+                        if (appInForeground && isSendTabAvailable(app)) {
+                            pollAndDeliverIncomingTabs(app, throttleMs = 2_000L)
+                        }
+                    }
+                }
+            }
+
+            override fun onLost(network: Network) {
+                if (!isNetworkAvailable(app, requireUnmetered = false)) {
+                    wasOfflineInForeground = true
+                }
+            }
+        }
+        runQuietly {
+            cm.registerDefaultNetworkCallback(callback)
+            foregroundNetworkCallback = callback
+        }
+    }
+
+    private fun unregisterNetworkCallbackLocked(app: Context) {
+        val cb = foregroundNetworkCallback ?: return
+        foregroundNetworkCallback = null
+        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return
+        runQuietly { cm.unregisterNetworkCallback(cb) }
+    }
+
+    private suspend fun pollAndDeliverIncomingTabs(app: Context, throttleMs: Long): Boolean {
+        val received = pollIncomingCommands(app, throttleMs = throttleMs)
+        if (received.isEmpty()) return false
+        val posted = SendTabNotifications.showReceivedTabs(app, received)
+        if (!posted) {
+            _fallbackReceivedTabs.tryEmit(received)
+        }
+        return true
     }
 
     private fun bumpSummaryRevision() {
@@ -222,6 +361,7 @@ object SyncAccountManager {
         ActiveProfile.set(app, profileId)
         bumpSummaryRevision()
         loadForProfile(app, ActiveProfile.id(app), forceRefresh = false)
+        refreshForegroundPolling(app)
     }
 
     suspend fun loadForActiveProfile(context: Context, forceRefresh: Boolean = false) {
@@ -441,6 +581,7 @@ object SyncAccountManager {
                         runQuietly { client.setDeviceDisplayName(desiredName) }
                         refreshLocked(app, profileId, client, ignoreCache = true)
                         SyncWorker.reschedule(app, profileId)
+                        refreshForegroundPolling(app)
                     } else {
                         _uiState.update { it.copy(isBusy = false) }
                     }
@@ -703,6 +844,7 @@ object SyncAccountManager {
             if (it.profileId == profileId) it.copy(syncPreferences = prefs) else it
         }
         SyncWorker.reschedule(app, profileId)
+        refreshForegroundPolling(app)
     }
 
     internal suspend fun obtainSyncCredentials(
@@ -832,6 +974,9 @@ object SyncAccountManager {
             val commands = runCatching { client.pollDeviceCommands() }
                 .onFailure { Log.w("ModaFoxSync", "pollDeviceCommands failed: ${it.message}") }
                 .getOrDefault(emptyArray())
+            if (commands.isNotEmpty()) {
+                runQuietly { SyncStorage.saveFxaJson(app, profileId, client.toJSONString()) }
+            }
             val tabs = buildList {
                 for (cmd in commands) {
                     if (cmd is IncomingDeviceCommand.TabReceived) {
@@ -890,6 +1035,13 @@ object SyncAccountManager {
     suspend fun manageAccountUrl(context: Context): String? = withContext(Dispatchers.IO) {
         mutex.withLock {
             runCatching { fxaClient?.getManageAccountURL(ENTRYPOINT_SETTINGS) }.getOrNull()
+        }
+    }
+
+    suspend fun manageDevicesUrl(context: Context): String? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            runCatching { fxaClient?.getManageDevicesURL(ENTRYPOINT_SETTINGS) }.getOrNull()
+                ?: runCatching { fxaClient?.getManageAccountURL(ENTRYPOINT_SETTINGS) }.getOrNull()
         }
     }
 
@@ -956,6 +1108,7 @@ object SyncAccountManager {
                 cachedCurrentDeviceId = null
                 _remoteDeviceTabs.value = emptyList()
                 bumpSummaryRevision()
+                refreshForegroundPolling(app)
                 if (_uiState.value.profileId == profileId) {
                     _uiState.update {
                         it.copy(
