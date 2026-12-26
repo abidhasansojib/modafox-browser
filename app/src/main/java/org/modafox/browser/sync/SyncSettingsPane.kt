@@ -129,7 +129,12 @@ fun SyncSettingsPane(activity: SettingsActivity) {
                 val received = SyncAccountManager.pollIncomingCommands(activity, throttleMs = 5_000L)
                 presentReceivedTabs(received)
                 idlePolls = if (received.isNotEmpty()) 0 else (idlePolls + 1).coerceAtMost(12)
-                delay(if (idlePolls >= 12) 45_000L else 15_000L)
+                val intervalMs = when {
+                    SyncAccountManager.isPowerSaveMode(activity) -> 60_000L
+                    idlePolls >= 12 -> 45_000L
+                    else -> 15_000L
+                }
+                delay(intervalMs)
             }
         }
     }

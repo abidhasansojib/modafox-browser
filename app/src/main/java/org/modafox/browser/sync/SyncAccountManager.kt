@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import android.os.PowerManager
 import android.util.Log
 import android.util.LruCache
 import androidx.core.net.toUri
@@ -61,6 +62,9 @@ object SyncAccountManager {
     private const val MAX_AVATAR_DIMENSION_PX = 192
     private const val AVATAR_CACHE_ENTRIES = 8
     private const val ACCOUNT_REFRESH_TTL_MS = 10 * 60 * 1000L
+    private const val BOOKMARKS_DEBOUNCE_MS = 10_000L
+    private const val BROWSING_DEBOUNCE_MS = 30_000L
+    private const val BROWSING_AUTO_SYNC_COOLDOWN_MS = 3 * 60 * 1000L
 
     private val AUTH_SCOPES = listOf(SCOPE_PROFILE, SCOPE_SYNC, SCOPE_SESSION)
     private val PAIRING_OAUTH_PARAMS = listOf(
@@ -83,6 +87,7 @@ object SyncAccountManager {
     private val avatarCache = object : LruCache<String, Bitmap>(AVATAR_CACHE_ENTRIES) {}
     private val pendingDebouncedEnginesByProfile = ConcurrentHashMap<String, MutableSet<String>>()
     private val debouncedSyncJobsByProfile = ConcurrentHashMap<String, Job>()
+    private val lastAutoSyncAtMsByProfileEngine = ConcurrentHashMap<String, Long>()
     private val lastCommandPollAtMsByProfile = ConcurrentHashMap<String, Long>()
     private val lastAccountRefreshAtMsByProfile = ConcurrentHashMap<String, Long>()
     @Volatile private var cachedCurrentDeviceId: String? = null
@@ -626,22 +631,44 @@ object SyncAccountManager {
         val summary = SyncStorage.loadProfileSummary(app, profileId)
         if (!summary.isSignedIn || summary.hasAuthIssues) return
         val prefs = SyncStorage.loadSyncPreferences(app, profileId)
+        if (prefs.frequency == SyncFrequency.MANUAL) return
         if (engine !in prefs.enabledEngines()) return
+        if (isPowerSaveMode(app)) return
 
         val engineSet = pendingDebouncedEnginesByProfile.computeIfAbsent(profileId) {
             ConcurrentHashMap.newKeySet()
         }
         engineSet.add(engine)
+
+        val now = System.currentTimeMillis()
+        val hasBookmarks = "bookmarks" in engineSet
+        val delayMs = if (hasBookmarks) {
+            BOOKMARKS_DEBOUNCE_MS
+        } else {
+            val remainingCooldown = engineSet.maxOfOrNull { eng ->
+                val lastAt = lastAutoSyncAtMsByProfileEngine["$profileId:$eng"] ?: 0L
+                (BROWSING_AUTO_SYNC_COOLDOWN_MS - (now - lastAt)).coerceAtLeast(0L)
+            } ?: 0L
+            maxOf(BROWSING_DEBOUNCE_MS, remainingCooldown)
+        }
+
         synchronized(debouncedSyncJobsByProfile) {
             debouncedSyncJobsByProfile[profileId]?.cancel()
             debouncedSyncJobsByProfile[profileId] = scope.launch {
-                delay(6_000L)
+                delay(delayMs)
                 val latestPrefs = SyncStorage.loadSyncPreferences(app, profileId)
+                if (latestPrefs.frequency == SyncFrequency.MANUAL || isPowerSaveMode(app)) {
+                    return@launch
+                }
                 if (!isNetworkAvailable(app, requireUnmetered = latestPrefs.wifiOnly)) {
                     return@launch
                 }
                 val enginesToSync = pendingDebouncedEnginesByProfile.remove(profileId)?.toList().orEmpty()
                 if (enginesToSync.isNotEmpty()) {
+                    val syncedAt = System.currentTimeMillis()
+                    enginesToSync.forEach { eng ->
+                        lastAutoSyncAtMsByProfileEngine["$profileId:$eng"] = syncedAt
+                    }
                     SyncEngine.syncProfile(
                         context = app,
                         profileId = profileId,
@@ -925,6 +952,7 @@ object SyncAccountManager {
                 }
                 lastAccountRefreshAtMsByProfile.remove(profileId)
                 lastCommandPollAtMsByProfile.remove(profileId)
+                lastAutoSyncAtMsByProfileEngine.keys.removeIf { it.startsWith("$profileId:") }
                 cachedCurrentDeviceId = null
                 _remoteDeviceTabs.value = emptyList()
                 bumpSummaryRevision()
@@ -1024,6 +1052,10 @@ object SyncAccountManager {
         }
         return sample
     }
+
+    internal fun isPowerSaveMode(context: Context): Boolean =
+        runCatching { context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true }
+            .getOrDefault(false)
 
     internal fun isNetworkAvailable(context: Context, requireUnmetered: Boolean): Boolean {
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true

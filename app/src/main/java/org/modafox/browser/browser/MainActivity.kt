@@ -1182,7 +1182,11 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 while (true) {
                     val gotTabs = pollIncomingSyncedTabsNow()
                     idlePolls = if (gotTabs) 0 else (idlePolls + 1).coerceAtMost(12)
-                    val intervalMs = if (idlePolls >= 12) 45_000L else 15_000L
+                    val intervalMs = when {
+                        org.modafox.browser.sync.SyncAccountManager.isPowerSaveMode(applicationContext) -> 60_000L
+                        idlePolls >= 12 -> 45_000L
+                        else -> 15_000L
+                    }
                     kotlinx.coroutines.delay(intervalMs)
                 }
             }
