@@ -1178,46 +1178,25 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     private fun startForegroundSendTabPoller() {
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-                var idlePolls = 0
-                while (true) {
-                    val gotTabs = pollIncomingSyncedTabsNow()
-                    idlePolls = if (gotTabs) 0 else (idlePolls + 1).coerceAtMost(12)
-                    val intervalMs = when {
-                        org.modafox.browser.sync.SyncAccountManager.isPowerSaveMode(applicationContext) -> 60_000L
-                        idlePolls >= 12 -> 45_000L
-                        else -> 15_000L
+                org.modafox.browser.sync.SyncAccountManager.fallbackReceivedTabs.collect { received ->
+                    if (received.isEmpty() || isFinishing || isDestroyed) return@collect
+                    val first = received.first()
+                    val message = if (!first.senderName.isNullOrBlank()) {
+                        getString(R.string.sync_tab_received_from, first.senderName)
+                    } else {
+                        getString(R.string.sync_tab_received_title)
                     }
-                    kotlinx.coroutines.delay(intervalMs)
+                    showModaFoxSnackbar(
+                        message = "$message: ${first.title}",
+                        actionLabel = getString(R.string.action_open),
+                        timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS,
+                        icon = Icons.Rounded.Devices
+                    ) {
+                        startActivity(createOpenUrlsIntent(this@MainActivity, listOf(first.url), OPEN_TARGET_NEW_TAB))
+                    }
                 }
             }
         }
-    }
-
-    private suspend fun pollIncomingSyncedTabsNow(): Boolean {
-        if (!org.modafox.browser.sync.SyncAccountManager.isSendTabAvailable(this)) return false
-        val received = org.modafox.browser.sync.SyncAccountManager.pollIncomingCommands(
-            context = applicationContext,
-            throttleMs = 5_000L
-        )
-        if (received.isEmpty() || isFinishing || isDestroyed) return false
-        val postedNotification = org.modafox.browser.sync.SendTabNotifications.showReceivedTabs(applicationContext, received)
-        if (!postedNotification) {
-            val first = received.first()
-            val message = if (!first.senderName.isNullOrBlank()) {
-                getString(R.string.sync_tab_received_from, first.senderName)
-            } else {
-                getString(R.string.sync_tab_received_title)
-            }
-            showModaFoxSnackbar(
-                message = "$message: ${first.title}",
-                actionLabel = getString(R.string.action_open),
-                timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS,
-                icon = Icons.Rounded.Devices
-            ) {
-                startActivity(createOpenUrlsIntent(this@MainActivity, listOf(first.url), OPEN_TARGET_NEW_TAB))
-            }
-        }
-        return true
     }
 
     fun onMenuSendTabToDevice() {

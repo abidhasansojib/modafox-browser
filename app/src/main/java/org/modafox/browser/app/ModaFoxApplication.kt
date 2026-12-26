@@ -62,6 +62,7 @@ class ModaFoxApplication : Application(), Configuration.Provider {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
             override fun onActivityStarted(activity: Activity) {
                 MediaPlaybackController.onActivityStarted()
+                org.modafox.browser.sync.SyncAccountManager.onActivityStarted(this@ModaFoxApplication)
             }
             override fun onActivityResumed(activity: Activity) {
                 _currentActivity = WeakReference(activity)
@@ -71,6 +72,7 @@ class ModaFoxApplication : Application(), Configuration.Provider {
             }
             override fun onActivityStopped(activity: Activity) {
                 MediaPlaybackController.onActivityStopped(activity.isChangingConfigurations)
+                org.modafox.browser.sync.SyncAccountManager.onActivityStopped(activity.isChangingConfigurations)
             }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {
