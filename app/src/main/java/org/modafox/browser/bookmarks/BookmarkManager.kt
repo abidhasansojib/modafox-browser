@@ -535,30 +535,43 @@ object BookmarkManager {
         return BookmarkSyncSnapshot(folders, bookmarks, tombstones)
     }
 
-    internal fun markFolderSynced(context: Context, folderId: Long, guid: String) {
-        val values = ContentValues().apply {
-            put(BookmarkDatabase.COL_SYNC_GUID, guid)
-            put(BookmarkDatabase.COL_SYNC_DIRTY, 0)
+    internal fun markSyncedBatch(
+        context: Context,
+        folderUpdates: List<Pair<Long, String>>,
+        bookmarkUpdates: List<Pair<Long, String>>
+    ) {
+        if (folderUpdates.isEmpty() && bookmarkUpdates.isEmpty()) return
+        val writable = db(context).writableDatabase
+        writable.beginTransaction()
+        try {
+            for ((folderId, guid) in folderUpdates) {
+                val values = ContentValues().apply {
+                    put(BookmarkDatabase.COL_SYNC_GUID, guid)
+                    put(BookmarkDatabase.COL_SYNC_DIRTY, 0)
+                }
+                writable.update(
+                    BookmarkDatabase.FOLDER_TABLE,
+                    values,
+                    "${BookmarkDatabase.COL_FOLDER_ID} = ?",
+                    arrayOf(folderId.toString())
+                )
+            }
+            for ((bookmarkId, guid) in bookmarkUpdates) {
+                val values = ContentValues().apply {
+                    put(BookmarkDatabase.COL_SYNC_GUID, guid)
+                    put(BookmarkDatabase.COL_SYNC_DIRTY, 0)
+                }
+                writable.update(
+                    BookmarkDatabase.TABLE,
+                    values,
+                    "${BookmarkDatabase.COL_ID} = ?",
+                    arrayOf(bookmarkId.toString())
+                )
+            }
+            writable.setTransactionSuccessful()
+        } finally {
+            writable.endTransaction()
         }
-        db(context).writableDatabase.update(
-            BookmarkDatabase.FOLDER_TABLE,
-            values,
-            "${BookmarkDatabase.COL_FOLDER_ID} = ?",
-            arrayOf(folderId.toString())
-        )
-    }
-
-    internal fun markBookmarkSynced(context: Context, bookmarkId: Long, guid: String) {
-        val values = ContentValues().apply {
-            put(BookmarkDatabase.COL_SYNC_GUID, guid)
-            put(BookmarkDatabase.COL_SYNC_DIRTY, 0)
-        }
-        db(context).writableDatabase.update(
-            BookmarkDatabase.TABLE,
-            values,
-            "${BookmarkDatabase.COL_ID} = ?",
-            arrayOf(bookmarkId.toString())
-        )
     }
 
     internal fun clearTombstones(context: Context, profileId: String, guids: Collection<String>) {
@@ -668,8 +681,8 @@ object BookmarkManager {
             val seenRemoteGuids = HashSet<String>()
             val seenUrls = HashSet<String>()
             for (bm in remoteBookmarks) {
-                if (!seenUrls.add(bm.url)) continue
                 seenRemoteGuids.add(bm.guid)
+                if (!seenUrls.add(bm.url)) continue
                 val folderLocalId = bm.parentGuid?.let { folderIdByGuid[it] }
                 val byGuid = existingIdByGuid[bm.guid]
                 val byUrl = existingIdByUrl[bm.url]
@@ -726,13 +739,32 @@ object BookmarkManager {
                 }
             }
 
-            // Delete synced folders that were deleted remotely (leave unsynced local ones intact).
+            // Delete synced folders that were deleted remotely (reparent any unsynced local children to root first).
             for ((guid, localId) in folderIdByGuid) {
                 if (guid !in remoteFolderGuids) {
+                    val localIdArg = arrayOf(localId.toString())
+                    val resetBookmarkFolder = ContentValues().apply {
+                        putNull(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID)
+                    }
+                    writable.update(
+                        BookmarkDatabase.TABLE,
+                        resetBookmarkFolder,
+                        "${BookmarkDatabase.COL_BOOKMARK_FOLDER_ID} = ?",
+                        localIdArg
+                    )
+                    val resetSubfolderParent = ContentValues().apply {
+                        putNull(BookmarkDatabase.COL_FOLDER_PARENT_ID)
+                    }
+                    writable.update(
+                        BookmarkDatabase.FOLDER_TABLE,
+                        resetSubfolderParent,
+                        "${BookmarkDatabase.COL_FOLDER_PARENT_ID} = ?",
+                        localIdArg
+                    )
                     writable.delete(
                         BookmarkDatabase.FOLDER_TABLE,
                         "${BookmarkDatabase.COL_FOLDER_ID} = ? AND ${BookmarkDatabase.COL_SYNC_DIRTY} = 0",
-                        arrayOf(localId.toString())
+                        localIdArg
                     )
                 }
             }

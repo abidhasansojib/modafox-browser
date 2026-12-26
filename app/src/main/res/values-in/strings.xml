@@ -2370,6 +2370,8 @@
     <string name="sync_synced_tabs_subtitle">Tab terbuka dari perangkat Anda lainnya</string>
     <string name="sync_synced_tabs_empty_title">Belum ada tab tersinkron</string>
     <string name="sync_synced_tabs_empty_summary">Buka tab di Firefox pada komputer atau perangkat lain, lalu ketuk Sinkronkan sekarang.</string>
+    <string name="sync_synced_tabs_open_all">Buka semua</string>
+    <string name="sync_devices_manage_action">Kelola</string>
     <plurals name="sync_device_tab_count">
         <item quantity="other">%d tab</item>
     </plurals>

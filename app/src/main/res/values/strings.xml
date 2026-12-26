@@ -2439,6 +2439,8 @@
     <string name="sync_synced_tabs_subtitle">Open tabs from your other devices</string>
     <string name="sync_synced_tabs_empty_title">No synced tabs yet</string>
     <string name="sync_synced_tabs_empty_summary">Open tabs in Firefox on your computer or another device, then tap Sync now.</string>
+    <string name="sync_synced_tabs_open_all">Open all</string>
+    <string name="sync_devices_manage_action">Manage</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d tab</item>
         <item quantity="other">%d tabs</item>

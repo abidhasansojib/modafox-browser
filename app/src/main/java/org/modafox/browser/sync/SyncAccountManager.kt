@@ -3,7 +3,10 @@ package org.modafox.browser.sync
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.util.Log
+import android.util.LruCache
 import androidx.core.net.toUri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +58,9 @@ object SyncAccountManager {
     private const val ENTRYPOINT_SETTINGS = "modafox-settings"
     private const val ENTRYPOINT_PAIRING = "modafox-pairing"
     private const val MAX_AVATAR_BYTES = 2 * 1024 * 1024
+    private const val MAX_AVATAR_DIMENSION_PX = 192
+    private const val AVATAR_CACHE_ENTRIES = 8
+    private const val ACCOUNT_REFRESH_TTL_MS = 10 * 60 * 1000L
 
     private val AUTH_SCOPES = listOf(SCOPE_PROFILE, SCOPE_SYNC, SCOPE_SESSION)
     private val PAIRING_OAUTH_PARAMS = listOf(
@@ -74,10 +80,11 @@ object SyncAccountManager {
     private val _remoteDeviceTabs = MutableStateFlow<List<SyncedDeviceTabs>>(emptyList())
     val remoteDeviceTabs: StateFlow<List<SyncedDeviceTabs>> = _remoteDeviceTabs.asStateFlow()
 
-    private val avatarCache = ConcurrentHashMap<String, Bitmap>()
-    private val pendingDebouncedEngines = ConcurrentHashMap.newKeySet<String>()
-    private var debouncedSyncJob: Job? = null
-    @Volatile private var lastCommandPollAtMs = 0L
+    private val avatarCache = object : LruCache<String, Bitmap>(AVATAR_CACHE_ENTRIES) {}
+    private val pendingDebouncedEnginesByProfile = ConcurrentHashMap<String, MutableSet<String>>()
+    private val debouncedSyncJobsByProfile = ConcurrentHashMap<String, Job>()
+    private val lastCommandPollAtMsByProfile = ConcurrentHashMap<String, Long>()
+    private val lastAccountRefreshAtMsByProfile = ConcurrentHashMap<String, Long>()
     @Volatile private var cachedCurrentDeviceId: String? = null
 
     @Volatile private var loadedProfileId: String? = null
@@ -316,7 +323,14 @@ object SyncAccountManager {
                 val mappedState = mapState(state)
                 _uiState.update { it.copy(connectionState = mappedState, errorMessage = null) }
 
-                if (state is FxaState.Connected || (forceRefresh && state is FxaState.AuthIssues)) {
+                val lastRefreshMs = lastAccountRefreshAtMsByProfile[profileId] ?: 0L
+                val isStale = System.currentTimeMillis() - lastRefreshMs > ACCOUNT_REFRESH_TTL_MS
+                val shouldRefresh = when (state) {
+                    is FxaState.Connected -> forceRefresh || needsInit || isStale || _uiState.value.devices.isEmpty()
+                    is FxaState.AuthIssues -> forceRefresh
+                    else -> false
+                }
+                if (shouldRefresh) {
                     refreshLocked(app, profileId, client, ignoreCache = forceRefresh)
                 }
             }
@@ -614,13 +628,19 @@ object SyncAccountManager {
         val prefs = SyncStorage.loadSyncPreferences(app, profileId)
         if (engine !in prefs.enabledEngines()) return
 
-        pendingDebouncedEngines.add(engine)
-        synchronized(pendingDebouncedEngines) {
-            debouncedSyncJob?.cancel()
-            debouncedSyncJob = scope.launch {
+        val engineSet = pendingDebouncedEnginesByProfile.computeIfAbsent(profileId) {
+            ConcurrentHashMap.newKeySet()
+        }
+        engineSet.add(engine)
+        synchronized(debouncedSyncJobsByProfile) {
+            debouncedSyncJobsByProfile[profileId]?.cancel()
+            debouncedSyncJobsByProfile[profileId] = scope.launch {
                 delay(6_000L)
-                val enginesToSync = pendingDebouncedEngines.toList()
-                pendingDebouncedEngines.clear()
+                val latestPrefs = SyncStorage.loadSyncPreferences(app, profileId)
+                if (!isNetworkAvailable(app, requireUnmetered = latestPrefs.wifiOnly)) {
+                    return@launch
+                }
+                val enginesToSync = pendingDebouncedEnginesByProfile.remove(profileId)?.toList().orEmpty()
                 if (enginesToSync.isNotEmpty()) {
                     SyncEngine.syncProfile(
                         context = app,
@@ -770,16 +790,17 @@ object SyncAccountManager {
         val summary = SyncStorage.loadProfileSummary(app, profileId)
         if (!summary.isSignedIn || summary.hasAuthIssues) return@withContext emptyList()
         if (!SyncStorage.loadSyncPreferences(app, profileId).sendTabEnabled) return@withContext emptyList()
+        if (!isNetworkAvailable(app, requireUnmetered = false)) return@withContext emptyList()
 
         val now = System.currentTimeMillis()
-        if (throttleMs > 0L && now - lastCommandPollAtMs < throttleMs) {
+        val lastPoll = lastCommandPollAtMsByProfile[profileId] ?: 0L
+        if (throttleMs > 0L && now - lastPoll < throttleMs) {
             return@withContext emptyList()
         }
-        lastCommandPollAtMs = now
+        lastCommandPollAtMsByProfile[profileId] = now
 
-        loadForProfile(app, profileId, forceRefresh = false)
         mutex.withLock {
-            val client = fxaClient ?: return@withLock emptyList()
+            val client = ensureClientLocked(app, profileId)
             if (currentFxaState !is FxaState.Connected) return@withLock emptyList()
             val commands = runCatching { client.pollDeviceCommands() }
                 .onFailure { Log.w("ModaFoxSync", "pollDeviceCommands failed: ${it.message}") }
@@ -898,6 +919,12 @@ object SyncAccountManager {
                 SyncStorage.clearFxaJson(app, profileId)
                 SyncEngine.resetProfileState(app, profileId)
                 SyncWorker.reschedule(app, profileId)
+                pendingDebouncedEnginesByProfile.remove(profileId)
+                synchronized(debouncedSyncJobsByProfile) {
+                    debouncedSyncJobsByProfile.remove(profileId)?.cancel()
+                }
+                lastAccountRefreshAtMsByProfile.remove(profileId)
+                lastCommandPollAtMsByProfile.remove(profileId)
                 cachedCurrentDeviceId = null
                 _remoteDeviceTabs.value = emptyList()
                 bumpSummaryRevision()
@@ -931,19 +958,23 @@ object SyncAccountManager {
         _uiState.update { it.copy(errorMessage = null) }
     }
 
+    fun trimMemory() {
+        synchronized(avatarCache) { avatarCache.evictAll() }
+    }
+
     fun cachedAvatarBitmap(url: String?): Bitmap? =
-        url?.takeIf { it.isNotBlank() }?.let { avatarCache[it] }
+        url?.takeIf { it.isNotBlank() }?.let { synchronized(avatarCache) { avatarCache.get(it) } }
 
     suspend fun fetchAvatarBitmap(context: Context, url: String?): Bitmap? {
         if (url.isNullOrBlank()) return null
-        avatarCache[url]?.let { return it }
+        cachedAvatarBitmap(url)?.let { return it }
         val app = context.applicationContext
         return withContext(Dispatchers.IO) {
             val cacheFile = runCatching { SyncStorage.avatarCacheFile(app, url) }.getOrNull()
             if (cacheFile != null && cacheFile.isFile && cacheFile.length() in 1..MAX_AVATAR_BYTES) {
-                val decoded = runCatching { BitmapFactory.decodeFile(cacheFile.absolutePath) }.getOrNull()
+                val decoded = runCatching { decodeSampledBitmapFile(cacheFile.absolutePath) }.getOrNull()
                 if (decoded != null) {
-                    avatarCache[url] = decoded
+                    synchronized(avatarCache) { avatarCache.put(url, decoded) }
                     return@withContext decoded
                 }
             }
@@ -956,8 +987,8 @@ object SyncAccountManager {
                     if (len > MAX_AVATAR_BYTES) return@runCatching null
                     val bytes = body.bytes()
                     if (bytes.size > MAX_AVATAR_BYTES) return@runCatching null
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.also { bmp ->
-                        avatarCache[url] = bmp
+                    decodeSampledBitmapBytes(bytes)?.also { bmp ->
+                        synchronized(avatarCache) { avatarCache.put(url, bmp) }
                         if (cacheFile != null) {
                             runQuietly { cacheFile.writeBytes(bytes) }
                         }
@@ -965,6 +996,44 @@ object SyncAccountManager {
                 }
             }.getOrNull()
         }
+    }
+
+    private fun decodeSampledBitmapFile(path: String): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, MAX_AVATAR_DIMENSION_PX)
+        }
+        return BitmapFactory.decodeFile(path, opts)
+    }
+
+    private fun decodeSampledBitmapBytes(bytes: ByteArray): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = computeSampleSize(bounds.outWidth, bounds.outHeight, MAX_AVATAR_DIMENSION_PX)
+        }
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
+    }
+
+    private fun computeSampleSize(width: Int, height: Int, maxDim: Int): Int {
+        if (width <= 0 || height <= 0) return 1
+        var sample = 1
+        while ((width / sample) > maxDim * 2 || (height / sample) > maxDim * 2) {
+            sample *= 2
+        }
+        return sample
+    }
+
+    internal fun isNetworkAvailable(context: Context, requireUnmetered: Boolean): Boolean {
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
+        val active = cm.activeNetwork ?: return false
+        val caps = cm.getNetworkCapabilities(active) ?: return false
+        if (!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)) return false
+        if (requireUnmetered && !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)) {
+            return false
+        }
+        return true
     }
 
     private fun ensureClientLocked(app: Context, profileId: String): FxaClient {
@@ -1068,6 +1137,9 @@ object SyncAccountManager {
 
         val finalAuthIssues = currentFxaState is FxaState.AuthIssues || hasAuthIssues
         val now = System.currentTimeMillis()
+        if (errorMessage == null) {
+            lastAccountRefreshAtMsByProfile[profileId] = now
+        }
         if (currentFxaState is FxaState.Connected || finalAuthIssues) {
             SyncStorage.saveProfileCache(app, profileId, profile, finalAuthIssues, now)
             bumpSummaryRevision()

@@ -2432,6 +2432,8 @@
     <string name="sync_synced_tabs_subtitle">Pestañas abiertas de tus otros dispositivos</string>
     <string name="sync_synced_tabs_empty_title">Aún no hay pestañas sincronizadas</string>
     <string name="sync_synced_tabs_empty_summary">Abre pestañas en Firefox en tu ordenador u otro dispositivo y toca Sincronizar ahora.</string>
+    <string name="sync_synced_tabs_open_all">Abrir todo</string>
+    <string name="sync_devices_manage_action">Gestionar</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d pestaña</item>
         <item quantity="other">%d pestañas</item>

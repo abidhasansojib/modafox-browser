@@ -2338,6 +2338,8 @@
     <string name="sync_synced_tabs_subtitle">Các thẻ đang mở từ thiết bị khác của bạn</string>
     <string name="sync_synced_tabs_empty_title">Chưa có thẻ nào được đồng bộ</string>
     <string name="sync_synced_tabs_empty_summary">Mở thẻ trong Firefox trên máy tính hoặc thiết bị khác, sau đó nhấn Đồng bộ hóa ngay.</string>
+    <string name="sync_synced_tabs_open_all">Mở tất cả</string>
+    <string name="sync_devices_manage_action">Quản lý</string>
     <plurals name="sync_device_tab_count">
         <item quantity="other">%d thẻ</item>
     </plurals>

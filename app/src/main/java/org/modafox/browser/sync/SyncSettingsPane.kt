@@ -124,10 +124,12 @@ fun SyncSettingsPane(activity: SettingsActivity) {
     LaunchedEffect(lifecycleOwner, state.connectionState, state.syncPreferences.sendTabEnabled) {
         if (state.connectionState != SyncConnectionState.CONNECTED || !state.syncPreferences.sendTabEnabled) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var idlePolls = 0
             while (true) {
                 val received = SyncAccountManager.pollIncomingCommands(activity, throttleMs = 5_000L)
                 presentReceivedTabs(received)
-                delay(15_000L)
+                idlePolls = if (received.isNotEmpty()) 0 else (idlePolls + 1).coerceAtMost(12)
+                delay(if (idlePolls >= 12) 45_000L else 15_000L)
             }
         }
     }

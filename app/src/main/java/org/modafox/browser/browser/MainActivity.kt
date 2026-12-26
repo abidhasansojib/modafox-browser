@@ -1178,21 +1178,24 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     private fun startForegroundSendTabPoller() {
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                var idlePolls = 0
                 while (true) {
-                    pollIncomingSyncedTabsNow()
-                    kotlinx.coroutines.delay(15_000L)
+                    val gotTabs = pollIncomingSyncedTabsNow()
+                    idlePolls = if (gotTabs) 0 else (idlePolls + 1).coerceAtMost(12)
+                    val intervalMs = if (idlePolls >= 12) 45_000L else 15_000L
+                    kotlinx.coroutines.delay(intervalMs)
                 }
             }
         }
     }
 
-    private suspend fun pollIncomingSyncedTabsNow() {
-        if (!org.modafox.browser.sync.SyncAccountManager.isSendTabAvailable(this)) return
+    private suspend fun pollIncomingSyncedTabsNow(): Boolean {
+        if (!org.modafox.browser.sync.SyncAccountManager.isSendTabAvailable(this)) return false
         val received = org.modafox.browser.sync.SyncAccountManager.pollIncomingCommands(
             context = applicationContext,
             throttleMs = 5_000L
         )
-        if (received.isEmpty() || isFinishing || isDestroyed) return
+        if (received.isEmpty() || isFinishing || isDestroyed) return false
         val postedNotification = org.modafox.browser.sync.SendTabNotifications.showReceivedTabs(applicationContext, received)
         if (!postedNotification) {
             val first = received.first()
@@ -1210,6 +1213,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 startActivity(createOpenUrlsIntent(this@MainActivity, listOf(first.url), OPEN_TARGET_NEW_TAB))
             }
         }
+        return true
     }
 
     fun onMenuSendTabToDevice() {

@@ -2400,6 +2400,8 @@
     <string name="sync_synced_tabs_subtitle">Abas abertas dos seus outros dispositivos</string>
     <string name="sync_synced_tabs_empty_title">Nenhuma aba sincronizada ainda</string>
     <string name="sync_synced_tabs_empty_summary">Abra abas no Firefox no seu computador ou em outro dispositivo e toque em Sincronizar agora.</string>
+    <string name="sync_synced_tabs_open_all">Abrir tudo</string>
+    <string name="sync_devices_manage_action">Gerenciar</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d aba</item>
         <item quantity="other">%d abas</item>

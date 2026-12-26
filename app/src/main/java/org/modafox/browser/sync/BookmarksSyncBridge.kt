@@ -51,6 +51,7 @@ internal object BookmarksSyncBridge {
         }
 
         val orderedFolders = topoSortFolders(snapshot.folders)
+        val syncedFolderUpdates = ArrayList<Pair<Long, String>>()
         for (folder in orderedFolders) {
             val existingGuid = folder.syncGuid
             if (existingGuid == DESKTOP_CONTAINER_GUID) continue
@@ -62,10 +63,10 @@ internal object BookmarksSyncBridge {
                 }.getOrNull()
                 if (!createdGuid.isNullOrBlank()) {
                     folderGuidByLocalId[folder.id] = createdGuid
-                    BookmarkManager.markFolderSynced(context, folder.id, createdGuid)
+                    syncedFolderUpdates.add(folder.id to createdGuid)
                 }
             } else if (folder.syncDirty && existingGuid !in FIREFOX_ROOT_GUIDS) {
-                val ok = runCatching {
+                val resolvedGuid = runCatching {
                     val existingNode = writer.getBookmark(existingGuid)
                     if (existingNode is BookmarkItem.Folder) {
                         writer.updateBookmark(
@@ -75,21 +76,20 @@ internal object BookmarksSyncBridge {
                             title = folder.name,
                             url = null
                         )
+                        existingGuid
                     } else {
-                        val recreated = writer.createFolder(parentGUID = parentGuid, title = folder.name, position = null)
-                        folderGuidByLocalId[folder.id] = recreated
-                        BookmarkManager.markFolderSynced(context, folder.id, recreated)
-                        return@runCatching true
+                        writer.createFolder(parentGUID = parentGuid, title = folder.name, position = null)
                     }
-                    true
-                }.getOrDefault(false)
-                if (ok) {
-                    BookmarkManager.markFolderSynced(context, folder.id, existingGuid)
+                }.getOrNull()
+                if (!resolvedGuid.isNullOrBlank()) {
+                    folderGuidByLocalId[folder.id] = resolvedGuid
+                    syncedFolderUpdates.add(folder.id to resolvedGuid)
                 }
             }
         }
 
         // 3. Push bookmarks.
+        val syncedBookmarkUpdates = ArrayList<Pair<Long, String>>()
         for (bm in snapshot.bookmarks) {
             if (!isSyncableUrl(bm.url)) continue
             val parentGuid = resolvePlacesParentGuid(bm.folderId, folderGuidByLocalId, folderById)
@@ -110,10 +110,10 @@ internal object BookmarksSyncBridge {
                     )
                 }.getOrNull()
                 if (!guid.isNullOrBlank()) {
-                    BookmarkManager.markBookmarkSynced(context, bm.id, guid)
+                    syncedBookmarkUpdates.add(bm.id to guid)
                 }
             } else if (bm.syncDirty) {
-                val ok = runCatching {
+                val resolvedGuid = runCatching {
                     val existingNode = writer.getBookmark(existingGuid)
                     if (existingNode is BookmarkItem.Bookmark) {
                         writer.updateBookmark(
@@ -123,23 +123,23 @@ internal object BookmarksSyncBridge {
                             title = bm.title.ifBlank { bm.url },
                             url = bm.url
                         )
+                        existingGuid
                     } else {
-                        val recreated = writer.createBookmarkItem(
+                        writer.createBookmarkItem(
                             parentGUID = parentGuid,
                             url = bm.url,
                             title = bm.title.ifBlank { bm.url },
                             position = null
                         )
-                        BookmarkManager.markBookmarkSynced(context, bm.id, recreated)
-                        return@runCatching true
                     }
-                    true
-                }.getOrDefault(false)
-                if (ok) {
-                    BookmarkManager.markBookmarkSynced(context, bm.id, existingGuid)
+                }.getOrNull()
+                if (!resolvedGuid.isNullOrBlank()) {
+                    syncedBookmarkUpdates.add(bm.id to resolvedGuid)
                 }
             }
         }
+
+        BookmarkManager.markSyncedBatch(context, syncedFolderUpdates, syncedBookmarkUpdates)
     }
 
     fun pullRemoteTree(context: Context, profileId: String, reader: PlacesReaderConnection) {

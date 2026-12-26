@@ -2365,6 +2365,8 @@
     <string name="sync_synced_tabs_subtitle">Diğer cihazlarınızdaki açık sekmeler</string>
     <string name="sync_synced_tabs_empty_title">Henüz eşitlenen sekme yok</string>
     <string name="sync_synced_tabs_empty_summary">Bilgisayarınızda veya başka bir cihazda Firefox\'ta sekmeler açın, ardından Şimdi eşitle\'ye dokunun.</string>
+    <string name="sync_synced_tabs_open_all">Tümünü aç</string>
+    <string name="sync_devices_manage_action">Yönet</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d sekme</item>
         <item quantity="other">%d sekme</item>

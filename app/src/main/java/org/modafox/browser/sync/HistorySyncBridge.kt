@@ -84,10 +84,11 @@ internal object HistorySyncBridge {
             .forEach { visit ->
                 val url = visit.url.trim()
                 val title = visit.title.orEmpty().trim()
+                val clampedTs = visit.timestamp.coerceAtMost(now)
                 val prev = latestByUrl[url]
                 if (prev == null) {
                     if (latestByUrl.size < PULL_MAX_ITEMS) {
-                        latestByUrl[url] = HistoryItem(query = url, title = title, timestamp = visit.timestamp)
+                        latestByUrl[url] = HistoryItem(query = url, title = title, timestamp = clampedTs)
                     }
                 } else if (prev.title.isBlank() && title.isNotBlank()) {
                     latestByUrl[url] = prev.copy(title = title)
@@ -96,7 +97,7 @@ internal object HistorySyncBridge {
 
         if (latestByUrl.isNotEmpty()) {
             SearchHistoryManager.mergeSyncedVisits(context, profileId, latestByUrl.values.toList())
-            val maxPulledTs = latestByUrl.values.maxOfOrNull { it.timestamp } ?: 0L
+            val maxPulledTs = (latestByUrl.values.maxOfOrNull { it.timestamp } ?: 0L).coerceAtMost(now)
             val currentPushTs = SyncStorage.getLastHistoryPushAt(context, profileId)
             if (maxPulledTs > currentPushTs) {
                 SyncStorage.setLastHistoryPushAt(context, profileId, maxPulledTs)

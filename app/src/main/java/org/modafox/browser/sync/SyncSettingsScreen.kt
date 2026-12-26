@@ -807,7 +807,25 @@ private fun SyncSignedInContent(
         }
     }
 
-    SettingsSectionLabel(stringResource(R.string.sync_section_connected_devices))
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Box(Modifier.weight(1f)) {
+            SettingsSectionLabel(stringResource(R.string.sync_section_connected_devices))
+        }
+        TextButton(
+            onClick = onManageAccountClick,
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.sync_devices_manage_action),
+                color = colors.primary,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
     SettingsSection(colors.cardBackground, bottomSpacing = 18.dp) {
         if (state.devices.isEmpty()) {
             SyncDevicesEmptyState(

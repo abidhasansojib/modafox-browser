@@ -10,6 +10,7 @@ import android.os.StrictMode
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.preference.PreferenceManager
 import androidx.work.Configuration
+import kotlinx.coroutines.launch
 import org.modafox.browser.BuildConfig
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.media.MediaPlaybackController
@@ -53,7 +54,9 @@ class ModaFoxApplication : Application(), Configuration.Provider {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             org.modafox.browser.browser.delegates.KnownPublicTlds.prewarm(this)
             org.modafox.browser.downloads.ModaFoxDownloadManager.init(this)
-            runQuietly { org.modafox.browser.sync.SyncWorker.reschedule(this) }
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                runQuietly { org.modafox.browser.sync.SyncWorker.rescheduleAllProfiles(this@ModaFoxApplication) }
+            }
         }, 1200L)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
@@ -80,6 +83,7 @@ class ModaFoxApplication : Application(), Configuration.Provider {
         super.onTrimMemory(level)
         if (mainProcess) {
             org.modafox.browser.browser.delegates.trimAppBitmapCaches(level)
+            org.modafox.browser.sync.SyncAccountManager.trimMemory()
             ModaFoxGecko.trimMemory(level)
         }
     }
@@ -89,6 +93,7 @@ class ModaFoxApplication : Application(), Configuration.Provider {
         super.onLowMemory()
         if (mainProcess) {
             org.modafox.browser.browser.delegates.trimAppBitmapCaches(TRIM_MEMORY_COMPLETE)
+            org.modafox.browser.sync.SyncAccountManager.trimMemory()
             ModaFoxGecko.trimMemory(TRIM_MEMORY_COMPLETE)
         }
     }

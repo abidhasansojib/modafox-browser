@@ -30,24 +30,29 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TabletAndroid
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,34 +68,50 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import mozilla.appservices.sync15.DeviceType
 import mozilla.appservices.syncmanager.SyncReason
 import org.modafox.browser.R
+import org.modafox.browser.profiles.ActiveProfile
 import org.modafox.browser.ui.rememberModaFoxFavicon
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.formatRelativeTimestamp
 
 private const val AUTO_REFRESH_AGE_MS = 60_000L
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SyncedTabsPanel(
     onOpenTabUrl: (String) -> Unit,
+    onOpenTabUrls: (List<String>) -> Unit = { urls -> urls.firstOrNull()?.let(onOpenTabUrl) },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val colors = LocalModaFoxColors.current
     val scope = rememberCoroutineScope()
     val uiState by SyncAccountManager.uiState.collectAsState()
+    val syncRevision by SyncAccountManager.summaryRevision.collectAsState()
     val remoteDevices by SyncAccountManager.remoteDeviceTabs.collectAsState()
-    val devices = remember(remoteDevices) {
-        if (remoteDevices.isNotEmpty()) remoteDevices else SyncAccountManager.cachedRemoteTabs(context)
+    val activeProfileId = remember(syncRevision) { ActiveProfile.id(context) }
+    var cachedDevices by remember(activeProfileId) { mutableStateOf<List<SyncedDeviceTabs>>(emptyList()) }
+    val devices = remember(remoteDevices, cachedDevices, uiState.profileId, activeProfileId) {
+        if (uiState.profileId == activeProfileId && remoteDevices.isNotEmpty()) {
+            remoteDevices
+        } else {
+            cachedDevices
+        }
     }
-    val collapsedByClient = remember { mutableStateMapOf<String, Boolean>() }
+    val collapsedByClient = remember(activeProfileId) { mutableStateMapOf<String, Boolean>() }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(activeProfileId) {
+        val loadedCache = withContext(Dispatchers.IO) {
+            SyncAccountManager.cachedRemoteTabs(context)
+        }
+        cachedDevices = loadedCache
         val lastSynced = SyncAccountManager.activeSummary(context).lastSyncedAtMs
-        if (devices.isEmpty() || System.currentTimeMillis() - lastSynced > AUTO_REFRESH_AGE_MS) {
+        if (loadedCache.isEmpty() || System.currentTimeMillis() - lastSynced > AUTO_REFRESH_AGE_MS) {
             SyncAccountManager.syncNow(
                 context = context,
                 reason = SyncReason.USER,
@@ -100,12 +121,14 @@ internal fun SyncedTabsPanel(
     }
 
     val triggerSync: () -> Unit = {
-        scope.launch {
-            SyncAccountManager.syncNow(
-                context = context,
-                reason = SyncReason.USER,
-                onlyEngines = listOf("tabs")
-            )
+        if (!uiState.isSyncing) {
+            scope.launch {
+                SyncAccountManager.syncNow(
+                    context = context,
+                    reason = SyncReason.USER,
+                    onlyEngines = listOf("tabs")
+                )
+            }
         }
     }
 
@@ -167,60 +190,66 @@ internal fun SyncedTabsPanel(
             }
         }
 
-        if (devices.isEmpty()) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .padding(horizontal = 32.dp)
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Image(
-                        painter = painterResource(R.drawable.illustration_sync_devices_fox),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(92.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.sync_synced_tabs_empty_title),
-                        color = colors.onSurface,
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 16.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.sync_synced_tabs_empty_summary),
-                        color = colors.secondaryText,
-                        fontSize = 13.5.sp,
-                        lineHeight = 19.sp,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 6.dp)
-                    )
+        PullToRefreshBox(
+            isRefreshing = uiState.isSyncing,
+            onRefresh = triggerSync,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            if (devices.isEmpty()) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Image(
+                            painter = painterResource(R.drawable.illustration_sync_devices_fox),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(92.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.sync_synced_tabs_empty_title),
+                            color = colors.onSurface,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 16.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.sync_synced_tabs_empty_summary),
+                            color = colors.secondaryText,
+                            fontSize = 13.5.sp,
+                            lineHeight = 19.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
                 }
-            }
-        } else {
-            LazyColumn(
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                items(devices, key = { it.clientId }) { device ->
-                    val collapsed = collapsedByClient[device.clientId] == true
-                    SyncedDeviceCard(
-                        device = device,
-                        collapsed = collapsed,
-                        onToggleCollapsed = { collapsedByClient[device.clientId] = !collapsed },
-                        onOpenTabUrl = onOpenTabUrl
-                    )
-                }
-                item(key = "bottom_spacer") {
-                    Spacer(Modifier.height(16.dp))
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    items(devices, key = { it.clientId }) { device ->
+                        val collapsed = collapsedByClient[device.clientId] == true
+                        SyncedDeviceCard(
+                            device = device,
+                            collapsed = collapsed,
+                            onToggleCollapsed = { collapsedByClient[device.clientId] = !collapsed },
+                            onOpenTabUrl = onOpenTabUrl,
+                            onOpenAllTabs = { onOpenTabUrls(device.tabs.map { it.url }) }
+                        )
+                    }
+                    item(key = "bottom_spacer") {
+                        Spacer(Modifier.height(16.dp))
+                    }
                 }
             }
         }
@@ -232,7 +261,8 @@ private fun SyncedDeviceCard(
     device: SyncedDeviceTabs,
     collapsed: Boolean,
     onToggleCollapsed: () -> Unit,
-    onOpenTabUrl: (String) -> Unit
+    onOpenTabUrl: (String) -> Unit,
+    onOpenAllTabs: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
     val rotation by animateFloatAsState(if (collapsed) 0f else 180f, tween(180), label = "syncedDeviceChevron")
@@ -292,6 +322,35 @@ private fun SyncedDeviceCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 1.dp)
                     )
+                }
+                if (device.tabs.size > 1) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.primary.copy(alpha = 0.11f),
+                        modifier = Modifier
+                            .padding(end = 6.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(onClick = onOpenAllTabs)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.OpenInNew,
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.sync_synced_tabs_open_all),
+                                color = colors.primary,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
                 }
                 Icon(
                     Icons.Rounded.ExpandMore,

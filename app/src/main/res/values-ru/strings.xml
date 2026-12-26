@@ -2476,6 +2476,8 @@
     <string name="sync_synced_tabs_subtitle">Открытые вкладки с других ваших устройств</string>
     <string name="sync_synced_tabs_empty_title">Пока нет синхронизированных вкладок</string>
     <string name="sync_synced_tabs_empty_summary">Откройте вкладки в Firefox на компьютере или другом устройстве и нажмите «Синхронизировать сейчас».</string>
+    <string name="sync_synced_tabs_open_all">Открыть все</string>
+    <string name="sync_devices_manage_action">Управление</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d вкладка</item>
         <item quantity="few">%d вкладки</item>

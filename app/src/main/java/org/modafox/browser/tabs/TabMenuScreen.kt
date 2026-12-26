@@ -909,6 +909,18 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                             )
                             dismissMenu(ensureTabIfAllClosed = false)
                         },
+                        onOpenTabUrls = { urls ->
+                            if (urls.isNotEmpty()) {
+                                activity.startActivity(
+                                    MainActivity.createOpenUrlsIntent(
+                                        activity,
+                                        urls,
+                                        MainActivity.OPEN_TARGET_NEW_TAB
+                                    )
+                                )
+                                dismissMenu(ensureTabIfAllClosed = false)
+                            }
+                        },
                         modifier = Modifier.fillMaxSize()
                     )
                 } else if (incognitoLocked) {

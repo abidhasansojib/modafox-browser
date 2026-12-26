@@ -2397,6 +2397,8 @@
     <string name="sync_synced_tabs_subtitle">आपके अन्य डिवाइस से खुले टैब</string>
     <string name="sync_synced_tabs_empty_title">अभी कोई सिंक किया गया टैब नहीं</string>
     <string name="sync_synced_tabs_empty_summary">अपने कंप्यूटर या किसी अन्य डिवाइस पर Firefox में टैब खोलें, फिर अभी सिंक करें पर टैप करें।</string>
+    <string name="sync_synced_tabs_open_all">सभी खोलें</string>
+    <string name="sync_devices_manage_action">प्रबंधित करें</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d टैब</item>
         <item quantity="other">%d टैब</item>

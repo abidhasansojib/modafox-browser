@@ -331,9 +331,13 @@ class FxaAuthActivity : ModaFoxActivity() {
         }
         val session = geckoSession
         val ext = webChannelExtension
-        if (session != null && ext != null) {
-            runQuietly { session.webExtensionController.setMessageDelegate(ext, null, CONTENT_NATIVE_APP) }
+        if (ext != null) {
+            runQuietly { ext.setMessageDelegate(null, BG_NATIVE_APP) }
+            if (session != null) {
+                runQuietly { session.webExtensionController.setMessageDelegate(ext, null, CONTENT_NATIVE_APP) }
+            }
         }
+        webChannelExtension = null
         runQuietly { geckoView?.releaseSession() }
         runQuietly { session?.close() }
         geckoSession = null
