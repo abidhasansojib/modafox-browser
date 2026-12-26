@@ -36,6 +36,7 @@ import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneSca
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,6 +71,7 @@ import org.modafox.browser.ui.showModaFoxSnackbar
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
+internal const val DEST_SYNC = "sync"
 internal const val DEST_APPEARANCE = "appearance"
 internal const val DEST_BROWSER = "browser"
 internal const val DEST_SEARCH = "search"
@@ -113,6 +115,7 @@ class SettingsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAct
         val theme = prefs.getString("app_theme", "system") ?: "system"
 
         val initialDestination = when (intent.getStringExtra(EXTRA_OPEN_FRAGMENT)) {
+            "sync" -> DEST_SYNC
             "browser" -> DEST_BROWSER
             "privacy" -> DEST_PRIVACY
             "download_settings" -> DEST_DOWNLOADS
@@ -273,6 +276,10 @@ private fun SettingsListPane(
     val versionName = remember {
         activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
     }
+    val syncRevision by org.modafox.browser.sync.SyncAccountManager.summaryRevision.collectAsState()
+    val syncSummary = remember(syncRevision) {
+        org.modafox.browser.sync.SyncAccountManager.activeSummary(activity)
+    }
     BackHandler(enabled = searchActive) { onSearchActiveChange(false) }
     Column(Modifier.fillMaxSize()) {
         if (searchActive) {
@@ -298,8 +305,10 @@ private fun SettingsListPane(
             Box(Modifier.weight(1f)) {
                 MainSettingsScreen(
                     versionName = versionName,
+                    syncSummary = syncSummary,
                     selectedEntry = selectedDestination?.let(::mainEntryFor),
                     onSearchClick = { onSearchActiveChange(true) },
+                    onSyncClick = { onNavigate(DEST_SYNC, null) },
                     onGeneralClick = { onNavigate(DEST_BROWSER, null) },
                     onSearchSettingsClick = { onNavigate(DEST_SEARCH, null) },
                     onTabsNavClick = { onNavigate(DEST_TABS_NAV, null) },
@@ -334,6 +343,7 @@ private fun SettingsDetailPane(
         Box(Modifier.weight(1f)) {
             CompositionLocalProvider(LocalSettingsSearchTarget provides searchTarget) {
                 when (destination) {
+                    DEST_SYNC -> org.modafox.browser.sync.SyncSettingsPane(activity)
                     DEST_APPEARANCE -> AppearancePane(activity, onHomepageClick = { onNavigate(DEST_HOMEPAGE) })
                     DEST_ACCESSIBILITY -> AccessibilityPane(activity)
                     DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) })
@@ -361,6 +371,7 @@ private fun SettingsDetailPane(
 }
 
 private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destination) {
+    DEST_SYNC -> MainSettingsEntry.SYNC
     DEST_BROWSER, DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> MainSettingsEntry.GENERAL
     DEST_SEARCH, DEST_SUGGESTIONS, DEST_SEARCH_SHORTCUTS -> MainSettingsEntry.SEARCH
     DEST_TABS_NAV -> MainSettingsEntry.TABS_NAV
@@ -375,6 +386,7 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
 }
 
 private fun destinationTitleRes(destination: String): Int = when (destination) {
+    DEST_SYNC -> R.string.sync_title
     DEST_APPEARANCE -> R.string.pref_category_appearance
     DEST_ACCESSIBILITY -> R.string.accessibility_title
     DEST_BROWSER -> R.string.settings_general_title

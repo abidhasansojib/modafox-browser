@@ -18,8 +18,11 @@ import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.appservices.syncmanager.SyncReason
+import org.modafox.browser.sync.SyncAccountManager
 
 class BookmarksActivity : ModaFoxActivity() {
 
@@ -36,6 +39,14 @@ class BookmarksActivity : ModaFoxActivity() {
         val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         loadBookmarks()
+        lifecycleScope.launch {
+            BookmarkManager.revision.drop(1).collect { loadBookmarks() }
+        }
+
+        val syncSummary = SyncAccountManager.activeSummary(this)
+        val syncBookmarksEnabled = syncSummary.isSignedIn &&
+            !syncSummary.hasAuthIssues &&
+            org.modafox.browser.sync.SyncStorage.loadSyncPreferences(this, syncSummary.profileId).bookmarksEnabled
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
@@ -65,7 +76,10 @@ class BookmarksActivity : ModaFoxActivity() {
                     onImportHtml = { uri -> importHtml(uri) },
                     onImportSqlite = { uri -> importSqlite(uri) },
                     onExportHtml = { uri -> exportHtml(uri) },
-                    onExportSqlite = { uri -> exportSqlite(uri) }
+                    onExportSqlite = { uri -> exportSqlite(uri) },
+                    onSyncNowClick = if (syncBookmarksEnabled) {
+                        { syncBookmarksNow() }
+                    } else null
                 )
 
                 ConfirmDialogHost(uiState.deleteConfirm, hideStatusBar, hideSystemNavigation) { uiState.deleteConfirm = null }
@@ -80,6 +94,24 @@ class BookmarksActivity : ModaFoxActivity() {
             uiState.allBookmarks = bookmarks
             uiState.allFolders = folders
             uiState.isLoading = false
+        }
+    }
+
+    private fun syncBookmarksNow() {
+        Toast.makeText(this, getString(R.string.sync_status_syncing), Toast.LENGTH_SHORT).show()
+        lifecycleScope.launch {
+            val outcome = SyncAccountManager.syncNow(
+                context = applicationContext,
+                reason = SyncReason.USER,
+                onlyEngines = listOf("bookmarks")
+            )
+            loadBookmarks()
+            val message = if (outcome.succeeded) {
+                getString(R.string.sync_completed_snackbar)
+            } else {
+                outcome.errorMessage ?: getString(R.string.sync_error_generic)
+            }
+            Toast.makeText(this@BookmarksActivity, message, Toast.LENGTH_SHORT).show()
         }
     }
 

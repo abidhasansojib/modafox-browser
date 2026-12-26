@@ -18,14 +18,30 @@ internal class BookmarkDatabase(context: Context) :
                 $COL_FOLDER_NAME        TEXT    NOT NULL,
                 $COL_FOLDER_PARENT_ID   INTEGER,
                 $COL_FOLDER_CREATED_AT  INTEGER NOT NULL DEFAULT 0,
-                $COL_FOLDER_PROFILE_ID  TEXT    NOT NULL DEFAULT '$DEFAULT_PROFILE'
+                $COL_FOLDER_PROFILE_ID  TEXT    NOT NULL DEFAULT '$DEFAULT_PROFILE',
+                $COL_SYNC_GUID          TEXT,
+                $COL_SYNC_DIRTY         INTEGER NOT NULL DEFAULT 0
             )"""
         )
         createBookmarksTable(db, TABLE)
+        createTombstonesTable(db)
         db.execSQL("CREATE INDEX idx_bookmarks_folder_id ON $TABLE($COL_BOOKMARK_FOLDER_ID)")
         db.execSQL("CREATE INDEX idx_bookmarks_profile_id ON $TABLE($COL_PROFILE_ID)")
+        db.execSQL("CREATE INDEX idx_bookmarks_sync_guid ON $TABLE($COL_SYNC_GUID, $COL_PROFILE_ID)")
         db.execSQL("CREATE INDEX idx_bookmark_folders_parent_id ON $FOLDER_TABLE($COL_FOLDER_PARENT_ID)")
         db.execSQL("CREATE INDEX idx_bookmark_folders_profile_id ON $FOLDER_TABLE($COL_FOLDER_PROFILE_ID)")
+        db.execSQL("CREATE INDEX idx_bookmark_folders_sync_guid ON $FOLDER_TABLE($COL_SYNC_GUID, $COL_FOLDER_PROFILE_ID)")
+    }
+
+    private fun createTombstonesTable(db: SQLiteDatabase) {
+        db.execSQL(
+            """CREATE TABLE IF NOT EXISTS $TOMBSTONE_TABLE (
+                $COL_SYNC_GUID   TEXT NOT NULL,
+                $COL_TOMB_KIND   TEXT NOT NULL,
+                $COL_PROFILE_ID  TEXT NOT NULL DEFAULT '$DEFAULT_PROFILE',
+                PRIMARY KEY ($COL_SYNC_GUID, $COL_PROFILE_ID)
+            )"""
+        )
     }
 
     private fun createBookmarksTable(db: SQLiteDatabase, name: String) {
@@ -39,6 +55,8 @@ internal class BookmarkDatabase(context: Context) :
                 $COL_LAST_VISIT      INTEGER NOT NULL DEFAULT 0,
                 $COL_BOOKMARK_FOLDER_ID INTEGER,
                 $COL_PROFILE_ID      TEXT    NOT NULL DEFAULT '$DEFAULT_PROFILE',
+                $COL_SYNC_GUID       TEXT,
+                $COL_SYNC_DIRTY      INTEGER NOT NULL DEFAULT 0,
                 UNIQUE($COL_URL, $COL_PROFILE_ID)
             )"""
         )
@@ -76,11 +94,38 @@ internal class BookmarkDatabase(context: Context) :
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_bookmarks_profile_id ON $TABLE($COL_PROFILE_ID)")
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_bookmark_folders_profile_id ON $FOLDER_TABLE($COL_FOLDER_PROFILE_ID)")
         }
+        if (oldVersion < 5) {
+            if (!hasColumn(db, FOLDER_TABLE, COL_SYNC_GUID)) {
+                db.execSQL("ALTER TABLE $FOLDER_TABLE ADD COLUMN $COL_SYNC_GUID TEXT")
+            }
+            if (!hasColumn(db, FOLDER_TABLE, COL_SYNC_DIRTY)) {
+                db.execSQL("ALTER TABLE $FOLDER_TABLE ADD COLUMN $COL_SYNC_DIRTY INTEGER NOT NULL DEFAULT 0")
+            }
+            if (!hasColumn(db, TABLE, COL_SYNC_GUID)) {
+                db.execSQL("ALTER TABLE $TABLE ADD COLUMN $COL_SYNC_GUID TEXT")
+            }
+            if (!hasColumn(db, TABLE, COL_SYNC_DIRTY)) {
+                db.execSQL("ALTER TABLE $TABLE ADD COLUMN $COL_SYNC_DIRTY INTEGER NOT NULL DEFAULT 0")
+            }
+            createTombstonesTable(db)
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_bookmarks_sync_guid ON $TABLE($COL_SYNC_GUID, $COL_PROFILE_ID)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS idx_bookmark_folders_sync_guid ON $FOLDER_TABLE($COL_SYNC_GUID, $COL_FOLDER_PROFILE_ID)")
+        }
+    }
+
+    private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean {
+        db.rawQuery("PRAGMA table_info($table)", null).use { cursor ->
+            val nameIdx = cursor.getColumnIndex("name")
+            while (cursor.moveToNext()) {
+                if (nameIdx >= 0 && cursor.getString(nameIdx) == column) return true
+            }
+        }
+        return false
     }
 
     companion object {
         const val DB_NAME        = "modafox_bookmarks.db"
-        const val DB_VERSION     = 4
+        const val DB_VERSION     = 5
         const val DEFAULT_PROFILE = "default"
         private const val REBUILD_TABLE = "bookmarks_rebuild"
 
@@ -93,6 +138,8 @@ internal class BookmarkDatabase(context: Context) :
         const val COL_LAST_VISIT         = "last_visit"
         const val COL_BOOKMARK_FOLDER_ID = "folder_id"
         const val COL_PROFILE_ID         = "profile_id"
+        const val COL_SYNC_GUID          = "sync_guid"
+        const val COL_SYNC_DIRTY         = "sync_dirty"
 
         const val FOLDER_TABLE          = "bookmark_folders"
         const val COL_FOLDER_ID         = "id"
@@ -100,5 +147,8 @@ internal class BookmarkDatabase(context: Context) :
         const val COL_FOLDER_PARENT_ID  = "parent_id"
         const val COL_FOLDER_CREATED_AT = "created_at"
         const val COL_FOLDER_PROFILE_ID = "profile_id"
+
+        const val TOMBSTONE_TABLE       = "sync_tombstones"
+        const val COL_TOMB_KIND         = "kind"
     }
 }

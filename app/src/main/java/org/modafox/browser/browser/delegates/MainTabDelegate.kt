@@ -476,6 +476,7 @@ internal fun MainActivity.applyActiveProfile(profileId: String) {
     tabManager.activeProfileId = resolved
     org.modafox.browser.profiles.ActiveProfile.set(this, resolved)
     org.modafox.browser.extensions.ModaFoxExtensions.applyProfile(resolved)
+    org.modafox.browser.sync.SyncAccountManager.notifyProfileChanged()
     uiState.profileRevision++
 }
 

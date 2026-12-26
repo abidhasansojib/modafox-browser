@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
@@ -124,7 +125,8 @@ fun HistoryScreen(
     onDeleteItem: (HistoryItem) -> Unit,
     onDeleteSelectedClick: () -> Unit,
     onClearAllClick: () -> Unit,
-    onDeleteBrowsingDataClick: () -> Unit
+    onDeleteBrowsingDataClick: () -> Unit,
+    onSyncNowClick: (() -> Unit)? = null
 ) {
     val colors = LocalModaFoxColors.current
     val displayed = remember(state.items, state.searchQuery, state.sortKey, state.sortOrder) {
@@ -168,7 +170,8 @@ fun HistoryScreen(
                     onOpenSelectedInIncognitoTabs(itemsToOpen)
                 },
                 onClearAllClick = onClearAllClick,
-                onDeleteBrowsingDataClick = onDeleteBrowsingDataClick
+                onDeleteBrowsingDataClick = onDeleteBrowsingDataClick,
+                onSyncNowClick = onSyncNowClick
             )
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -256,7 +259,8 @@ private fun HistoryToolbar(
     onOpenSelectedInNewTabs: () -> Unit,
     onOpenSelectedInIncognitoTabs: () -> Unit,
     onClearAllClick: () -> Unit,
-    onDeleteBrowsingDataClick: () -> Unit
+    onDeleteBrowsingDataClick: () -> Unit,
+    onSyncNowClick: (() -> Unit)? = null
 ) {
     val colors = LocalModaFoxColors.current
     val showToolbarIcons = !state.isInSelectionMode && !state.isSearchMode
@@ -318,7 +322,8 @@ private fun HistoryToolbar(
                         expanded = state.historyActionsMenuOpen,
                         onDismiss = { state.historyActionsMenuOpen = false },
                         onClearAllClick = onClearAllClick,
-                        onDeleteBrowsingDataClick = onDeleteBrowsingDataClick
+                        onDeleteBrowsingDataClick = onDeleteBrowsingDataClick,
+                        onSyncNowClick = onSyncNowClick
                     )
                 }
             }
@@ -370,7 +375,13 @@ private fun HistoryToolbar(
 }
 
 @Composable
-private fun HistoryActionsMenu(expanded: Boolean, onDismiss: () -> Unit, onClearAllClick: () -> Unit, onDeleteBrowsingDataClick: () -> Unit) {
+private fun HistoryActionsMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onClearAllClick: () -> Unit,
+    onDeleteBrowsingDataClick: () -> Unit,
+    onSyncNowClick: (() -> Unit)? = null
+) {
     val colors = LocalModaFoxColors.current
     DropdownMenu(
         expanded = expanded,
@@ -378,6 +389,12 @@ private fun HistoryActionsMenu(expanded: Boolean, onDismiss: () -> Unit, onClear
         shape = PopupShape,
         containerColor = colors.popupBackground
     ) {
+        if (onSyncNowClick != null) {
+            ListMenuItem(Icons.Filled.Sync, stringResource(R.string.sync_action_sync_now), checked = false) {
+                onDismiss(); onSyncNowClick()
+            }
+            HorizontalDivider(color = colors.divider)
+        }
         ListMenuItem(androidx.compose.material.icons.Icons.Filled.DeleteSweep, stringResource(R.string.delete_data_title), checked = false) {
             onDismiss(); onDeleteBrowsingDataClick()
         }

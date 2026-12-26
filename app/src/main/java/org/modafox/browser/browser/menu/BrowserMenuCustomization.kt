@@ -7,6 +7,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.ChromeReaderMode
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.SendToMobile
 import androidx.compose.material.icons.automirrored.filled.VolumeOff
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AccountCircle
@@ -48,7 +49,8 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     TRANSLATE("translate", MenuSection.TOGGLES),
     DESKTOP_MODE("desktop_mode", MenuSection.TOGGLES),
     MUTE_TAB("mute_tab", MenuSection.LIST),
-    COOKIES_CONTROL("cookies_control", MenuSection.LIST);
+    COOKIES_CONTROL("cookies_control", MenuSection.LIST),
+    SEND_TAB_TO_DEVICE("send_tab_to_device", MenuSection.LIST);
 
     companion object {
         val DEFAULT_ORDER: List<CustomizableMenuItem> = entries.toList()
@@ -147,6 +149,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.DESKTOP_MODE -> Icons.Filled.DesktopWindows
     CustomizableMenuItem.MUTE_TAB -> Icons.AutoMirrored.Filled.VolumeOff
     CustomizableMenuItem.COOKIES_CONTROL -> CookieIcon
+    CustomizableMenuItem.SEND_TAB_TO_DEVICE -> Icons.AutoMirrored.Filled.SendToMobile
 }
 
 fun CustomizableMenuItem.titleRes(): Int = when (this) {
@@ -170,6 +173,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.DESKTOP_MODE -> R.string.desktop_mode
     CustomizableMenuItem.MUTE_TAB -> R.string.menu_mute_tab
     CustomizableMenuItem.COOKIES_CONTROL -> R.string.menu_cookies_control
+    CustomizableMenuItem.SEND_TAB_TO_DEVICE -> R.string.sync_send_tab_title
 }
 
 object BrowserMenuCustomizationStore {

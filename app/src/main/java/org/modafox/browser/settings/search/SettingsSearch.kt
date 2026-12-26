@@ -113,6 +113,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.Speed
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.Translate
@@ -158,6 +159,7 @@ import org.modafox.browser.settings.DEST_FIND_IN_PAGE
 import org.modafox.browser.settings.DEST_HOMEPAGE
 import org.modafox.browser.settings.DEST_SEARCH
 import org.modafox.browser.settings.DEST_SEARCH_SHORTCUTS
+import org.modafox.browser.settings.DEST_SYNC
 import org.modafox.browser.settings.DEST_SUGGESTIONS
 import org.modafox.browser.settings.DEST_TABS_NAV
 import org.modafox.browser.settings.DEST_APPEARANCE
@@ -245,6 +247,7 @@ private val AccentNames = listOf(
 )
 
 internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEntry> = buildList {
+    category(DEST_SYNC, R.string.sync_title, R.string.sync_settings_summary_signed_out, Icons.Filled.Sync)
     category(DEST_BROWSER, R.string.settings_general_title, R.string.settings_general_summary, Icons.Filled.Tune)
     category(DEST_SEARCH, R.string.pref_category_search, R.string.settings_search_summary, Icons.Filled.Search)
     category(DEST_TABS_NAV, R.string.settings_tabs_nav_title, R.string.settings_tabs_nav_summary, Icons.Filled.Tab)
@@ -257,6 +260,20 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     category(DEST_EXTENSIONS, R.string.ext_title, R.string.ext_settings_summary, Icons.Filled.Extension)
     category(DEST_BACKUP, R.string.backup_title, R.string.backup_summary, Icons.Filled.Backup)
     category(DEST_ABOUT, R.string.about, null, Icons.Filled.Info)
+
+    page(DEST_SYNC, R.string.sync_title, Icons.Filled.Sync) {
+        item(R.string.sync_action_pair_qr, R.string.sync_hero_description, icon = Icons.Filled.Sync)
+        item(R.string.sync_action_sign_in_email, R.string.sync_hero_description, icon = Icons.Filled.AccountCircle)
+        item(R.string.sync_toggle_bookmarks_title, R.string.sync_toggle_bookmarks_summary, R.string.sync_section_data, icon = Icons.Filled.Bookmarks)
+        item(R.string.sync_toggle_history_title, R.string.sync_toggle_history_summary, R.string.sync_section_data, icon = Icons.Filled.History)
+        item(R.string.sync_toggle_tabs_title, R.string.sync_toggle_tabs_summary, R.string.sync_section_data, icon = Icons.Filled.Tab)
+        item(R.string.sync_toggle_send_tab_title, R.string.sync_toggle_send_tab_summary, R.string.sync_section_data, icon = Icons.Filled.DesktopWindows)
+        item(R.string.sync_frequency_title, R.string.sync_section_device_account, icon = Icons.Filled.Timer)
+        item(R.string.sync_wifi_only_title, R.string.sync_wifi_only_summary, icon = Icons.Filled.Wifi)
+        item(R.string.sync_device_name_title, R.string.sync_section_device_account, icon = Icons.Filled.Edit)
+        item(R.string.sync_section_connected_devices, R.string.sync_devices_empty_summary, icon = Icons.Filled.DesktopWindows)
+        item(R.string.sync_custom_server_title, R.string.sync_custom_server_summary, icon = Icons.Filled.Dns)
+    }
 
     page(DEST_APPEARANCE, R.string.pref_category_appearance, Icons.Filled.Palette) {
         item(
