@@ -20,12 +20,18 @@
     public static ** valueOf(java.lang.String);
 }
 
-# GeckoView & Android WebKit
+# GeckoView, Mozilla Application Services (UniFFI/JNA) & Android WebKit
 -keep class android.webkit.** { *; }
 -keep class org.mozilla.geckoview.** { *; }
 -keep class org.mozilla.gecko.** { *; }
 -keep class org.mozilla.thirdparty.** { *; }
+-keep class mozilla.appservices.** { *; }
+-keep class mozilla.components.concept.fetch.** { *; }
+-keep class com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
 -dontwarn org.mozilla.**
+-dontwarn mozilla.appservices.**
+-dontwarn com.sun.jna.**
 
 # OkHttp / Okio
 -dontwarn okhttp3.**

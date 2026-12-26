@@ -4,16 +4,76 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import org.modafox.browser.profiles.ActiveProfile
 import org.json.JSONArray
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import org.modafox.browser.util.runQuietly
 
+internal data class SyncLocalFolder(
+    val id: Long,
+    val name: String,
+    val parentId: Long?,
+    val createdAt: Long,
+    val syncGuid: String?,
+    val syncDirty: Boolean
+)
+
+internal data class SyncLocalBookmark(
+    val id: Long,
+    val url: String,
+    val title: String,
+    val addedAt: Long,
+    val folderId: Long?,
+    val syncGuid: String?,
+    val syncDirty: Boolean
+)
+
+internal data class SyncRemoteFolder(
+    val guid: String,
+    val name: String,
+    val parentGuid: String?,
+    val dateAddedMs: Long
+)
+
+internal data class SyncRemoteBookmark(
+    val guid: String,
+    val url: String,
+    val title: String,
+    val parentGuid: String?,
+    val dateAddedMs: Long
+)
+
+internal data class BookmarkSyncSnapshot(
+    val folders: List<SyncLocalFolder>,
+    val bookmarks: List<SyncLocalBookmark>,
+    val tombstones: List<String>
+)
+
 object BookmarkManager {
 
     private const val LEGACY_PREFS_NAME = "modafox_bookmarks"
     private const val LEGACY_KEY = "bookmarks"
+
+    private val PROTECTED_SYNC_GUIDS = setOf(
+        "root________",
+        "menu________",
+        "toolbar_____",
+        "unfiled_____",
+        "mobile______",
+        "modafox_desktop_root"
+    )
+
+    private val _revision = MutableStateFlow(0L)
+    val revision: StateFlow<Long> = _revision.asStateFlow()
+
+    private fun bumpRevision() {
+        _revision.update { it + 1L }
+    }
 
     private val BOOKMARK_COLUMNS = arrayOf(
         BookmarkDatabase.COL_ID, BookmarkDatabase.COL_URL, BookmarkDatabase.COL_TITLE,
@@ -132,41 +192,72 @@ object BookmarkManager {
             put(BookmarkDatabase.COL_FOLDER_CREATED_AT, System.currentTimeMillis())
             put(BookmarkDatabase.COL_FOLDER_PROFILE_ID, pid(context))
         }
-        return db(context).writableDatabase.insert(BookmarkDatabase.FOLDER_TABLE, null, values)
+        val id = db(context).writableDatabase.insert(BookmarkDatabase.FOLDER_TABLE, null, values)
+        if (id != -1L) {
+            bumpRevision()
+            org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "bookmarks")
+        }
+        return id
     }
 
     fun renameFolder(context: Context, folderId: Long, name: String) {
-        val values = ContentValues().apply { put(BookmarkDatabase.COL_FOLDER_NAME, name) }
+        val values = ContentValues().apply {
+            put(BookmarkDatabase.COL_FOLDER_NAME, name)
+            put(BookmarkDatabase.COL_SYNC_DIRTY, 1)
+        }
         db(context).writableDatabase.update(
             BookmarkDatabase.FOLDER_TABLE, values,
             "${BookmarkDatabase.COL_FOLDER_ID} = ?", arrayOf(folderId.toString())
         )
+        bumpRevision()
+        org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "bookmarks")
     }
 
     fun moveFolder(context: Context, folderId: Long, targetParentId: Long?) {
         if (targetParentId == folderId) return
         val values = ContentValues().apply {
             if (targetParentId == null) putNull(BookmarkDatabase.COL_FOLDER_PARENT_ID) else put(BookmarkDatabase.COL_FOLDER_PARENT_ID, targetParentId)
+            put(BookmarkDatabase.COL_SYNC_DIRTY, 1)
         }
         db(context).writableDatabase.update(
             BookmarkDatabase.FOLDER_TABLE, values,
             "${BookmarkDatabase.COL_FOLDER_ID} = ?", arrayOf(folderId.toString())
         )
+        bumpRevision()
+        org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "bookmarks")
     }
 
     fun deleteFolderRecursive(context: Context, folderId: Long) {
+        val profileId = pid(context)
         val writable = db(context).writableDatabase
         writable.beginTransaction()
         try {
-            deleteFolderInternal(writable, folderId)
+            deleteFolderInternal(writable, folderId, profileId)
             writable.setTransactionSuccessful()
         } finally {
             writable.endTransaction()
         }
-        invalidateUrlCache(pid(context))
+        invalidateUrlCache(profileId)
+        bumpRevision()
+        org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "bookmarks")
     }
 
-    private fun deleteFolderInternal(writable: SQLiteDatabase, folderId: Long) {
+    private fun recordTombstone(writable: SQLiteDatabase, guid: String?, kind: String, profileId: String) {
+        if (guid.isNullOrBlank() || guid in PROTECTED_SYNC_GUIDS) return
+        val values = ContentValues().apply {
+            put(BookmarkDatabase.COL_SYNC_GUID, guid)
+            put(BookmarkDatabase.COL_TOMB_KIND, kind)
+            put(BookmarkDatabase.COL_PROFILE_ID, profileId)
+        }
+        writable.insertWithOnConflict(
+            BookmarkDatabase.TOMBSTONE_TABLE,
+            null,
+            values,
+            SQLiteDatabase.CONFLICT_REPLACE
+        )
+    }
+
+    private fun deleteFolderInternal(writable: SQLiteDatabase, folderId: Long, profileId: String) {
         val childCursor = writable.query(
             BookmarkDatabase.FOLDER_TABLE, arrayOf(BookmarkDatabase.COL_FOLDER_ID),
             "${BookmarkDatabase.COL_FOLDER_PARENT_ID} = ?", arrayOf(folderId.toString()),
@@ -174,7 +265,31 @@ object BookmarkManager {
         )
         val childIds = mutableListOf<Long>()
         childCursor.use { while (it.moveToNext()) childIds.add(it.getLong(0)) }
-        childIds.forEach { deleteFolderInternal(writable, it) }
+        childIds.forEach { deleteFolderInternal(writable, it, profileId) }
+
+        writable.query(
+            BookmarkDatabase.TABLE,
+            arrayOf(BookmarkDatabase.COL_SYNC_GUID),
+            "${BookmarkDatabase.COL_BOOKMARK_FOLDER_ID} = ?",
+            arrayOf(folderId.toString()),
+            null, null, null
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                recordTombstone(writable, cursor.getString(0), "bookmark", profileId)
+            }
+        }
+        writable.query(
+            BookmarkDatabase.FOLDER_TABLE,
+            arrayOf(BookmarkDatabase.COL_SYNC_GUID),
+            "${BookmarkDatabase.COL_FOLDER_ID} = ?",
+            arrayOf(folderId.toString()),
+            null, null, null
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                recordTombstone(writable, cursor.getString(0), "folder", profileId)
+            }
+        }
+
         writable.delete(BookmarkDatabase.TABLE, "${BookmarkDatabase.COL_BOOKMARK_FOLDER_ID} = ?", arrayOf(folderId.toString()))
         writable.delete(BookmarkDatabase.FOLDER_TABLE, "${BookmarkDatabase.COL_FOLDER_ID} = ?", arrayOf(folderId.toString()))
     }
@@ -182,11 +297,14 @@ object BookmarkManager {
     fun moveBookmark(context: Context, url: String, targetFolderId: Long?) {
         val values = ContentValues().apply {
             if (targetFolderId == null) putNull(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID) else put(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID, targetFolderId)
+            put(BookmarkDatabase.COL_SYNC_DIRTY, 1)
         }
         db(context).writableDatabase.update(
             BookmarkDatabase.TABLE, values,
             "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE", arrayOf(url, pid(context))
         )
+        bumpRevision()
+        org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "bookmarks")
     }
 
     fun updateBookmark(context: Context, oldUrl: String, newTitle: String, newUrl: String): Boolean {
@@ -194,13 +312,18 @@ object BookmarkManager {
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_TITLE, newTitle)
             put(BookmarkDatabase.COL_URL, newUrl)
+            put(BookmarkDatabase.COL_SYNC_DIRTY, 1)
         }
         return runCatching {
             val updated = db(context).writableDatabase.update(
                 BookmarkDatabase.TABLE, values,
                 "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE", arrayOf(oldUrl, profileId)
             ) > 0
-            if (updated) invalidateUrlCache(profileId)
+            if (updated) {
+                invalidateUrlCache(profileId)
+                bumpRevision()
+                org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "bookmarks")
+            }
             updated
         }.getOrDefault(false)
     }
@@ -220,16 +343,32 @@ object BookmarkManager {
             BookmarkDatabase.TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
         invalidateUrlCache(profileId)
+        bumpRevision()
+        org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "bookmarks")
     }
 
     fun remove(context: Context, url: String) {
         val profileId = pid(context)
-        db(context).writableDatabase.delete(
+        val writable = db(context).writableDatabase
+        writable.query(
+            BookmarkDatabase.TABLE,
+            arrayOf(BookmarkDatabase.COL_SYNC_GUID),
+            "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE",
+            arrayOf(url, profileId),
+            null, null, null
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                recordTombstone(writable, cursor.getString(0), "bookmark", profileId)
+            }
+        }
+        writable.delete(
             BookmarkDatabase.TABLE,
             "${BookmarkDatabase.COL_URL} = ? AND $IN_PROFILE",
             arrayOf(url, profileId)
         )
         invalidateUrlCache(profileId)
+        bumpRevision()
+        org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "bookmarks")
     }
 
     fun updateLastVisit(context: Context, url: String) {
@@ -289,7 +428,321 @@ object BookmarkManager {
         val writable = db(context).writableDatabase
         writable.delete(BookmarkDatabase.TABLE, IN_PROFILE, arrayOf(profileId))
         writable.delete(BookmarkDatabase.FOLDER_TABLE, "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} = ?", arrayOf(profileId))
+        writable.delete(BookmarkDatabase.TOMBSTONE_TABLE, IN_PROFILE, arrayOf(profileId))
         invalidateUrlCache(profileId)
+        bumpRevision()
+    }
+
+    internal fun clearSyncMetadataForProfile(context: Context, profileId: String) {
+        val writable = db(context).writableDatabase
+        writable.beginTransaction()
+        try {
+            val reset = ContentValues().apply {
+                putNull(BookmarkDatabase.COL_SYNC_GUID)
+                put(BookmarkDatabase.COL_SYNC_DIRTY, 0)
+            }
+            writable.update(BookmarkDatabase.TABLE, reset, IN_PROFILE, arrayOf(profileId))
+            writable.update(
+                BookmarkDatabase.FOLDER_TABLE,
+                reset,
+                "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} = ?",
+                arrayOf(profileId)
+            )
+            writable.delete(BookmarkDatabase.TOMBSTONE_TABLE, IN_PROFILE, arrayOf(profileId))
+            writable.setTransactionSuccessful()
+        } finally {
+            writable.endTransaction()
+        }
+    }
+
+    internal fun getSyncSnapshotForProfile(context: Context, profileId: String): BookmarkSyncSnapshot {
+        val readable = db(context).readableDatabase
+        val folders = mutableListOf<SyncLocalFolder>()
+        readable.query(
+            BookmarkDatabase.FOLDER_TABLE,
+            arrayOf(
+                BookmarkDatabase.COL_FOLDER_ID,
+                BookmarkDatabase.COL_FOLDER_NAME,
+                BookmarkDatabase.COL_FOLDER_PARENT_ID,
+                BookmarkDatabase.COL_FOLDER_CREATED_AT,
+                BookmarkDatabase.COL_SYNC_GUID,
+                BookmarkDatabase.COL_SYNC_DIRTY
+            ),
+            "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} = ?",
+            arrayOf(profileId),
+            null, null,
+            "${BookmarkDatabase.COL_FOLDER_ID} ASC"
+        ).use { c ->
+            while (c.moveToNext()) {
+                folders.add(
+                    SyncLocalFolder(
+                        id = c.getLong(0),
+                        name = c.getString(1),
+                        parentId = if (c.isNull(2)) null else c.getLong(2),
+                        createdAt = c.getLong(3),
+                        syncGuid = c.getString(4),
+                        syncDirty = c.getInt(5) != 0
+                    )
+                )
+            }
+        }
+
+        val bookmarks = mutableListOf<SyncLocalBookmark>()
+        readable.query(
+            BookmarkDatabase.TABLE,
+            arrayOf(
+                BookmarkDatabase.COL_ID,
+                BookmarkDatabase.COL_URL,
+                BookmarkDatabase.COL_TITLE,
+                BookmarkDatabase.COL_ADDED_AT,
+                BookmarkDatabase.COL_BOOKMARK_FOLDER_ID,
+                BookmarkDatabase.COL_SYNC_GUID,
+                BookmarkDatabase.COL_SYNC_DIRTY
+            ),
+            IN_PROFILE,
+            arrayOf(profileId),
+            null, null,
+            "${BookmarkDatabase.COL_ID} ASC"
+        ).use { c ->
+            while (c.moveToNext()) {
+                bookmarks.add(
+                    SyncLocalBookmark(
+                        id = c.getLong(0),
+                        url = c.getString(1),
+                        title = c.getString(2),
+                        addedAt = c.getLong(3),
+                        folderId = if (c.isNull(4)) null else c.getLong(4),
+                        syncGuid = c.getString(5),
+                        syncDirty = c.getInt(6) != 0
+                    )
+                )
+            }
+        }
+
+        val tombstones = mutableListOf<String>()
+        readable.query(
+            BookmarkDatabase.TOMBSTONE_TABLE,
+            arrayOf(BookmarkDatabase.COL_SYNC_GUID),
+            IN_PROFILE,
+            arrayOf(profileId),
+            null, null, null
+        ).use { c ->
+            while (c.moveToNext()) {
+                c.getString(0)?.takeIf { it.isNotBlank() }?.let(tombstones::add)
+            }
+        }
+
+        return BookmarkSyncSnapshot(folders, bookmarks, tombstones)
+    }
+
+    internal fun markFolderSynced(context: Context, folderId: Long, guid: String) {
+        val values = ContentValues().apply {
+            put(BookmarkDatabase.COL_SYNC_GUID, guid)
+            put(BookmarkDatabase.COL_SYNC_DIRTY, 0)
+        }
+        db(context).writableDatabase.update(
+            BookmarkDatabase.FOLDER_TABLE,
+            values,
+            "${BookmarkDatabase.COL_FOLDER_ID} = ?",
+            arrayOf(folderId.toString())
+        )
+    }
+
+    internal fun markBookmarkSynced(context: Context, bookmarkId: Long, guid: String) {
+        val values = ContentValues().apply {
+            put(BookmarkDatabase.COL_SYNC_GUID, guid)
+            put(BookmarkDatabase.COL_SYNC_DIRTY, 0)
+        }
+        db(context).writableDatabase.update(
+            BookmarkDatabase.TABLE,
+            values,
+            "${BookmarkDatabase.COL_ID} = ?",
+            arrayOf(bookmarkId.toString())
+        )
+    }
+
+    internal fun clearTombstones(context: Context, profileId: String, guids: Collection<String>) {
+        if (guids.isEmpty()) return
+        val writable = db(context).writableDatabase
+        writable.beginTransaction()
+        try {
+            guids.forEach { guid ->
+                writable.delete(
+                    BookmarkDatabase.TOMBSTONE_TABLE,
+                    "${BookmarkDatabase.COL_SYNC_GUID} = ? AND $IN_PROFILE",
+                    arrayOf(guid, profileId)
+                )
+            }
+            writable.setTransactionSuccessful()
+        } finally {
+            writable.endTransaction()
+        }
+    }
+
+    internal fun applySyncedTree(
+        context: Context,
+        profileId: String,
+        remoteFolders: List<SyncRemoteFolder>,
+        remoteBookmarks: List<SyncRemoteBookmark>
+    ) {
+        val writable = db(context).writableDatabase
+        writable.beginTransaction()
+        try {
+            val folderIdByGuid = HashMap<String, Long>()
+            writable.query(
+                BookmarkDatabase.FOLDER_TABLE,
+                arrayOf(BookmarkDatabase.COL_FOLDER_ID, BookmarkDatabase.COL_SYNC_GUID),
+                "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} = ? AND ${BookmarkDatabase.COL_SYNC_GUID} IS NOT NULL",
+                arrayOf(profileId),
+                null, null, null
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val guid = c.getString(1)
+                    if (!guid.isNullOrBlank()) folderIdByGuid[guid] = c.getLong(0)
+                }
+            }
+
+            val remoteFolderGuids = remoteFolders.mapTo(HashSet()) { it.guid }
+            for (folder in remoteFolders) {
+                val parentLocalId = folder.parentGuid?.let { folderIdByGuid[it] }
+                val existingId = folderIdByGuid[folder.guid]
+                val values = ContentValues().apply {
+                    put(BookmarkDatabase.COL_FOLDER_NAME, folder.name)
+                    if (parentLocalId == null) putNull(BookmarkDatabase.COL_FOLDER_PARENT_ID)
+                    else put(BookmarkDatabase.COL_FOLDER_PARENT_ID, parentLocalId)
+                    put(BookmarkDatabase.COL_FOLDER_PROFILE_ID, profileId)
+                    put(BookmarkDatabase.COL_SYNC_GUID, folder.guid)
+                    put(BookmarkDatabase.COL_SYNC_DIRTY, 0)
+                }
+                if (existingId != null) {
+                    writable.update(
+                        BookmarkDatabase.FOLDER_TABLE,
+                        values,
+                        "${BookmarkDatabase.COL_FOLDER_ID} = ?",
+                        arrayOf(existingId.toString())
+                    )
+                } else {
+                    values.put(
+                        BookmarkDatabase.COL_FOLDER_CREATED_AT,
+                        folder.dateAddedMs.takeIf { it > 0L } ?: System.currentTimeMillis()
+                    )
+                    val newId = writable.insert(BookmarkDatabase.FOLDER_TABLE, null, values)
+                    if (newId != -1L) folderIdByGuid[folder.guid] = newId
+                }
+            }
+
+            // Ensure parent links for any folder whose parent arrived later in the list.
+            for (folder in remoteFolders) {
+                val localId = folderIdByGuid[folder.guid] ?: continue
+                val parentLocalId = folder.parentGuid?.let { folderIdByGuid[it] }
+                val values = ContentValues().apply {
+                    if (parentLocalId == null) putNull(BookmarkDatabase.COL_FOLDER_PARENT_ID)
+                    else put(BookmarkDatabase.COL_FOLDER_PARENT_ID, parentLocalId)
+                }
+                writable.update(
+                    BookmarkDatabase.FOLDER_TABLE,
+                    values,
+                    "${BookmarkDatabase.COL_FOLDER_ID} = ?",
+                    arrayOf(localId.toString())
+                )
+            }
+
+            val existingIdByGuid = HashMap<String, Long>()
+            val existingIdByUrl = HashMap<String, Long>()
+            writable.query(
+                BookmarkDatabase.TABLE,
+                arrayOf(BookmarkDatabase.COL_ID, BookmarkDatabase.COL_URL, BookmarkDatabase.COL_SYNC_GUID),
+                IN_PROFILE,
+                arrayOf(profileId),
+                null, null, null
+            ).use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getLong(0)
+                    val url = c.getString(1)
+                    val guid = c.getString(2)
+                    existingIdByUrl[url] = id
+                    if (!guid.isNullOrBlank()) existingIdByGuid[guid] = id
+                }
+            }
+
+            val seenRemoteGuids = HashSet<String>()
+            val seenUrls = HashSet<String>()
+            for (bm in remoteBookmarks) {
+                if (!seenUrls.add(bm.url)) continue
+                seenRemoteGuids.add(bm.guid)
+                val folderLocalId = bm.parentGuid?.let { folderIdByGuid[it] }
+                val byGuid = existingIdByGuid[bm.guid]
+                val byUrl = existingIdByUrl[bm.url]
+                val targetId = byGuid ?: byUrl
+                val values = ContentValues().apply {
+                    put(BookmarkDatabase.COL_URL, bm.url)
+                    put(BookmarkDatabase.COL_TITLE, bm.title.ifBlank { bm.url })
+                    if (folderLocalId == null) putNull(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID)
+                    else put(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID, folderLocalId)
+                    put(BookmarkDatabase.COL_SYNC_GUID, bm.guid)
+                    put(BookmarkDatabase.COL_SYNC_DIRTY, 0)
+                }
+                if (targetId != null) {
+                    if (byGuid != null && byUrl != null && byGuid != byUrl) {
+                        writable.delete(BookmarkDatabase.TABLE, "${BookmarkDatabase.COL_ID} = ?", arrayOf(byUrl.toString()))
+                    }
+                    writable.update(
+                        BookmarkDatabase.TABLE,
+                        values,
+                        "${BookmarkDatabase.COL_ID} = ?",
+                        arrayOf(targetId.toString())
+                    )
+                    existingIdByUrl[bm.url] = targetId
+                    existingIdByGuid[bm.guid] = targetId
+                } else {
+                    values.put(BookmarkDatabase.COL_PROFILE_ID, profileId)
+                    values.put(BookmarkDatabase.COL_FAVICON_URL, "")
+                    values.put(BookmarkDatabase.COL_LAST_VISIT, 0L)
+                    values.put(
+                        BookmarkDatabase.COL_ADDED_AT,
+                        bm.dateAddedMs.takeIf { it > 0L } ?: System.currentTimeMillis()
+                    )
+                    val inserted = writable.insertWithOnConflict(
+                        BookmarkDatabase.TABLE,
+                        null,
+                        values,
+                        SQLiteDatabase.CONFLICT_IGNORE
+                    )
+                    if (inserted != -1L) {
+                        existingIdByUrl[bm.url] = inserted
+                        existingIdByGuid[bm.guid] = inserted
+                    }
+                }
+            }
+
+            // Delete synced bookmarks that were deleted remotely (leave unsynced local ones intact).
+            for ((guid, localId) in existingIdByGuid) {
+                if (guid !in seenRemoteGuids) {
+                    writable.delete(
+                        BookmarkDatabase.TABLE,
+                        "${BookmarkDatabase.COL_ID} = ? AND ${BookmarkDatabase.COL_SYNC_DIRTY} = 0",
+                        arrayOf(localId.toString())
+                    )
+                }
+            }
+
+            // Delete synced folders that were deleted remotely (leave unsynced local ones intact).
+            for ((guid, localId) in folderIdByGuid) {
+                if (guid !in remoteFolderGuids) {
+                    writable.delete(
+                        BookmarkDatabase.FOLDER_TABLE,
+                        "${BookmarkDatabase.COL_FOLDER_ID} = ? AND ${BookmarkDatabase.COL_SYNC_DIRTY} = 0",
+                        arrayOf(localId.toString())
+                    )
+                }
+            }
+
+            writable.setTransactionSuccessful()
+        } finally {
+            writable.endTransaction()
+        }
+        invalidateUrlCache(profileId)
+        bumpRevision()
     }
 
     fun checkpointAndGetDatabaseFile(context: Context): File {

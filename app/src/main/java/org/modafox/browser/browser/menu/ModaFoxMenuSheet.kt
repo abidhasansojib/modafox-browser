@@ -112,6 +112,7 @@ private val SecondaryMoreOrder = listOf(
     CustomizableMenuItem.OPEN_IN_APP,
     CustomizableMenuItem.COOKIES_CONTROL,
     CustomizableMenuItem.MUTE_TAB,
+    CustomizableMenuItem.SEND_TAB_TO_DEVICE,
     CustomizableMenuItem.QR_CODE,
     CustomizableMenuItem.SHARE
 )

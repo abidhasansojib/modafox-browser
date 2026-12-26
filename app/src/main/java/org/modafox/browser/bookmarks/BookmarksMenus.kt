@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FileUpload
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
@@ -68,7 +69,8 @@ fun BookmarksMoreMenu(
     expanded: Boolean,
     onDismiss: () -> Unit,
     onImportClick: () -> Unit,
-    onExportClick: () -> Unit
+    onExportClick: () -> Unit,
+    onSyncNowClick: (() -> Unit)? = null
 ) {
     val colors = LocalModaFoxColors.current
     DropdownMenu(
@@ -77,6 +79,12 @@ fun BookmarksMoreMenu(
         shape = PopupShape,
         containerColor = colors.popupBackground
     ) {
+        if (onSyncNowClick != null) {
+            ListMenuItem(Icons.Filled.Sync, stringResource(R.string.sync_action_sync_now), checked = false) {
+                onDismiss(); onSyncNowClick()
+            }
+            HorizontalDivider(color = colors.divider)
+        }
         ListMenuItem(Icons.Filled.FileUpload, stringResource(R.string.bookmarks_import), checked = false) {
             onDismiss(); onImportClick()
         }

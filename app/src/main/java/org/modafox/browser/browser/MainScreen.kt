@@ -15,8 +15,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import org.modafox.browser.ui.showModaFoxSnackbar
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
@@ -537,6 +541,29 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     activity.startActivity(android.content.Intent(activity, org.modafox.browser.profiles.ProfilesActivity::class.java))
                 },
                 onDismiss = { state.profilePickerOpen = false }
+            )
+        }
+        state.sendTabRequest?.let { (tabTitle, tabUrl) ->
+            org.modafox.browser.sync.SendTabSheet(
+                title = tabTitle,
+                url = tabUrl,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onSent = { deviceName ->
+                    state.sendTabRequest = null
+                    activity.showModaFoxSnackbar(
+                        message = activity.getString(R.string.sync_send_tab_sent, deviceName),
+                        icon = Icons.Rounded.CheckCircle
+                    )
+                },
+                onError = { err ->
+                    state.sendTabRequest = null
+                    activity.showModaFoxSnackbar(
+                        message = err,
+                        icon = Icons.Rounded.ErrorOutline
+                    )
+                },
+                onDismiss = { state.sendTabRequest = null }
             )
         }
         state.tabStripNewGroupTabId?.let { tabId ->

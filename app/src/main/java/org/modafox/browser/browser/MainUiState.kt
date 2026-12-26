@@ -111,6 +111,7 @@ internal class MainUiState {
     var translateBarRequest by mutableStateOf<org.modafox.browser.translation.TranslateBarRequest?>(null)
     var showTranslateButton by mutableStateOf(true)
     var profilePickerOpen by mutableStateOf(false)
+    var sendTabRequest by mutableStateOf<Pair<String, String>?>(null)
     var profileRevision by mutableIntStateOf(0)
     var tabGroupBar by mutableStateOf<org.modafox.browser.tabs.TabGroupBarState?>(null)
     var tabMenuFocusGroupId by mutableStateOf<String?>(null)

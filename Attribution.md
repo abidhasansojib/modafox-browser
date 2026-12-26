@@ -13,6 +13,7 @@ Upstream project, third-party libraries, icons, and acknowledgments used in Moda
 | Library | Author | License | URL |
 | --- | --- | --- | --- |
 | GeckoView | Mozilla | [MPL 2.0](https://www.mozilla.org/MPL/2.0/) | https://mozilla.github.io/geckoview/ |
+| Mozilla Application Services | Mozilla | [MPL 2.0](https://www.mozilla.org/MPL/2.0/) | https://github.com/mozilla/application-services |
 | Mozilla Readability | Mozilla | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/mozilla/readability |
 | AndroidX & Jetpack Compose | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://developer.android.com/jetpack/androidx |
 | AndroidX Media3 | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://developer.android.com/guide/topics/media/media3 |
@@ -43,7 +44,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ## Icons & Assets
 
-- **Downloads, Onboarding, Error Page & Private Status Icons (`illustration_fox_box_inside.xml`, `illustration_welcome_fox.xml`, `illustration_default_browser_fox.xml`, `illustration_notifications_fox.xml`, `ic_stat_incognito_24.xml`, `ModaFoxErrorIllustrations.kt`)** — Mozilla Firefox for Android / Fenix ([MPL 2.0](https://www.mozilla.org/MPL/2.0/)) · https://github.com/mozilla-mobile/firefox-android
+- **Downloads, Onboarding, Sync, Error Page & Private Status Icons (`illustration_fox_box_inside.xml`, `illustration_welcome_fox.xml`, `illustration_default_browser_fox.xml`, `illustration_notifications_fox.xml`, `illustration_sync_fox.xml`, `illustration_sync_qr_fox.xml`, `illustration_sync_devices_fox.xml`, `illustration_sync_error_fox.xml`, `ic_stat_incognito_24.xml`, `ModaFoxErrorIllustrations.kt`)** — Mozilla Firefox for Android / Fenix ([MPL 2.0](https://www.mozilla.org/MPL/2.0/)) · https://github.com/mozilla-firefox/firefox
 - **Material Icons** — Google ([Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)) · https://github.com/google/material-design-icons
 - **Unknown File Icon (`ic_file_other_24.xml`)** — [Ant Design Icons](https://github.com/ant-design/ant-design-icons) via [SVG Repo](https://www.svgrepo.com/) ([MIT](https://opensource.org/licenses/MIT))
 

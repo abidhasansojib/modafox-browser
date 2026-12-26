@@ -63,7 +63,12 @@ object SearchHistoryManager {
             values,
             SQLiteDatabase.CONFLICT_REPLACE
         )
-        if (rowId != -1L) bumpRevision()
+        if (rowId != -1L) {
+            bumpRevision()
+            if (q.startsWith("http://", ignoreCase = true) || q.startsWith("https://", ignoreCase = true)) {
+                org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "history")
+            }
+        }
     }
 
     fun restore(context: Context, item: HistoryItem) {
@@ -80,7 +85,12 @@ object SearchHistoryManager {
             values,
             SQLiteDatabase.CONFLICT_REPLACE
         )
-        if (rowId != -1L) bumpRevision()
+        if (rowId != -1L) {
+            bumpRevision()
+            if (item.query.startsWith("http://", ignoreCase = true) || item.query.startsWith("https://", ignoreCase = true)) {
+                org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "history")
+            }
+        }
     }
 
     fun restoreAll(context: Context, items: List<HistoryItem>) {
@@ -150,12 +160,17 @@ object SearchHistoryManager {
     }
 
     fun delete(context: Context, query: String) {
+        val profileId = pid(context)
         val deleted = db(context).writableDatabase.delete(
             SearchHistoryDatabase.TABLE,
             "${SearchHistoryDatabase.COL_QUERY} = ? AND $IN_PROFILE",
-            arrayOf(query, pid(context))
+            arrayOf(query, profileId)
         )
-        if (deleted > 0) bumpRevision()
+        if (deleted > 0) {
+            org.modafox.browser.sync.SyncStorage.recordDeletedHistoryUrl(context, profileId, query)
+            org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "history")
+            bumpRevision()
+        }
     }
 
     fun getSince(context: Context, since: Long): List<HistoryItem> {
@@ -173,17 +188,110 @@ object SearchHistoryManager {
     }
 
     fun deleteSince(context: Context, since: Long) {
+        val profileId = pid(context)
+        val toDelete = getSince(context, since).map { it.query }
         val deleted = db(context).writableDatabase.delete(
             SearchHistoryDatabase.TABLE,
             "${SearchHistoryDatabase.COL_TIMESTAMP} >= ? AND $IN_PROFILE",
-            arrayOf(since.toString(), pid(context))
+            arrayOf(since.toString(), profileId)
         )
-        if (deleted > 0) bumpRevision()
+        if (deleted > 0) {
+            org.modafox.browser.sync.SyncStorage.recordDeletedHistoryUrls(context, profileId, toDelete)
+            bumpRevision()
+        }
     }
 
     fun clear(context: Context) {
-        val deleted = db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, IN_PROFILE, arrayOf(pid(context)))
-        if (deleted > 0) bumpRevision()
+        val profileId = pid(context)
+        val toDelete = getAllForProfile(context, profileId).map { it.query }
+        val deleted = db(context).writableDatabase.delete(SearchHistoryDatabase.TABLE, IN_PROFILE, arrayOf(profileId))
+        if (deleted > 0) {
+            org.modafox.browser.sync.SyncStorage.recordDeletedHistoryUrls(context, profileId, toDelete)
+            bumpRevision()
+        }
+    }
+
+    internal fun getAllForProfile(context: Context, profileId: String, limit: Int? = null): List<HistoryItem> {
+        val cursor = db(context).readableDatabase.query(
+            SearchHistoryDatabase.TABLE,
+            arrayOf(SearchHistoryDatabase.COL_QUERY, SearchHistoryDatabase.COL_TITLE, SearchHistoryDatabase.COL_TIMESTAMP),
+            IN_PROFILE,
+            arrayOf(profileId),
+            null, null,
+            "${SearchHistoryDatabase.COL_TIMESTAMP} DESC",
+            limit?.toString()
+        )
+        val list = mutableListOf<HistoryItem>()
+        cursor.use { while (it.moveToNext()) list.add(HistoryItem(it.getString(0), it.getString(1), it.getLong(2))) }
+        return list
+    }
+
+    internal fun mergeSyncedVisits(context: Context, profileId: String, visits: List<HistoryItem>): Int {
+        if (visits.isEmpty()) return 0
+        val writable = db(context).writableDatabase
+        var changed = 0
+        writable.beginTransaction()
+        try {
+            val existing = HashMap<String, Pair<String, Long>>()
+            writable.query(
+                SearchHistoryDatabase.TABLE,
+                arrayOf(SearchHistoryDatabase.COL_QUERY, SearchHistoryDatabase.COL_TITLE, SearchHistoryDatabase.COL_TIMESTAMP),
+                IN_PROFILE,
+                arrayOf(profileId),
+                null, null, null
+            ).use { c ->
+                while (c.moveToNext()) {
+                    existing[c.getString(0)] = c.getString(1) to c.getLong(2)
+                }
+            }
+            for (visit in visits) {
+                val url = visit.query.trim()
+                if (url.isBlank()) continue
+                val title = visit.title.trim()
+                val ts = visit.timestamp.takeIf { it > 0L } ?: System.currentTimeMillis()
+                val prev = existing[url]
+                if (prev == null) {
+                    val values = ContentValues().apply {
+                        put(SearchHistoryDatabase.COL_QUERY, url)
+                        put(SearchHistoryDatabase.COL_TITLE, title)
+                        put(SearchHistoryDatabase.COL_TIMESTAMP, ts)
+                        put(SearchHistoryDatabase.COL_PROFILE_ID, profileId)
+                    }
+                    if (writable.insertWithOnConflict(
+                            SearchHistoryDatabase.TABLE,
+                            null,
+                            values,
+                            SQLiteDatabase.CONFLICT_REPLACE
+                        ) != -1L
+                    ) {
+                        existing[url] = title to ts
+                        changed++
+                    }
+                } else {
+                    val mergedTitle = if (title.isNotBlank() && (prev.first.isBlank() || ts >= prev.second)) title else prev.first
+                    val mergedTs = maxOf(prev.second, ts)
+                    if (mergedTitle != prev.first || mergedTs != prev.second) {
+                        val values = ContentValues().apply {
+                            put(SearchHistoryDatabase.COL_TITLE, mergedTitle)
+                            put(SearchHistoryDatabase.COL_TIMESTAMP, mergedTs)
+                        }
+                        writable.update(
+                            SearchHistoryDatabase.TABLE,
+                            values,
+                            "${SearchHistoryDatabase.COL_QUERY} = ? AND $IN_PROFILE",
+                            arrayOf(url, profileId)
+                        )
+                        existing[url] = mergedTitle to mergedTs
+                        changed++
+                    }
+                }
+            }
+            writable.setTransactionSuccessful()
+        } finally {
+            writable.endTransaction()
+        }
+        if (changed > 0) bumpRevision()
+        return changed
     }
 
     fun clearAllProfiles(context: Context) {

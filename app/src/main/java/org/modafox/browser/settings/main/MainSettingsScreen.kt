@@ -36,10 +36,12 @@ import org.modafox.browser.settings.common.SettingsRow
 import org.modafox.browser.settings.common.SettingsScreenScaffold
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.SettingsSectionLabel
+import org.modafox.browser.sync.SyncMainSettingsCard
+import org.modafox.browser.sync.SyncProfileSummary
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 enum class MainSettingsEntry {
-    GENERAL, SEARCH, TABS_NAV, APPEARANCE, ACCESSIBILITY, PRIVACY, SITE_SETTINGS, DOWNLOADS, EXTENSIONS, BACKUP, ABOUT
+    SYNC, GENERAL, SEARCH, TABS_NAV, APPEARANCE, ACCESSIBILITY, PRIVACY, SITE_SETTINGS, DOWNLOADS, EXTENSIONS, BACKUP, ABOUT
 }
 
 private class MainSettingsItem(
@@ -53,8 +55,10 @@ private class MainSettingsItem(
 @Composable
 fun MainSettingsScreen(
     versionName: String,
+    syncSummary: SyncProfileSummary,
     selectedEntry: MainSettingsEntry? = null,
     onSearchClick: () -> Unit,
+    onSyncClick: () -> Unit,
     onGeneralClick: () -> Unit,
     onSearchSettingsClick: () -> Unit,
     onTabsNavClick: () -> Unit,
@@ -124,6 +128,11 @@ fun MainSettingsScreen(
 
     SettingsScreenScaffold {
         SettingsSearchPill(onClick = onSearchClick)
+        SyncMainSettingsCard(
+            summary = syncSummary,
+            selected = selectedEntry == MainSettingsEntry.SYNC,
+            onClick = onSyncClick
+        )
         groups.forEach { (label, items) ->
             SettingsSectionLabel(label)
             MainSettingsGroup(items, selectedEntry)

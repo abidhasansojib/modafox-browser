@@ -9,6 +9,7 @@ import androidx.core.view.WindowCompat
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.base.ModaFoxActivity
+import org.modafox.browser.sync.SyncAccountManager
 import org.modafox.browser.ui.rememberMaxContentWidth
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 
@@ -44,7 +45,13 @@ class ProfilesActivity : ModaFoxActivity() {
                     onSwitch = { id ->
                         ActiveProfile.set(this@ProfilesActivity, id)
                         activeId.value = ActiveProfile.id(this@ProfilesActivity)
-                        val name = profiles.firstOrNull { it.id == id }?.name ?: getString(R.string.profiles_default_name)
+                        SyncAccountManager.notifyProfileChanged()
+                        val summary = SyncAccountManager.profileSummary(this@ProfilesActivity, id)
+                        val name = resolveProfileDisplayName(
+                            getString(R.string.profiles_default_name),
+                            profiles.firstOrNull { it.id == id }?.name,
+                            summary
+                        )
                         Toast.makeText(this@ProfilesActivity, getString(R.string.profiles_switched, name), Toast.LENGTH_SHORT).show()
                     },
                     onCreate = { name, color, temporary ->
@@ -68,6 +75,7 @@ class ProfilesActivity : ModaFoxActivity() {
                                 activeId.value = WebProfiles.DEFAULT_ID
                             }
                             ProfileWiper.eraseData(applicationContext, profile.id, keepDownloads = !profile.temporary)
+                            SyncAccountManager.notifyProfileChanged()
                             reload()
                         }
                         result

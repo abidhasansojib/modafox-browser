@@ -53,6 +53,7 @@ class ModaFoxApplication : Application(), Configuration.Provider {
         android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
             org.modafox.browser.browser.delegates.KnownPublicTlds.prewarm(this)
             org.modafox.browser.downloads.ModaFoxDownloadManager.init(this)
+            runQuietly { org.modafox.browser.sync.SyncWorker.reschedule(this) }
         }, 1200L)
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
