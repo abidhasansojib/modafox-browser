@@ -77,6 +77,7 @@ object TabStripPrefs {
         prefs.getBoolean(PREF_SHOW_TAB_STRIP, context.resources.configuration.smallestScreenWidthDp >= 600)
 }
 
+@androidx.compose.runtime.Immutable
 data class TabStripState(
     val tabs: List<TabPreview>,
     val groups: List<TabGroup>,

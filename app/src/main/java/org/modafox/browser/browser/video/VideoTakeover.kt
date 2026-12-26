@@ -103,13 +103,16 @@ internal enum class SubtitleVisualStyle(val key: String, val label: Int) {
     YELLOW("yellow", R.string.video_player_subtitle_style_yellow)
 }
 
+@androidx.compose.runtime.Immutable
 internal data class VideoTrackOption(val id: String, val label: String, val selected: Boolean)
 
+@androidx.compose.runtime.Immutable
 internal data class VideoPlaylistItem(val id: String, val label: String, val current: Boolean)
 
 internal const val VIDEO_TRACK_AUTO = "auto"
 internal const val VIDEO_TRACK_OFF = "off"
 
+@androidx.compose.runtime.Stable
 internal class VideoUiState {
     var candidate by mutableStateOf<VideoCandidate?>(null)
     var floatingWakeTick by mutableIntStateOf(0)

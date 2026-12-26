@@ -6,7 +6,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.webkit.MimeTypeMap
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
 import androidx.preference.PreferenceManager
@@ -15,8 +14,6 @@ import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import java.io.File
 
 internal object DownloadFileHelper {
-
-    private var contentInfoUtil: com.j256.simplemagic.ContentInfoUtil? = null
 
     fun isSafCustomMode(context: Context, item: DownloadItem? = null): Boolean {
         if (item != null) return item.locationMode == DownloadSettingsKeys.MODE_CUSTOM
@@ -304,12 +301,16 @@ internal object DownloadFileHelper {
             if (b.size >= 12) {
                 val brand = String(b, 8, 4, Charsets.ISO_8859_1)
                 return when {
-                    brand.startsWith("M4A") || brand.startsWith("m4a") -> "m4a"
-                    brand.startsWith("M4V") || brand.startsWith("m4v") -> "m4v"
-                    brand.startsWith("qt") || brand.startsWith("QT") -> "mov"
-                    brand.startsWith("3gp") || brand.startsWith("3GP") -> "3gp"
-                    brand.startsWith("3g2") || brand.startsWith("3G2") -> "3g2"
-                    brand.startsWith("f4v") || brand.startsWith("F4V") -> "f4v"
+                    brand.equals("avif", ignoreCase = true) || brand.equals("avis", ignoreCase = true) -> "avif"
+                    brand.equals("heic", ignoreCase = true) || brand.equals("heix", ignoreCase = true) ||
+                        brand.equals("hevc", ignoreCase = true) || brand.equals("hevx", ignoreCase = true) ||
+                        brand.equals("mif1", ignoreCase = true) -> "heic"
+                    brand.startsWith("M4A", ignoreCase = true) -> "m4a"
+                    brand.startsWith("M4V", ignoreCase = true) -> "m4v"
+                    brand.startsWith("qt", ignoreCase = true) -> "mov"
+                    brand.startsWith("3gp", ignoreCase = true) -> "3gp"
+                    brand.startsWith("3g2", ignoreCase = true) -> "3g2"
+                    brand.startsWith("f4v", ignoreCase = true) -> "f4v"
                     else -> "mp4"
                 }
             }
@@ -358,24 +359,53 @@ internal object DownloadFileHelper {
         if (at(0) == 0x25 && at(1) == 0x50 && at(2) == 0x44 && at(3) == 0x46) return "pdf"
 
         if (at(0) == 0x50 && at(1) == 0x4B && at(2) == 0x03 && at(3) == 0x04) {
-            return try {
-                if (contentInfoUtil == null) contentInfoUtil = com.j256.simplemagic.ContentInfoUtil()
-                contentInfoUtil?.findMatch(b)?.mimeType?.let { mime ->
-                    MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
-                } ?: "zip"
-            } catch (_: Throwable) { "zip" }
+            return detectZipSubtype(b)
         }
 
         if (at(0) == 0x52 && at(1) == 0x61 && at(2) == 0x72 && at(3) == 0x21) return "rar"
         if (at(0) == 0x37 && at(1) == 0x7A && at(2) == 0xBC && at(3) == 0xAF) return "7z"
         if (at(0) == 0x1F && at(1) == 0x8B) return "gz"
+        if (b.size >= 6 && at(0) == 0xFD && at(1) == 0x37 && at(2) == 0x7A && at(3) == 0x58 && at(4) == 0x5A && at(5) == 0x00) return "xz"
+        if (at(0) == 0x28 && at(1) == 0xB5 && at(2) == 0x2F && at(3) == 0xFD) return "zst"
+        if (at(0) == 0x42 && at(1) == 0x5A && at(2) == 0x68) return "bz2"
+        if (b.size >= 262 && String(b, 257, 5, Charsets.ISO_8859_1) == "ustar") return "tar"
 
-        return try {
-            if (contentInfoUtil == null) contentInfoUtil = com.j256.simplemagic.ContentInfoUtil()
-            val info = contentInfoUtil?.findMatch(b) ?: return null
-            val mime = info.mimeType ?: return null
-            MimeTypeMap.getSingleton().getExtensionFromMimeType(mime)
-                ?: mime.substringAfterLast('/').takeIf { it.isNotEmpty() && !it.contains('+') }
-        } catch (_: Throwable) { null }
+        if (at(0) == 0x00 && at(1) == 0x00 && at(2) == 0x01 && at(3) == 0x00) return "ico"
+        if ((at(0) == 0x49 && at(1) == 0x49 && at(2) == 0x2A && at(3) == 0x00) ||
+            (at(0) == 0x4D && at(1) == 0x4D && at(2) == 0x00 && at(3) == 0x2A)
+        ) return "tiff"
+        if (at(0) == 0x77 && at(1) == 0x4F && at(2) == 0x46 && at(3) == 0x46) return "woff"
+        if (at(0) == 0x77 && at(1) == 0x4F && at(2) == 0x46 && at(3) == 0x32) return "woff2"
+        if (at(0) == 0x4F && at(1) == 0x54 && at(2) == 0x54 && at(3) == 0x4F) return "otf"
+        if (b.size >= 5 && at(0) == 0x00 && at(1) == 0x01 && at(2) == 0x00 && at(3) == 0x00 && at(4) == 0x00) return "ttf"
+        if (at(0) == 0x00 && at(1) == 0x61 && at(2) == 0x73 && at(3) == 0x6D) return "wasm"
+        if (b.size >= 16 && String(b, 0, 15, Charsets.ISO_8859_1) == "SQLite format 3") return "sqlite"
+
+        val textHead = String(b, 0, minOf(b.size, 256), Charsets.ISO_8859_1).trimStart()
+        return when {
+            textHead.startsWith("<svg", ignoreCase = true) -> "svg"
+            textHead.startsWith("<!doctype html", ignoreCase = true) ||
+                textHead.startsWith("<html", ignoreCase = true) -> "html"
+            textHead.startsWith("<?xml", ignoreCase = true) -> {
+                if (textHead.contains("<svg", ignoreCase = true)) "svg" else "xml"
+            }
+            else -> null
+        }
+    }
+
+    private fun detectZipSubtype(b: ByteArray): String {
+        val sample = String(b, 0, minOf(b.size, 8192), Charsets.ISO_8859_1)
+        return when {
+            sample.contains("mimetypeapplication/epub+zip") -> "epub"
+            sample.contains("mimetypeapplication/vnd.oasis.opendocument.text") -> "odt"
+            sample.contains("mimetypeapplication/vnd.oasis.opendocument.spreadsheet") -> "ods"
+            sample.contains("mimetypeapplication/vnd.oasis.opendocument.presentation") -> "odp"
+            sample.contains("AndroidManifest.xml") || sample.contains("classes.dex") -> "apk"
+            sample.contains("word/") -> "docx"
+            sample.contains("xl/") -> "xlsx"
+            sample.contains("ppt/") -> "pptx"
+            sample.contains("META-INF/MANIFEST.MF") -> "jar"
+            else -> "zip"
+        }
     }
 }

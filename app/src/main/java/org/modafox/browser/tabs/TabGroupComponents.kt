@@ -96,6 +96,7 @@ object TabGroupPrefs {
     fun isEnabled(prefs: android.content.SharedPreferences): Boolean = prefs.getBoolean(PREF_TAB_GROUPS_ENABLED, true)
 }
 
+@androidx.compose.runtime.Immutable
 data class TabGroupBarState(
     val group: TabGroup,
     val tabs: List<TabPreview>,

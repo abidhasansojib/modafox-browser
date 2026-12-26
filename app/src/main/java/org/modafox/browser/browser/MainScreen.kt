@@ -328,6 +328,9 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)),
             exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.94f, animationSpec = tween(160))
         ) {
+            DisposableEffect(Unit) {
+                onDispose { org.modafox.browser.tabs.TabThumbnailCache.trimAfterSwitcherClosed() }
+            }
             TabMenuScreen(activity = activity, onDismiss = { state.tabSwitcherOpen = false })
         }
 
@@ -923,7 +926,7 @@ private fun PageLoadProgress(
     if (!visible) return
 
     val shimmerTransition = rememberInfiniteTransition(label = "pageLoadShimmer")
-    val shimmerPhase by shimmerTransition.animateFloat(
+    val shimmerPhaseState = shimmerTransition.animateFloat(
         initialValue = -0.35f,
         targetValue = 1.35f,
         animationSpec = infiniteRepeatable(
@@ -963,7 +966,7 @@ private fun PageLoadProgress(
         )
 
         val sheenHalfWidth = size.width * 0.16f
-        val sheenCenter = size.width * shimmerPhase
+        val sheenCenter = size.width * shimmerPhaseState.value
         if (sheenCenter + sheenHalfWidth > 0f && sheenCenter - sheenHalfWidth < fillWidth) {
             clipRect(left = 0f, top = 0f, right = fillWidth, bottom = barHeight) {
                 val sheenBrush = Brush.horizontalGradient(

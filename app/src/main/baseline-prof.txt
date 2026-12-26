@@ -9,6 +9,12 @@ HSPLorg/modafox/browser/browser/MainUiState;->**(**)**
 Lorg/modafox/browser/browser/MainUiState;
 HSPLorg/modafox/browser/browser/MainScreenKt;->**(**)**
 Lorg/modafox/browser/browser/MainScreenKt;
+HSPLorg/modafox/browser/browser/AddressBarComposablesKt;->**(**)**
+Lorg/modafox/browser/browser/AddressBarComposablesKt;
+HSPLorg/modafox/browser/tabs/TabStripKt;->**(**)**
+Lorg/modafox/browser/tabs/TabStripKt;
+HSPLorg/modafox/browser/profiles/ProfileToolbarButtonKt;->**(**)**
+Lorg/modafox/browser/profiles/ProfileToolbarButtonKt;
 HSPLorg/modafox/browser/browser/home/ModaFoxHomeKt;->**(**)**
 Lorg/modafox/browser/browser/home/ModaFoxHomeKt;
 HSPLorg/modafox/browser/browser/home/HomeTileGridKt;->**(**)**
@@ -121,3 +127,11 @@ HSPLorg/modafox/browser/settings/SettingsActivity;->**(**)**
 Lorg/modafox/browser/settings/SettingsActivity;
 HSPLorg/modafox/browser/settings/SettingsPanesKt;->**(**)**
 Lorg/modafox/browser/settings/SettingsPanesKt;
+HSPLorg/modafox/browser/sync/SyncedTabsPanelKt;->**(**)**
+Lorg/modafox/browser/sync/SyncedTabsPanelKt;
+HSPLorg/modafox/browser/sync/SyncSettingsScreenKt;->**(**)**
+Lorg/modafox/browser/sync/SyncSettingsScreenKt;
+HSPLorg/modafox/browser/sync/SyncAccountManager;->**(**)**
+Lorg/modafox/browser/sync/SyncAccountManager;
+HSPLorg/modafox/browser/sync/SyncStorage;->**(**)**
+Lorg/modafox/browser/sync/SyncStorage;
