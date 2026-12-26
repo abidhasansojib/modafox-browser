@@ -29,6 +29,8 @@
 -keep class mozilla.components.concept.fetch.** { *; }
 -keep class com.sun.jna.** { *; }
 -keep class * implements com.sun.jna.** { *; }
+-keep class * extends com.sun.jna.Structure { *; }
+-keep class * extends com.sun.jna.Union { *; }
 -dontwarn org.mozilla.**
 -dontwarn mozilla.appservices.**
 -dontwarn com.sun.jna.**
