@@ -1685,6 +1685,13 @@
     <string name="address_bar_paste_and_go">粘贴并前往</string>
     <string name="video_player_title">视频播放器</string>
     <string name="video_player_summary">在视频上显示自动隐藏的快捷控件，并以全屏方式播放，支持手势、切换视频、倍速和画面适配选项</string>
+    <string name="video_orientation_title">默认视频方向</string>
+    <string name="video_orientation_portrait">竖屏</string>
+    <string name="video_orientation_portrait_desc">始终以竖屏播放视频</string>
+    <string name="video_orientation_landscape">横屏</string>
+    <string name="video_orientation_landscape_desc">始终以横屏播放视频</string>
+    <string name="video_orientation_automatic">自动</string>
+    <string name="video_orientation_automatic_desc">使用设备传感器自由旋转</string>
     <string name="video_player_popup">弹出式播放器</string>
     <string name="video_player_fullscreen">全屏</string>
     <string name="video_player_exit">退出播放器</string>

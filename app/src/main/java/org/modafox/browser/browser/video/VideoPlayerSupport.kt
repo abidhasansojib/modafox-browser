@@ -116,6 +116,21 @@ internal fun Activity.registerVideoPipReceiver(onAction: (VideoPipAction) -> Uni
     return receiver
 }
 
+internal fun Activity.canControlVideoOrientation(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA ||
+        resources.configuration.smallestScreenWidthDp < 600
+
+internal fun VideoOrientation.resolveActivityOrientation(): Int = when (this) {
+    VideoOrientation.AUTOMATIC -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
+    VideoOrientation.PORTRAIT -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+    VideoOrientation.LANDSCAPE -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+}
+
+internal fun Activity.applyFullscreenVideoOrientation(isStillActive: () -> Boolean) {
+    if (isFinishing || isDestroyed || !isStillActive() || !canControlVideoOrientation()) return
+    requestedOrientation = VideoPlayerSettings.orientation(this).resolveActivityOrientation()
+}
+
 internal fun Activity.toggleVideoRotation() {
     val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     requestedOrientation = if (landscape) {

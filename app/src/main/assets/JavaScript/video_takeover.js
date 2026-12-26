@@ -16,7 +16,9 @@ var videoTakeover = (function () {
   var lastSpaKey = isTop ? (location.origin + location.pathname + location.search) : "";
   var seenVideos = [];
   var hideDomCaptions = false;
+  var hideNativeCues = false;
   var userSubMode = "auto";
+  var subActionToken = 0;
   var isWaiting = false;
   var managedTextTrack = null;
   var activeCueTrack = null;
@@ -35,6 +37,10 @@ var videoTakeover = (function () {
 
   function unwrap(obj) {
     try { return (obj && obj.wrappedJSObject) ? obj.wrappedJSObject : obj; } catch (e) { return obj; }
+  }
+
+  function toPageObj(obj) {
+    try { return (typeof cloneInto === "function" && W) ? cloneInto(obj, W) : obj; } catch (e) { return obj; }
   }
 
   function rememberVideo(v) {
@@ -104,6 +110,7 @@ var videoTakeover = (function () {
     "html[data-modafox-vt-solo] video[data-modafox-vt],html[data-modafox-vt-solo] [data-modafox-vt-host]{visibility:visible!important}" +
     "html[data-modafox-vt-solo] [data-modafox-vt-cap],html[data-modafox-vt-solo] [data-modafox-vt-cap] *{visibility:visible!important}" +
     "html[data-modafox-vt-hide-cap] [data-modafox-vt-cap],html[data-modafox-vt-hide-cap] [data-modafox-vt-cap] *{visibility:hidden!important;opacity:0!important}" +
+    "html[data-modafox-vt-cue-hide] video[data-modafox-vt]::cue{visibility:hidden!important;opacity:0!important;color:transparent!important;background:transparent!important;text-shadow:none!important}" +
     "html[data-modafox-vt-solo] [data-modafox-vt-cap-anc],html[data-modafox-vt-solo] [data-modafox-vt-host]{transform:none!important;filter:none!important;backdrop-filter:none!important;perspective:none!important;clip-path:none!important;isolation:auto!important;contain:none!important;z-index:auto!important;opacity:1!important;overflow:visible!important;will-change:auto!important;mix-blend-mode:normal!important;mask:none!important;-webkit-mask:none!important;container-type:normal!important}" +
     "[data-modafox-vt-cap]{z-index:2147483647!important;pointer-events:none!important}" +
     "[data-modafox-vt-cap-fix]{position:fixed!important;left:0!important;right:0!important;bottom:8%!important;text-align:center!important}";
@@ -461,6 +468,14 @@ var videoTakeover = (function () {
     } catch (e) {}
   }
 
+  function applyCueHidden(hide) {
+    hideNativeCues = !!hide;
+    try {
+      if (hideNativeCues) document.documentElement.setAttribute("data-modafox-vt-cue-hide", "");
+      else document.documentElement.removeAttribute("data-modafox-vt-cue-hide");
+    } catch (e) {}
+  }
+
   function fsTarget(v) {
     var best = v;
     try {
@@ -573,10 +588,17 @@ var videoTakeover = (function () {
     // 8. Generic capability-detected player element (e.g. movie_player API)
     try {
       var mp = document.getElementById("movie_player");
-      if (mp) {
+      if (!mp || !(mp.contains && mp.contains(v))) {
+        mp = v.closest ? v.closest(".html5-video-player") : null;
+      }
+      if (mp && mp.contains && mp.contains(v)) {
         var rmp = unwrap(mp);
-        if (rmp && (typeof rmp.getAvailableQualityLevels === "function" || typeof rmp.getAvailableAudioTracks === "function")) {
-          if (mp.contains && mp.contains(v)) eng.mp = rmp;
+        if (rmp && (typeof rmp.getAvailableQualityLevels === "function" ||
+            typeof rmp.getAvailableAudioTracks === "function" ||
+            typeof rmp.getOption === "function" ||
+            typeof rmp.getPlayerResponse === "function")) {
+          eng.mp = rmp;
+          eng.mpEl = mp;
         }
       }
     } catch (e) {}
@@ -942,29 +964,188 @@ var videoTakeover = (function () {
     return { list: out, auto: isAuto, curH: curHeight };
   }
 
+  function mpCaptionModule(mp) {
+    if (!mp || typeof mp.getOption !== "function") return null;
+    try {
+      var mods = typeof mp.getOptions === "function" ? (mp.getOptions() || []) : [];
+      if (mods.indexOf("captions") >= 0) return "captions";
+      if (mods.indexOf("cc") >= 0) return "cc";
+    } catch (e) {}
+    return "captions";
+  }
+
+  function findMpCaptionButton(mpEl) {
+    var sel = ".ytp-subtitles-button, button.ytmClosedCaptioningButtonButton, button[aria-label*='caption' i][aria-pressed], button[aria-label*='subtitle' i][aria-pressed]";
+    try {
+      if (mpEl && mpEl.querySelector) {
+        var b = mpEl.querySelector(sel);
+        if (b) return b;
+      }
+      if (ytHost.test(location.hostname)) {
+        var roots = document.querySelectorAll("#player-container-id, #player-control-overlay, ytm-custom-control");
+        for (var i = 0; i < roots.length; i++) {
+          var rb = roots[i].querySelector(sel);
+          if (rb) return rb;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function mpTrackLabel(t) {
+    if (!t) return "";
+    try {
+      if (t.displayName) return String(t.displayName);
+      if (t.languageName) return String(t.languageName);
+      if (t.name) {
+        if (typeof t.name === "string") return t.name;
+        if (typeof t.name.simpleText === "string") return t.name.simpleText;
+        if (Array.isArray(t.name.runs)) {
+          var s = "";
+          for (var i = 0; i < t.name.runs.length; i++) s += String((t.name.runs[i] && t.name.runs[i].text) || "");
+          if (s) return s;
+        }
+      }
+    } catch (e) {}
+    return "";
+  }
+
+  function mpVssId(t) {
+    if (!t) return "";
+    try { return String(t.vss_id || t.vssId || ""); } catch (e) { return ""; }
+  }
+
+  function mpTrackId(t, idx) {
+    var vss = mpVssId(t);
+    if (vss) return "et:mp:" + encodeURIComponent(vss);
+    var lang = t && t.languageCode ? String(t.languageCode) : "";
+    var kind = t && t.kind ? String(t.kind) : "";
+    return "et:mp:" + encodeURIComponent(lang + "|" + kind + "|" + idx);
+  }
+
+  function readMpActiveTrack(mp) {
+    if (!mp || typeof mp.getOption !== "function") return null;
+    try {
+      if (typeof mp.isSubtitlesOn === "function" && !mp.isSubtitlesOn()) return null;
+    } catch (e) {}
+    var mods = ["captions", "cc"];
+    for (var i = 0; i < mods.length; i++) {
+      try {
+        var cur = mp.getOption(mods[i], "track");
+        if (cur && (mpVssId(cur) || cur.languageCode)) return cur;
+      } catch (e) {}
+    }
+    return null;
+  }
+
+  function readMpRawTracks(mp) {
+    var out = [];
+    if (!mp) return out;
+    var mods = ["captions", "cc"];
+    for (var m = 0; m < mods.length; m++) {
+      try {
+        if (typeof mp.getOption === "function") {
+          var tl = mp.getOption(mods[m], "tracklist");
+          if (tl && tl.length > 0) {
+            for (var i = 0; i < tl.length; i++) out.push(tl[i]);
+            return out;
+          }
+        }
+      } catch (e) {}
+    }
+    try {
+      if (typeof mp.getPlayerResponse === "function") {
+        var pr = mp.getPlayerResponse();
+        var caps = pr && pr.captions && pr.captions.playerCaptionsTracklistRenderer && pr.captions.playerCaptionsTracklistRenderer.captionTracks;
+        if (caps && caps.length > 0) {
+          for (var j = 0; j < caps.length; j++) out.push(caps[j]);
+        }
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function mpTracksMatch(a, b) {
+    if (!a || !b) return false;
+    var va = mpVssId(a), vb = mpVssId(b);
+    if (va && vb) return va === vb;
+    if (a.languageCode && b.languageCode && String(a.languageCode) === String(b.languageCode)) {
+      return String(a.kind || "") === String(b.kind || "");
+    }
+    return false;
+  }
+
+  function readMpSubtitleTracks(mp, mpEl) {
+    var out = [];
+    var raw = readMpRawTracks(mp);
+    var cur = readMpActiveTrack(mp);
+    var ccBtn = findMpCaptionButton(mpEl);
+    var btnPressed = ccBtn ? ccBtn.getAttribute("aria-pressed") : null;
+    var isActive = !!(cur && (mpVssId(cur) || cur.languageCode));
+    if (!isActive && btnPressed === "true" && !hideDomCaptions && userSubMode !== "off" && userSubMode !== "ext" && raw.length > 0) {
+      for (var d = 0; d < raw.length; d++) {
+        if (raw[d].is_default || raw[d].isDefault) { cur = raw[d]; break; }
+      }
+      if (!cur) cur = raw[0];
+      isActive = true;
+    }
+    if (isActive && userSubMode !== "off" && userSubMode !== "ext" && hideDomCaptions) {
+      applyDomCapHidden(false);
+    }
+    var matchedActive = false;
+    for (var i = 0; i < raw.length; i++) {
+      var t = raw[i];
+      var isOn = false;
+      if (isActive && !matchedActive && mpTracksMatch(t, cur)) {
+        isOn = true;
+        matchedActive = true;
+      }
+      out.push({
+        id: mpTrackId(t, i),
+        l: mpTrackLabel(t),
+        g: String(t.languageCode || ""),
+        k: "",
+        on: isOn
+      });
+    }
+    if (isActive && !matchedActive && cur) {
+      // Fallback: match by languageCode alone if kind differed, otherwise append active track
+      for (var j = 0; j < raw.length; j++) {
+        if (cur.languageCode && String(raw[j].languageCode || "") === String(cur.languageCode)) {
+          out[j].on = true;
+          matchedActive = true;
+          break;
+        }
+      }
+      if (!matchedActive) {
+        out.push({
+          id: mpTrackId(cur, out.length),
+          l: mpTrackLabel(cur),
+          g: String(cur.languageCode || ""),
+          k: "",
+          on: true
+        });
+      }
+    }
+    return out;
+  }
+
+  function hasDomCaptionEngine(eng) {
+    return !!(eng && (eng.mp || eng.vjs || eng.jw || eng.plyr || (eng.shaka && capNodes.length > 0)));
+  }
+
   function readSubtitleTracks(v, eng) {
     var out = [];
-    // 1. W3C HTML5 textTracks
+
+    // 1. Capability-detected player captions (e.g. YouTube movie_player)
     try {
-      var list = v.textTracks;
-      if (list && list.length > 0) {
-        for (var i = 0; i < list.length; i++) {
-          var k = list[i];
-          if (k.kind && k.kind !== "subtitles" && k.kind !== "captions") continue;
-          var isOn = k.mode === "showing" || (k.mode === "hidden" && k === managedTextTrack);
-          out.push({
-            id: "nt:" + i,
-            l: String(k.label || ""),
-            g: String(k.language || ""),
-            k: String(k.kind || "subtitles"),
-            on: isOn
-          });
-        }
-        if (out.length > 0) return out;
+      if (eng.mp) {
+        var mSubs = readMpSubtitleTracks(eng.mp, eng.mpEl);
+        if (mSubs.length > 0) return mSubs;
       }
     } catch (e) {}
 
-    // 2. hls.js subtitleTracks
+    // 2. hls.js subtitleTracks (checked before v.textTracks so toggle stays synced with hls.js)
     try {
       if (eng.hls && eng.hls.subtitleTracks && eng.hls.subtitleTracks.length > 0) {
         var hSubs = eng.hls.subtitleTracks;
@@ -1007,6 +1188,7 @@ var videoTakeover = (function () {
       if (eng.dash && typeof eng.dash.getTracksFor === "function") {
         var dSubs = eng.dash.getTracksFor("text") || [];
         var dCur = typeof eng.dash.getCurrentTextTrackIndex === "function" ? Number(eng.dash.getCurrentTextTrackIndex()) : -1;
+        var dEnabled = typeof eng.dash.isTextEnabled === "function" ? !!eng.dash.isTextEnabled() : true;
         for (var di = 0; di < dSubs.length; di++) {
           var ds = dSubs[di];
           out.push({
@@ -1014,14 +1196,35 @@ var videoTakeover = (function () {
             l: String((ds.labels && ds.labels[0] && ds.labels[0].text) || ds.label || ""),
             g: String(ds.lang || ""),
             k: Array.isArray(ds.roles) && ds.roles.length ? String(ds.roles[0]) : "subtitles",
-            on: di === dCur
+            on: dEnabled && di === dCur
           });
         }
         if (out.length > 0) return out;
       }
     } catch (e) {}
 
-    // 5. JW Player captions
+    // 5. Video.js textTracks
+    try {
+      if (eng.vjs && typeof eng.vjs.textTracks === "function") {
+        var vjsList = eng.vjs.textTracks();
+        if (vjsList && vjsList.length > 0) {
+          for (var vi = 0; vi < vjsList.length; vi++) {
+            var vt = vjsList[vi];
+            if (vt.kind && vt.kind !== "subtitles" && vt.kind !== "captions") continue;
+            out.push({
+              id: "et:vjs:" + vi,
+              l: String(vt.label || ""),
+              g: String(vt.language || ""),
+              k: String(vt.kind || "subtitles"),
+              on: vt.mode === "showing"
+            });
+          }
+          if (out.length > 0) return out;
+        }
+      }
+    } catch (e) {}
+
+    // 6. JW Player captions
     try {
       if (eng.jw && typeof eng.jw.getCaptionsList === "function") {
         var jSubs = eng.jw.getCaptionsList() || [];
@@ -1035,6 +1238,48 @@ var videoTakeover = (function () {
             g: String(js.language || ""),
             k: "subtitles",
             on: ji === jCur
+          });
+        }
+        if (out.length > 0) return out;
+      }
+    } catch (e) {}
+
+    // 7. Plyr captions
+    try {
+      if (eng.plyr && typeof eng.plyr.toggleCaptions === "function" && v.textTracks && v.textTracks.length > 0) {
+        var pCur = Number(eng.plyr.currentTrack);
+        var pActive = eng.plyr.captions ? !!eng.plyr.captions.active : (pCur >= 0);
+        var pTrackOrd = 0;
+        for (var pi = 0; pi < v.textTracks.length; pi++) {
+          var pt = v.textTracks[pi];
+          if (pt.kind && pt.kind !== "subtitles" && pt.kind !== "captions") continue;
+          out.push({
+            id: "et:plyr:" + pTrackOrd,
+            l: String(pt.label || ""),
+            g: String(pt.language || ""),
+            k: String(pt.kind || "subtitles"),
+            on: pActive && (pTrackOrd === pCur || pt.mode === "showing")
+          });
+          pTrackOrd++;
+        }
+        if (out.length > 0) return out;
+      }
+    } catch (e) {}
+
+    // 8. W3C HTML5 textTracks
+    try {
+      var list = v.textTracks;
+      if (list && list.length > 0) {
+        for (var i = 0; i < list.length; i++) {
+          var k = list[i];
+          if (k.kind && k.kind !== "subtitles" && k.kind !== "captions") continue;
+          var isOn = k.mode === "showing" || (k.mode === "hidden" && k === managedTextTrack);
+          out.push({
+            id: "nt:" + i,
+            l: String(k.label || ""),
+            g: String(k.language || ""),
+            k: String(k.kind || "subtitles"),
+            on: isOn
           });
         }
         if (out.length > 0) return out;
@@ -1198,7 +1443,7 @@ var videoTakeover = (function () {
     if (id.indexOf("ea:dash:") === 0 && eng.dash) {
       try {
         if (typeof eng.dash.updateSettings === "function") {
-          eng.dash.updateSettings({ streaming: { trackSwitchMode: { audio: "alwaysReplace" } } });
+          eng.dash.updateSettings(toPageObj({ streaming: { trackSwitchMode: { audio: "alwaysReplace" } } }));
         }
         var dList = eng.dash.getTracksFor("audio") || [];
         var dt = dList[parseInt(id.slice(8), 10)];
@@ -1234,10 +1479,10 @@ var videoTakeover = (function () {
   function applyQualityTrack(v, eng, id) {
     if (id === "auto") {
       try { if (eng.hls) { eng.hls.currentLevel = -1; eng.hls.nextLevel = -1; } } catch (e) {}
-      try { if (eng.shaka) eng.shaka.configure({ abr: { enabled: true } }); } catch (e) {}
+      try { if (eng.shaka) eng.shaka.configure(toPageObj({ abr: { enabled: true } })); } catch (e) {}
       try {
         if (eng.dash && typeof eng.dash.updateSettings === "function") {
-          eng.dash.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: true } } } });
+          eng.dash.updateSettings(toPageObj({ streaming: { abr: { autoSwitchBitrate: { video: true } } } }));
         }
       } catch (e) {}
       try {
@@ -1265,7 +1510,7 @@ var videoTakeover = (function () {
         var vars = eng.shaka.getVariantTracks() || [];
         for (var si = 0; si < vars.length; si++) {
           if (Number(vars[si].id) === tid) {
-            eng.shaka.configure({ abr: { enabled: false } });
+            eng.shaka.configure(toPageObj({ abr: { enabled: false } }));
             eng.shaka.selectVariantTrack(vars[si], true);
             break;
           }
@@ -1277,7 +1522,7 @@ var videoTakeover = (function () {
       try {
         var qIdx = parseInt(id.slice(8), 10);
         if (typeof eng.dash.updateSettings === "function") {
-          eng.dash.updateSettings({ streaming: { abr: { autoSwitchBitrate: { video: false } } } });
+          eng.dash.updateSettings(toPageObj({ streaming: { abr: { autoSwitchBitrate: { video: false } } } }));
         }
         if (typeof eng.dash.setQualityFor === "function") eng.dash.setQualityFor("video", qIdx);
       } catch (e) {}
@@ -1318,24 +1563,37 @@ var videoTakeover = (function () {
     emit("cues", { c: sig });
   }
 
-  function extractActiveCues(track) {
+  function pushCueEntry(out, cue) {
+    if (!cue) return;
+    var txt = "";
+    if (typeof cue.text === "string") txt = cue.text;
+    else if (typeof cue.getCueAsHTML === "function") {
+      var frag = cue.getCueAsHTML();
+      txt = frag && frag.textContent ? frag.textContent : "";
+    }
+    txt = String(txt || "").trim();
+    if (!txt) return;
+    var isTopCue = typeof cue.line === "number" && cue.line >= 0 && cue.line <= 3;
+    out.push({ t: txt, top: isTopCue });
+  }
+
+  function extractActiveCues(track, v) {
     var out = [];
     if (!track) return out;
     try {
       var ac = track.activeCues;
-      if (!ac || !ac.length) return out;
-      for (var i = 0; i < ac.length; i++) {
-        var cue = ac[i];
-        var txt = "";
-        if (typeof cue.text === "string") txt = cue.text;
-        else if (typeof cue.getCueAsHTML === "function") {
-          var frag = cue.getCueAsHTML();
-          txt = frag && frag.textContent ? frag.textContent : "";
+      if (ac && ac.length) {
+        for (var i = 0; i < ac.length; i++) pushCueEntry(out, ac[i]);
+        if (out.length) return out;
+      }
+      // Fallback when Gecko has not recomputed activeCues yet after disabled -> showing mid-cue
+      var all = track.cues;
+      if (all && all.length && v && isFinite(v.currentTime)) {
+        var now = v.currentTime;
+        for (var j = 0; j < all.length; j++) {
+          var c = all[j];
+          if (c.startTime <= now && c.endTime > now) pushCueEntry(out, c);
         }
-        txt = String(txt || "").trim();
-        if (!txt) continue;
-        var isTopCue = typeof cue.line === "number" && cue.line >= 0 && cue.line <= 3;
-        out.push({ t: txt, top: isTopCue });
       }
     } catch (e) {}
     return out;
@@ -1346,7 +1604,11 @@ var videoTakeover = (function () {
       sendCues([]);
       return;
     }
-    var cues = extractActiveCues(activeCueTrack);
+    if (userSubMode === "native" && activeCueTrack.cues && activeCueTrack.cues.length > 0) {
+      applyCueHidden(true);
+      applyDomCapHidden(true);
+    }
+    var cues = extractActiveCues(activeCueTrack, act);
     sendCues(cues);
   }
 
@@ -1372,12 +1634,104 @@ var videoTakeover = (function () {
     }
   }
 
+  function applyMpSubtitleOff(mp, mpEl) {
+    if (!mp) return;
+    var mods = ["captions", "cc"];
+    for (var i = 0; i < mods.length; i++) {
+      try {
+        if (typeof mp.setOption === "function") mp.setOption(mods[i], "track", toPageObj({}));
+      } catch (e) {}
+    }
+    // Only fall back to toggleSubtitles if setOption did not clear the active track
+    // (never trigger based on aria-pressed alone, which updates asynchronously on mobile YouTube).
+    try {
+      if (readMpActiveTrack(mp)) {
+        if (typeof mp.toggleSubtitles === "function") mp.toggleSubtitles();
+        else {
+          var ccBtn = findMpCaptionButton(mpEl);
+          if (ccBtn && ccBtn.getAttribute("aria-pressed") === "true") ccBtn.click();
+        }
+      }
+    } catch (e) {}
+  }
+
+  function applyMpSubtitleTrack(v, mp, mpEl, targetId, token) {
+    if (!mp) return;
+    var moduleLoaded = false;
+    try {
+      var mods = typeof mp.getOptions === "function" ? (mp.getOptions() || []) : [];
+      moduleLoaded = mods.indexOf("captions") >= 0 || mods.indexOf("cc") >= 0;
+      if (!moduleLoaded && typeof mp.loadModule === "function") {
+        mp.loadModule("captions");
+      }
+    } catch (e) {}
+
+    function selectNow(allowToggleFallback) {
+      if (token !== subActionToken || act !== v) return true;
+      var cMod = mpCaptionModule(mp) || "captions";
+      var raw = readMpRawTracks(mp);
+      var picked = null;
+      for (var i = 0; i < raw.length; i++) {
+        if (mpTrackId(raw[i], i) === targetId) { picked = raw[i]; break; }
+      }
+      if (!picked) return false;
+      var liveList = null;
+      try { liveList = mp.getOption(cMod, "tracklist"); } catch (e) {}
+      var trackArg = null;
+      if (liveList && liveList.length > 0) {
+        for (var j = 0; j < liveList.length; j++) {
+          if (mpTracksMatch(liveList[j], picked)) { trackArg = liveList[j]; break; }
+        }
+      }
+      if (!trackArg) {
+        var plain = {};
+        if (picked.languageCode) plain.languageCode = String(picked.languageCode);
+        var vss = mpVssId(picked);
+        if (vss) plain.vss_id = vss;
+        if (picked.kind) plain.kind = String(picked.kind);
+        trackArg = toPageObj(plain);
+      }
+      try {
+        if (typeof mp.setOption === "function") mp.setOption(cMod, "track", trackArg);
+      } catch (e) {}
+      var after = readMpActiveTrack(mp);
+      var activeNow = !!(after && (mpVssId(after) || after.languageCode));
+      if (!activeNow && allowToggleFallback) {
+        try {
+          if (typeof mp.toggleSubtitles === "function") mp.toggleSubtitles();
+          else {
+            var ccBtn = findMpCaptionButton(mpEl);
+            if (ccBtn && ccBtn.getAttribute("aria-pressed") !== "true") ccBtn.click();
+          }
+          if (typeof mp.setOption === "function") mp.setOption(cMod, "track", trackArg);
+        } catch (e) {}
+        after = readMpActiveTrack(mp);
+        activeNow = !!(after && (mpVssId(after) || after.languageCode));
+      }
+      return activeNow;
+    }
+
+    if (!selectNow(moduleLoaded)) {
+      setTimeout(function () {
+        if (token !== subActionToken || act !== v) return;
+        if (selectNow(false)) push();
+      }, 180);
+      setTimeout(function () {
+        if (token !== subActionToken || act !== v) return;
+        selectNow(true);
+        push();
+      }, 500);
+    }
+  }
+
   function applySubtitleTrack(v, eng, id) {
+    var token = ++subActionToken;
     if (id === "off" || id === "ext") {
       userSubMode = id;
       managedTextTrack = null;
       unbindCueTrack();
       sendCues([]);
+      applyCueHidden(false);
       // Disable all native textTracks
       try {
         for (var i = 0; i < v.textTracks.length; i++) {
@@ -1386,11 +1740,33 @@ var videoTakeover = (function () {
           t.mode = "disabled";
         }
       } catch (e) {}
-      // Disable engine text tracks so frozen DOM captions clear
+      // Disable engine text tracks so player UI and DOM captions stay synced
+      try { if (eng.mp) applyMpSubtitleOff(eng.mp, eng.mpEl); } catch (e) {}
       try { if (eng.hls) eng.hls.subtitleTrack = -1; } catch (e) {}
       try { if (eng.shaka) eng.shaka.setTextTrackVisibility(false); } catch (e) {}
-      try { if (eng.dash && typeof eng.dash.setTextTrack === "function") eng.dash.setTextTrack(-1); } catch (e) {}
+      try {
+        if (eng.dash) {
+          if (typeof eng.dash.setTextTrack === "function") eng.dash.setTextTrack(-1);
+          if (typeof eng.dash.enableText === "function") eng.dash.enableText(false);
+        }
+      } catch (e) {}
+      try {
+        if (eng.vjs && typeof eng.vjs.textTracks === "function") {
+          var vjsOff = eng.vjs.textTracks();
+          for (var vi = 0; vi < vjsOff.length; vi++) {
+            var vt = vjsOff[vi];
+            if (vt.kind && vt.kind !== "subtitles" && vt.kind !== "captions") continue;
+            vt.mode = "disabled";
+          }
+        }
+      } catch (e) {}
       try { if (eng.jw && typeof eng.jw.setCurrentCaptions === "function") eng.jw.setCurrentCaptions(0); } catch (e) {}
+      try {
+        if (eng.plyr) {
+          if (typeof eng.plyr.toggleCaptions === "function") eng.plyr.toggleCaptions(false);
+          eng.plyr.currentTrack = -1;
+        }
+      } catch (e) {}
       applyDomCapHidden(true);
       return;
     }
@@ -1404,16 +1780,28 @@ var videoTakeover = (function () {
           if (tk.kind && tk.kind !== "subtitles" && tk.kind !== "captions") continue;
           if (j === idx) {
             picked = tk;
-            // Use "hidden" so cues load & fire cuechange for our unified Compose renderer without double subtitles!
-            tk.mode = "hidden";
+            // Keep mode="showing" so Gecko & page listeners stay active; hide native ::cue via CSS.
+            tk.mode = "showing";
           } else {
             tk.mode = "disabled";
           }
         }
       } catch (e) {}
       managedTextTrack = picked;
-      applyDomCapHidden(true);
+      var hasNativeCues = !!(picked && picked.cues && picked.cues.length > 0);
+      if (hasNativeCues || capNodes.length === 0) {
+        applyCueHidden(true);
+        applyDomCapHidden(true);
+      } else {
+        applyCueHidden(false);
+        applyDomCapHidden(false);
+      }
       bindCueTrack(picked);
+      setTimeout(function () {
+        if (token !== subActionToken || act !== v || activeCueTrack !== picked) return;
+        onCueChange();
+        push();
+      }, 250);
       return;
     }
     // Engine-managed subtitle tracks
@@ -1421,9 +1809,16 @@ var videoTakeover = (function () {
     managedTextTrack = null;
     unbindCueTrack();
     sendCues([]);
+    applyCueHidden(false);
     applyDomCapHidden(false);
-    if (id.indexOf("et:hls:") === 0 && eng.hls) {
-      try { eng.hls.subtitleTrack = parseInt(id.slice(7), 10); } catch (e) {}
+    if (id.indexOf("et:mp:") === 0 && eng.mp) {
+      applyMpSubtitleTrack(v, eng.mp, eng.mpEl, id, token);
+      return;
+    } else if (id.indexOf("et:hls:") === 0 && eng.hls) {
+      try {
+        eng.hls.subtitleTrack = parseInt(id.slice(7), 10);
+        if ("subtitleDisplay" in eng.hls) eng.hls.subtitleDisplay = true;
+      } catch (e) {}
     } else if (id.indexOf("et:shaka:") === 0 && eng.shaka) {
       try {
         var sid = parseInt(id.slice(9), 10);
@@ -1437,29 +1832,52 @@ var videoTakeover = (function () {
         }
       } catch (e) {}
     } else if (id.indexOf("et:dash:") === 0 && eng.dash) {
-      try { eng.dash.setTextTrack(parseInt(id.slice(8), 10)); } catch (e) {}
+      try {
+        if (typeof eng.dash.enableText === "function") eng.dash.enableText(true);
+        if (typeof eng.dash.setTextTrack === "function") eng.dash.setTextTrack(parseInt(id.slice(8), 10));
+      } catch (e) {}
+    } else if (id.indexOf("et:vjs:") === 0 && eng.vjs) {
+      try {
+        var vjsIdx = parseInt(id.slice(7), 10);
+        var vjsTracks = eng.vjs.textTracks();
+        for (var vj = 0; vj < vjsTracks.length; vj++) {
+          var vtk = vjsTracks[vj];
+          if (vtk.kind && vtk.kind !== "subtitles" && vtk.kind !== "captions") continue;
+          vtk.mode = (vj === vjsIdx) ? "showing" : "disabled";
+        }
+      } catch (e) {}
     } else if (id.indexOf("et:jw:") === 0 && eng.jw) {
       try { eng.jw.setCurrentCaptions(parseInt(id.slice(6), 10)); } catch (e) {}
+    } else if (id.indexOf("et:plyr:") === 0 && eng.plyr) {
+      try {
+        eng.plyr.currentTrack = parseInt(id.slice(8), 10);
+        if (typeof eng.plyr.toggleCaptions === "function") eng.plyr.toggleCaptions(true);
+      } catch (e) {}
     }
-    // After engine enables track, check if it populated a native textTrack we can forward cleanly
-    setTimeout(function () {
-      if (act !== v) return;
-      adoptShowingNativeTrack(v, true);
-      push();
-    }, 350);
+    // For non-DOM engines (hls.js / dash.js), forward cues cleanly once populated without flipping track.mode
+    if (!hasDomCaptionEngine(eng)) {
+      setTimeout(function () {
+        if (token !== subActionToken || act !== v) return;
+        adoptShowingNativeTrack(v, true);
+        push();
+      }, 350);
+    }
   }
 
   function adoptShowingNativeTrack(v, requireCues) {
     if (!v || !v.textTracks) return false;
     if (userSubMode === "off" || userSubMode === "ext") return false;
+    if (hasDomCaptionEngine(findEngine(v))) return false;
     try {
       for (var i = 0; i < v.textTracks.length; i++) {
         var t = v.textTracks[i];
         if (t.kind && t.kind !== "subtitles" && t.kind !== "captions") continue;
-        if (t.mode === "showing" || (requireCues && t.mode === "hidden")) {
+        if (t.mode === "showing") {
           if (requireCues && (!t.cues || t.cues.length === 0)) continue;
-          t.mode = "hidden";
+          // Keep mode="showing" so hls.js / dash.js / page listeners never treat it as disabled;
+          // hide native Gecko ::cue via CSS while Compose renders the cues.
           managedTextTrack = t;
+          applyCueHidden(true);
           applyDomCapHidden(true);
           bindCueTrack(t);
           return true;
@@ -1711,6 +2129,11 @@ var videoTakeover = (function () {
     if (spaKey !== lastSpaKey) {
       lastSpaKey = spaKey;
       lastNavSent = "";
+      subActionToken++;
+      if (userSubMode === "off") {
+        userSubMode = "auto";
+        applyDomCapHidden(false);
+      }
       emit("spaNav", { u: cur });
     }
   }
@@ -2258,6 +2681,7 @@ var videoTakeover = (function () {
     act = null;
     isWaiting = false;
     userSubMode = "auto";
+    subActionToken++;
     lastNavSent = "";
     clearInterval(timer);
     clearTimeout(resumeTimer);
@@ -2265,6 +2689,7 @@ var videoTakeover = (function () {
     unbindTracks();
     clearCaptions();
     clearShadowHosts();
+    applyCueHidden(false);
     applyDomCapHidden(false);
     try { v.removeAttribute("data-modafox-vt"); } catch (e) {}
     try { document.documentElement.removeAttribute("data-modafox-vt-solo"); } catch (e) {}

@@ -85,6 +85,7 @@ internal const val DEST_EXTENSIONS = "extensions"
 internal const val DEST_BACKUP = "backup"
 internal const val DEST_TRANSLATIONS = "translations"
 internal const val DEST_FIND_IN_PAGE = "find_in_page"
+internal const val DEST_VIDEO_PLAYER = "video_player"
 internal const val DEST_HOMEPAGE = "homepage"
 internal const val DEST_SUGGESTIONS = "suggestions"
 internal const val DEST_SEARCH_SHORTCUTS = "search_shortcuts"
@@ -346,7 +347,12 @@ private fun SettingsDetailPane(
                     DEST_SYNC -> org.modafox.browser.sync.SyncSettingsPane(activity)
                     DEST_APPEARANCE -> AppearancePane(activity, onHomepageClick = { onNavigate(DEST_HOMEPAGE) })
                     DEST_ACCESSIBILITY -> AccessibilityPane(activity)
-                    DEST_BROWSER -> BrowserSettingsPane(activity, onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) }, onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) })
+                    DEST_BROWSER -> BrowserSettingsPane(
+                        activity,
+                        onVideoPlayerClick = { onNavigate(DEST_VIDEO_PLAYER) },
+                        onTranslationsClick = { onNavigate(DEST_TRANSLATIONS) },
+                        onFindInPageClick = { onNavigate(DEST_FIND_IN_PAGE) }
+                    )
                     DEST_SEARCH -> org.modafox.browser.settings.browser.SearchSettingsPane(
                         activity,
                         onSuggestionsClick = { onNavigate(DEST_SUGGESTIONS) },
@@ -359,6 +365,7 @@ private fun SettingsDetailPane(
                     DEST_DOWNLOAD_ENGINE -> DownloadEnginePane(activity)
                     DEST_TRANSLATIONS -> org.modafox.browser.settings.translations.TranslationsSettingsPane(activity)
                     DEST_FIND_IN_PAGE -> org.modafox.browser.settings.find.FindSettingsPane(activity)
+                    DEST_VIDEO_PLAYER -> org.modafox.browser.settings.browser.VideoPlayerSettingsPane(activity)
                     DEST_HOMEPAGE -> org.modafox.browser.settings.browser.HomepageSettingsPane(activity)
                     DEST_SUGGESTIONS -> org.modafox.browser.settings.browser.SuggestionsSettingsPane(activity)
                     DEST_SEARCH_SHORTCUTS -> org.modafox.browser.settings.browser.SearchShortcutsPane(activity)
@@ -372,7 +379,7 @@ private fun SettingsDetailPane(
 
 private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destination) {
     DEST_SYNC -> MainSettingsEntry.SYNC
-    DEST_BROWSER, DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> MainSettingsEntry.GENERAL
+    DEST_BROWSER, DEST_VIDEO_PLAYER, DEST_TRANSLATIONS, DEST_FIND_IN_PAGE -> MainSettingsEntry.GENERAL
     DEST_SEARCH, DEST_SUGGESTIONS, DEST_SEARCH_SHORTCUTS -> MainSettingsEntry.SEARCH
     DEST_TABS_NAV -> MainSettingsEntry.TABS_NAV
     DEST_APPEARANCE, DEST_HOMEPAGE -> MainSettingsEntry.APPEARANCE
@@ -398,6 +405,7 @@ private fun destinationTitleRes(destination: String): Int = when (destination) {
     DEST_DOWNLOAD_ENGINE -> R.string.download_engine_title
     DEST_TRANSLATIONS -> R.string.translation_settings_title
     DEST_FIND_IN_PAGE -> R.string.find_settings_title
+    DEST_VIDEO_PLAYER -> R.string.video_player_title
     DEST_HOMEPAGE -> R.string.homepage_title
     DEST_SUGGESTIONS -> R.string.pref_category_suggestions
     DEST_SEARCH_SHORTCUTS -> R.string.search_shortcuts_title

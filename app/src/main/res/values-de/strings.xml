@@ -1705,6 +1705,13 @@
     <string name="address_bar_paste_and_go">Einfügen und öffnen</string>
     <string name="video_player_title">Videoplayer</string>
     <string name="video_player_summary">Automatisch ausblendende Schnellsteuerung auf Videos anzeigen und im Vollbild mit Gesten, Videowechsel, Geschwindigkeits- und Bildanpassungsoptionen abspielen</string>
+    <string name="video_orientation_title">Standard-Videoausrichtung</string>
+    <string name="video_orientation_portrait">Hochformat</string>
+    <string name="video_orientation_portrait_desc">Videos immer im Hochformat starten</string>
+    <string name="video_orientation_landscape">Querformat</string>
+    <string name="video_orientation_landscape_desc">Videos immer im Querformat starten</string>
+    <string name="video_orientation_automatic">Automatisch</string>
+    <string name="video_orientation_automatic_desc">Mithilfe des Gerätesensors frei drehen</string>
     <string name="video_player_popup">Pop-up-Player</string>
     <string name="video_player_fullscreen">Vollbild</string>
     <string name="video_player_exit">Player beenden</string>

@@ -1717,6 +1717,13 @@
     <string name="address_bar_paste_and_go">Tempel dan buka</string>
     <string name="video_player_title">Pemutar video</string>
     <string name="video_player_summary">Tampilkan kontrol cepat yang tersembunyi otomatis pada video dan putar layar penuh dengan gestur, ganti video, kecepatan, dan opsi penyesuaian layar</string>
+    <string name="video_orientation_title">Orientasi video default</string>
+    <string name="video_orientation_portrait">Potret</string>
+    <string name="video_orientation_portrait_desc">Selalu mulai video dalam mode potret</string>
+    <string name="video_orientation_landscape">Lanskap</string>
+    <string name="video_orientation_landscape_desc">Selalu mulai video dalam mode lanskap</string>
+    <string name="video_orientation_automatic">Otomatis</string>
+    <string name="video_orientation_automatic_desc">Putar bebas menggunakan sensor perangkat</string>
     <string name="video_player_popup">Pemutar pop-up</string>
     <string name="video_player_fullscreen">Layar penuh</string>
     <string name="video_player_exit">Keluar dari pemutar</string>

@@ -1802,6 +1802,13 @@
     <string name="address_bar_paste_and_go">Вставить и перейти</string>
     <string name="video_player_title">Видеоплеер</string>
     <string name="video_player_summary">Автоскрытие быстрых элементов управления на видео и полноэкранный режим с жестами, переключением видео, скоростью и настройкой экрана</string>
+    <string name="video_orientation_title">Ориентация видео по умолчанию</string>
+    <string name="video_orientation_portrait">Книжная</string>
+    <string name="video_orientation_portrait_desc">Всегда открывать видео в книжной ориентации</string>
+    <string name="video_orientation_landscape">Альбомная</string>
+    <string name="video_orientation_landscape_desc">Всегда открывать видео в альбомной ориентации</string>
+    <string name="video_orientation_automatic">Автоматически</string>
+    <string name="video_orientation_automatic_desc">Свободно поворачивать с помощью датчика устройства</string>
     <string name="video_player_popup">Всплывающий плеер</string>
     <string name="video_player_fullscreen">Во весь экран</string>
     <string name="video_player_exit">Закрыть плеер</string>

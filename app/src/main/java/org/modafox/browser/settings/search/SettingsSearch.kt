@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AlternateEmail
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.PictureInPictureAlt
+import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SmartDisplay
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Code
@@ -166,6 +167,7 @@ import org.modafox.browser.settings.DEST_APPEARANCE
 import org.modafox.browser.settings.DEST_PRIVACY
 import org.modafox.browser.settings.DEST_SITE_SETTINGS
 import org.modafox.browser.settings.DEST_TRANSLATIONS
+import org.modafox.browser.settings.DEST_VIDEO_PLAYER
 import org.modafox.browser.ui.listscreen.ModaFoxSearchField
 import org.modafox.browser.ui.rememberMaxContentWidth
 import org.modafox.browser.ui.theme.LocalModaFoxColors
@@ -323,8 +325,8 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.pref_language_title, section = R.string.misc_section_app, extras = listOf(R.string.language_system), icon = Icons.Filled.Translate)
         item(R.string.javascript_enabled, R.string.javascript_enabled_summary, R.string.pref_category_web_content, icon = Icons.Filled.DesktopWindows)
         item(R.string.background_playback_title, R.string.background_playback_summary, R.string.pref_category_web_content, icon = androidx.compose.material.icons.Icons.Filled.Headphones)
-        item(R.string.video_player_title, R.string.video_player_summary, R.string.pref_category_web_content, icon = Icons.Filled.SmartDisplay)
         item(R.string.media_capture_settings_title, R.string.media_capture_settings_summary, R.string.pref_category_web_content, icon = Icons.Filled.DownloadForOffline)
+        item(R.string.video_player_title, R.string.video_player_summary, R.string.pref_category_web_content, icon = Icons.Filled.SmartDisplay)
         item(R.string.profiles_title, R.string.profiles_settings_summary, R.string.pref_category_tools, icon = androidx.compose.material.icons.Icons.Filled.AccountCircle)
         item(R.string.translation_settings_title, R.string.translation_settings_summary, R.string.pref_category_tools, icon = Icons.Filled.Translate)
         item(R.string.shortcut_manager_title, R.string.shortcut_manager_summary, R.string.pref_category_tools, icon = Icons.AutoMirrored.Filled.AddToHomeScreen)
@@ -498,6 +500,20 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         if (!BuildConfig.IS_FOSS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             item(R.string.download_grant_all_files_access_title, R.string.download_grant_all_files_access_summary, R.string.download_section_permissions, icon = Icons.Filled.Folder)
         }
+    }
+
+    page(DEST_VIDEO_PLAYER, R.string.video_player_title, Icons.Filled.SmartDisplay) {
+        item(R.string.video_player_title, R.string.video_player_summary, icon = Icons.Filled.SmartDisplay)
+        item(
+            R.string.video_orientation_title,
+            extras = listOf(
+                R.string.video_orientation_automatic,
+                R.string.video_orientation_automatic_desc,
+                R.string.video_orientation_portrait,
+                R.string.video_orientation_landscape
+            ),
+            icon = Icons.Filled.ScreenRotation
+        )
     }
 
     page(DEST_TRANSLATIONS, R.string.translation_settings_title, Icons.Filled.Translate) {

@@ -1982,6 +1982,13 @@
     <string name="clipboard_card_hide_desc">Kopyalanan içeriği gizle</string>
     <string name="video_player_title">Video oynatıcı</string>
     <string name="video_player_summary">Videolarda otomatik gizlenen hızlı kontrolleri göster ve hareketler, video değiştirme, hız ve ekrana sığdırma seçenekleriyle tam ekran oynat</string>
+    <string name="video_orientation_title">Varsayılan video yönü</string>
+    <string name="video_orientation_portrait">Dikey</string>
+    <string name="video_orientation_portrait_desc">Videoları her zaman dikey modda başlat</string>
+    <string name="video_orientation_landscape">Yatay</string>
+    <string name="video_orientation_landscape_desc">Videoları her zaman yatay modda başlat</string>
+    <string name="video_orientation_automatic">Otomatik</string>
+    <string name="video_orientation_automatic_desc">Cihaz sensörünü kullanarak serbestçe döndür</string>
     <string name="video_player_popup">Açılır oynatıcı</string>
     <string name="video_player_fullscreen">Tam ekran</string>
     <string name="video_player_exit">Oynatıcıdan çık</string>

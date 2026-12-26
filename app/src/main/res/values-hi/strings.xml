@@ -1737,6 +1737,13 @@
     <string name="address_bar_paste_and_go">पेस्ट करके खोलें</string>
     <string name="video_player_title">वीडियो प्लेयर</string>
     <string name="video_player_summary">वीडियो पर अपने आप छिपने वाले त्वरित कंट्रोल दिखाएं और जेस्चर, वीडियो बदलने, गति और स्क्रीन फ़िट विकल्पों के साथ फ़ुलस्क्रीन में चलाएं</string>
+    <string name="video_orientation_title">डिफ़ॉल्ट वीडियो ओरिएंटेशन</string>
+    <string name="video_orientation_portrait">पोर्ट्रेट</string>
+    <string name="video_orientation_portrait_desc">वीडियो हमेशा पोर्ट्रेट मोड में शुरू करें</string>
+    <string name="video_orientation_landscape">लैंडस्केप</string>
+    <string name="video_orientation_landscape_desc">वीडियो हमेशा लैंडस्केप मोड में शुरू करें</string>
+    <string name="video_orientation_automatic">स्वचालित</string>
+    <string name="video_orientation_automatic_desc">डिवाइस सेंसर का उपयोग करके स्वतंत्र रूप से घुमाएं</string>
     <string name="video_player_popup">पॉप-अप प्लेयर</string>
     <string name="video_player_fullscreen">फ़ुलस्क्रीन</string>
     <string name="video_player_exit">प्लेयर से बाहर निकलें</string>

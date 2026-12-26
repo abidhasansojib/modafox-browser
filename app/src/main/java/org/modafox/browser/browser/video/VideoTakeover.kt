@@ -12,6 +12,7 @@ import org.modafox.browser.R
 
 object VideoPlayerSettings {
     const val PREF_ENABLED = "video_player_enabled"
+    const val PREF_ORIENTATION = "video_player_orientation"
     const val PREF_FIT = "video_player_fit"
     private const val PREF_SUBTITLE_SIZE = "video_player_subtitle_size"
     private const val PREF_SUBTITLE_STYLE = "video_player_subtitle_style"
@@ -22,6 +23,17 @@ object VideoPlayerSettings {
 
     fun isEnabled(context: Context): Boolean =
         PreferenceManager.getDefaultSharedPreferences(context).getBoolean(PREF_ENABLED, true)
+
+    fun orientation(context: Context): VideoOrientation {
+        val key = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_ORIENTATION, null)
+        return VideoOrientation.entries.firstOrNull { it.key == key } ?: VideoOrientation.AUTOMATIC
+    }
+
+    fun saveOrientation(context: Context, orientation: VideoOrientation) {
+        PreferenceManager.getDefaultSharedPreferences(context).edit()
+            .putString(PREF_ORIENTATION, orientation.key)
+            .apply()
+    }
 
     internal fun fit(context: Context): VideoFit {
         val key = PreferenceManager.getDefaultSharedPreferences(context).getString(PREF_FIT, null)
@@ -70,6 +82,12 @@ object VideoPlayerSettings {
             .remove(PREF_FLOATING_Y)
             .apply()
     }
+}
+
+enum class VideoOrientation(val key: String, val label: Int, val desc: Int) {
+    AUTOMATIC("sensor", R.string.video_orientation_automatic, R.string.video_orientation_automatic_desc),
+    PORTRAIT("portrait", R.string.video_orientation_portrait, R.string.video_orientation_portrait_desc),
+    LANDSCAPE("landscape", R.string.video_orientation_landscape, R.string.video_orientation_landscape_desc)
 }
 
 internal enum class VideoFit(val key: String, val label: Int) {
@@ -141,6 +159,8 @@ internal class VideoUiState {
     var captureSubtitles: List<VideoTrackOption> = emptyList()
     var loadedSubtitles: List<LoadedSubtitleTrack> = emptyList()
     var activeLoadedSubtitleId by mutableStateOf<String?>(null)
+    var pendingSubtitleId: String? = null
+    var pendingSubtitleUntil: Long = 0L
     var activeVideoSrc: String = ""
     var canPrevious by mutableStateOf(false)
     var canNext by mutableStateOf(false)
@@ -156,6 +176,7 @@ internal class VideoUiState {
     var pipPending = false
     var pipRequestedAt = 0L
     var resumeAfterPip = false
+    var userLockedOrientation = false
 
     fun reset() {
         active = false
@@ -179,6 +200,8 @@ internal class VideoUiState {
         captureSubtitles = emptyList()
         loadedSubtitles = emptyList()
         activeLoadedSubtitleId = null
+        pendingSubtitleId = null
+        pendingSubtitleUntil = 0L
         activeVideoSrc = ""
         canPrevious = false
         canNext = false
@@ -191,5 +214,6 @@ internal class VideoUiState {
         navNext = false
         pipPending = false
         resumeAfterPip = false
+        userLockedOrientation = false
     }
 }

@@ -2046,6 +2046,13 @@
     <string name="clipboard_card_hide_desc">Hide copied content</string>
     <string name="video_player_title">Video player</string>
     <string name="video_player_summary">Show auto-hiding quick controls on videos and play fullscreen with gestures, video switching, speed and screen fit options</string>
+    <string name="video_orientation_title">Default video orientation</string>
+    <string name="video_orientation_portrait">Portrait</string>
+    <string name="video_orientation_portrait_desc">Always start videos in portrait</string>
+    <string name="video_orientation_landscape">Landscape</string>
+    <string name="video_orientation_landscape_desc">Always start videos in landscape</string>
+    <string name="video_orientation_automatic">Automatic</string>
+    <string name="video_orientation_automatic_desc">Rotate freely using the device sensor</string>
     <string name="video_player_popup">Pop-up player</string>
     <string name="video_player_fullscreen">Fullscreen</string>
     <string name="video_player_exit">Exit player</string>

@@ -1705,6 +1705,13 @@
     <string name="address_bar_paste_and_go">Coller et aller</string>
     <string name="video_player_title">Lecteur vidéo</string>
     <string name="video_player_summary">Afficher des commandes rapides à masquage automatique sur les vidéos et les lire en plein écran avec des gestes, le changement de vidéo, la vitesse et les options d\'ajustement de l\'écran</string>
+    <string name="video_orientation_title">Orientation vidéo par défaut</string>
+    <string name="video_orientation_portrait">Portrait</string>
+    <string name="video_orientation_portrait_desc">Toujours démarrer les vidéos en mode portrait</string>
+    <string name="video_orientation_landscape">Paysage</string>
+    <string name="video_orientation_landscape_desc">Toujours démarrer les vidéos en mode paysage</string>
+    <string name="video_orientation_automatic">Automatique</string>
+    <string name="video_orientation_automatic_desc">Pivoter librement à l\'aide du capteur de l\'appareil</string>
     <string name="video_player_popup">Lecteur flottant</string>
     <string name="video_player_fullscreen">Plein écran</string>
     <string name="video_player_exit">Quitter le lecteur</string>

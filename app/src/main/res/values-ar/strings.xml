@@ -1785,6 +1785,13 @@
     <string name="address_bar_paste_and_go">لصق وانتقال</string>
     <string name="video_player_title">مشغّل الفيديو</string>
     <string name="video_player_summary">إظهار عناصر تحكم سريعة تختفي تلقائيًا على مقاطع الفيديو وتشغيلها بملء الشاشة مع الإيماءات وتبديل الفيديو وخيارات السرعة وملاءمة الشاشة</string>
+    <string name="video_orientation_title">اتجاه الفيديو الافتراضي</string>
+    <string name="video_orientation_portrait">عمودي</string>
+    <string name="video_orientation_portrait_desc">بدء تشغيل مقاطع الفيديو بالوضع العمودي دائمًا</string>
+    <string name="video_orientation_landscape">أفقي</string>
+    <string name="video_orientation_landscape_desc">بدء تشغيل مقاطع الفيديو بالوضع الأفقي دائمًا</string>
+    <string name="video_orientation_automatic">تلقائي</string>
+    <string name="video_orientation_automatic_desc">التدوير بحرية باستخدام مستشعر الجهاز</string>
     <string name="video_player_popup">مشغّل منبثق</string>
     <string name="video_player_fullscreen">ملء الشاشة</string>
     <string name="video_player_exit">إغلاق المشغّل</string>

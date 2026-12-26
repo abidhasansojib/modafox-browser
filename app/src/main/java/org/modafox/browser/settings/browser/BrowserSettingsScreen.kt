@@ -98,21 +98,21 @@ fun BrowserSettingsScreen(
             )
             RowDivider(colors.divider)
             SettingsRow(
-                icon = Icons.Filled.SmartDisplay,
-                title = stringResource(R.string.video_player_title),
-                summary = stringResource(R.string.video_player_summary),
-                colors = colors,
-                onClick = onVideoPlayerRowClicked,
-                trailing = { ModaFoxSwitch(checked = state.videoPlayerEnabled) }
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
                 icon = Icons.Filled.DownloadForOffline,
                 title = stringResource(R.string.media_capture_settings_title),
                 summary = stringResource(R.string.media_capture_settings_summary),
                 colors = colors,
                 onClick = onMediaCaptureRowClicked,
                 trailing = { ModaFoxSwitch(checked = state.mediaCaptureEnabled) }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.SmartDisplay,
+                title = stringResource(R.string.video_player_title),
+                summary = stringResource(R.string.video_player_summary),
+                colors = colors,
+                showChevron = true,
+                onClick = onVideoPlayerRowClicked
             )
         }
 

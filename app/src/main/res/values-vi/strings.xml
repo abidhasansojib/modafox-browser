@@ -1685,6 +1685,13 @@
     <string name="address_bar_paste_and_go">Dán &amp; Mở</string>
     <string name="video_player_title">Trình phát video</string>
     <string name="video_player_summary">Hiển thị các nút điều khiển nhanh tự động ẩn trên video và phát toàn màn hình với cử chỉ, chuyển video, tốc độ và tùy chọn vừa màn hình</string>
+    <string name="video_orientation_title">Hướng video mặc định</string>
+    <string name="video_orientation_portrait">Dọc</string>
+    <string name="video_orientation_portrait_desc">Luôn bắt đầu video ở hướng dọc</string>
+    <string name="video_orientation_landscape">Ngang</string>
+    <string name="video_orientation_landscape_desc">Luôn bắt đầu video ở hướng ngang</string>
+    <string name="video_orientation_automatic">Tự động</string>
+    <string name="video_orientation_automatic_desc">Xoay tự do bằng cảm biến của thiết bị</string>
     <string name="video_player_popup">Trình phát cửa sổ nhỏ</string>
     <string name="video_player_fullscreen">Toàn màn hình</string>
     <string name="video_player_exit">Thoát trình phát</string>

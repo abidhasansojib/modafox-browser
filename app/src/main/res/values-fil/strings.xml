@@ -1757,6 +1757,13 @@
     <string name="address_bar_paste_and_go">I-paste at pumunta</string>
     <string name="video_player_title">Video player</string>
     <string name="video_player_summary">Magpakita ng auto-hiding na quick controls sa mga video at mag-play nang fullscreen gamit ang gestures, pagpapalit ng video, bilis, at screen fit options</string>
+    <string name="video_orientation_title">Default na oryentasyon ng video</string>
+    <string name="video_orientation_portrait">Patayo</string>
+    <string name="video_orientation_portrait_desc">Palaging simulan ang mga video nang patayo</string>
+    <string name="video_orientation_landscape">Pahiga</string>
+    <string name="video_orientation_landscape_desc">Palaging simulan ang mga video nang pahiga</string>
+    <string name="video_orientation_automatic">Awtomatiko</string>
+    <string name="video_orientation_automatic_desc">Malayang umikot gamit ang sensor ng device</string>
     <string name="video_player_popup">Pop-up player</string>
     <string name="video_player_fullscreen">Fullscreen</string>
     <string name="video_player_exit">Lumabas sa player</string>
