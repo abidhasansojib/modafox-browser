@@ -1,5 +1,6 @@
 package org.modafox.browser.tabs
 
+import android.app.ActivityManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.graphics.Bitmap
@@ -22,12 +23,32 @@ import org.modafox.browser.util.runQuietly
 
 object TabThumbnailCache {
     private const val MAX_DIMENSION_PX = 512
+    private const val LOW_RAM_MAX_DIMENSION_PX = 384
+    private const val LOW_RAM_THRESHOLD_BYTES = 5L * 1024L * 1024L * 1024L
     const val DIR_NAME = "tab_thumbnails"
     const val HOME_FALLBACK_KEY = "__home_default__"
     private const val WEBP_QUALITY = 82
     private const val MIN_CACHE_BYTES = 6 * 1024 * 1024
     private const val MAX_CACHE_BYTES = 20 * 1024 * 1024
+    private const val POST_SWITCHER_CACHE_BYTES = 4 * 1024 * 1024
     private const val MAX_INCOGNITO_BYTES = 8 * 1024 * 1024
+
+    @Volatile private var cachedMaxDimensionPx = 0
+
+    private fun maxDimensionPx(context: Context): Int {
+        val cached = cachedMaxDimensionPx
+        if (cached > 0) return cached
+        val am = context.applicationContext.getSystemService(ActivityManager::class.java)
+        val info = ActivityManager.MemoryInfo()
+        am?.getMemoryInfo(info)
+        val dim = if (am != null && (am.isLowRamDevice || (info.totalMem in 1 until LOW_RAM_THRESHOLD_BYTES))) {
+            LOW_RAM_MAX_DIMENSION_PX
+        } else {
+            MAX_DIMENSION_PX
+        }
+        cachedMaxDimensionPx = dim
+        return dim
+    }
 
     private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "tab-thumbnail-io").apply { priority = Thread.MIN_PRIORITY }
@@ -72,7 +93,8 @@ object TabThumbnailCache {
         val width = source.width
         val height = source.height
         if (width <= 0 || height <= 0) return
-        val scale = (MAX_DIMENSION_PX.toFloat() / maxOf(width, height)).coerceAtMost(1f)
+        val maxDimPx = maxDimensionPx(context)
+        val scale = (maxDimPx.toFloat() / maxOf(width, height)).coerceAtMost(1f)
         val targetW = (width * scale).toInt().coerceAtLeast(1)
         val targetH = (height * scale).toInt().coerceAtLeast(1)
         val drawableSource = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source.config == Bitmap.Config.HARDWARE) {
@@ -124,6 +146,10 @@ object TabThumbnailCache {
         cache.evictAll()
         incognitoCache.evictAll()
         bumpRevision()
+    }
+
+    fun trimAfterSwitcherClosed() {
+        cache.trimToSize(POST_SWITCHER_CACHE_BYTES)
     }
 
     @Suppress("DEPRECATION")
@@ -206,7 +232,8 @@ object TabThumbnailCache {
             BitmapFactory.decodeFile(file.absolutePath, bounds)
             var sample = 1
             val maxDim = maxOf(bounds.outWidth, bounds.outHeight)
-            while (maxDim / sample > MAX_DIMENSION_PX * 2) sample *= 2
+            val targetMax = maxDimensionPx(context)
+            while (maxDim / sample > targetMax * 2) sample *= 2
             val opts = BitmapFactory.Options().apply {
                 inPreferredConfig = Bitmap.Config.RGB_565
                 inSampleSize = sample

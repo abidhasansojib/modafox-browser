@@ -207,7 +207,25 @@ internal fun MainActivity.onVideoState(webView: ModaFoxWebView, json: String?) {
     video.pageVideoIndex = o.optInt("vi", 0)
     updateVideoSwitchAvailability(webView)
 
-    video.pageSubtitles = pageSubtitleOptions(o.optJSONArray("tt"))
+    val incomingSubs = pageSubtitleOptions(o.optJSONArray("tt"))
+    val pendingSub = video.pendingSubtitleId
+    val nowMs = android.os.SystemClock.elapsedRealtime()
+    video.pageSubtitles = if (pendingSub != null && nowMs < video.pendingSubtitleUntil) {
+        val confirmed = if (pendingSub == VIDEO_TRACK_OFF) {
+            incomingSubs.none { it.id != VIDEO_TRACK_OFF && it.selected }
+        } else {
+            incomingSubs.any { it.id == pendingSub && it.selected }
+        }
+        if (confirmed) {
+            video.pendingSubtitleId = null
+            incomingSubs
+        } else {
+            incomingSubs.map { it.copy(selected = it.id == pendingSub) }
+        }
+    } else {
+        video.pendingSubtitleId = null
+        incomingSubs
+    }
     video.pageAudioTracks = pageAudioOptions(o.optJSONArray("at"))
     video.pageQualities = pageQualityOptions(
         list = o.optJSONArray("qt"),
@@ -572,7 +590,10 @@ internal fun MainActivity.videoPlayerController(): VideoPlayerController = objec
     override fun setFit(fit: VideoFit) = setVideoFit(fit)
     override fun enterPip() = enterVideoPip()
     override fun playInBackground() = playVideoInBackground()
-    override fun toggleRotation() = toggleVideoRotation()
+    override fun toggleRotation() {
+        uiState.video.userLockedOrientation = true
+        toggleVideoRotation()
+    }
     override fun brightness(): Float = videoBrightness()
     override fun setBrightness(value: Float) = setVideoBrightness(value)
     override fun selectQuality(id: String) {
@@ -600,25 +621,32 @@ internal fun MainActivity.videoPlayerController(): VideoPlayerController = objec
     }
     override fun selectSubtitle(id: String) {
         val video = uiState.video
+        val holdUntil = android.os.SystemClock.elapsedRealtime() + 1200L
         if (id == VIDEO_TRACK_OFF) {
             video.activeLoadedSubtitleId = null
             video.activeCues = emptyList()
+            video.pendingSubtitleId = VIDEO_TRACK_OFF
+            video.pendingSubtitleUntil = holdUntil
             video.pageSubtitles = video.pageSubtitles.map { it.copy(selected = it.id == VIDEO_TRACK_OFF) }
             syncMergedTracks()
             videoCommand("sub", "off")
             return
         }
         if (id.startsWith(LOADED_SUBTITLE_PREFIX)) {
+            video.pendingSubtitleId = null
             val track = video.loadedSubtitles.firstOrNull { it.id == id } ?: return
             activateLoadedSubtitleInBrowser(track)
             return
         }
         if (id.startsWith(CAPTURE_SUBTITLE_PREFIX)) {
+            video.pendingSubtitleId = null
             loadCapturedSubtitleInBrowser(id.removePrefix(CAPTURE_SUBTITLE_PREFIX))
             return
         }
         video.activeLoadedSubtitleId = null
         video.activeCues = emptyList()
+        video.pendingSubtitleId = id
+        video.pendingSubtitleUntil = holdUntil
         video.pageSubtitles = video.pageSubtitles.map { it.copy(selected = it.id == id) }
         syncMergedTracks()
         videoCommand("sub", id)

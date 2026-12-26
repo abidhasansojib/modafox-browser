@@ -11,7 +11,6 @@ class BrowserSettingsUiState(
     initialHideStatusBar: Boolean,
     initialHideSystemNavigation: Boolean,
     initialBackgroundPlayback: Boolean,
-    initialVideoPlayerEnabled: Boolean,
     initialMediaCaptureEnabled: Boolean,
     initialAboutConfigEnabled: Boolean,
     initialDevToolsEnabled: Boolean,
@@ -23,7 +22,6 @@ class BrowserSettingsUiState(
     var hideStatusBar by mutableStateOf(initialHideStatusBar)
     var hideSystemNavigation by mutableStateOf(initialHideSystemNavigation)
     var backgroundPlayback by mutableStateOf(initialBackgroundPlayback)
-    var videoPlayerEnabled by mutableStateOf(initialVideoPlayerEnabled)
     var mediaCaptureEnabled by mutableStateOf(initialMediaCaptureEnabled)
     var aboutConfigEnabled by mutableStateOf(initialAboutConfigEnabled)
     var devToolsEnabled by mutableStateOf(initialDevToolsEnabled)

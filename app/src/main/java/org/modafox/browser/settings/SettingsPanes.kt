@@ -233,6 +233,7 @@ fun AppearancePane(activity: SettingsActivity, onHomepageClick: () -> Unit) {
 @Composable
 fun BrowserSettingsPane(
     activity: SettingsActivity,
+    onVideoPlayerClick: () -> Unit,
     onTranslationsClick: () -> Unit,
     onFindInPageClick: () -> Unit
 ) {
@@ -245,7 +246,6 @@ fun BrowserSettingsPane(
             initialHideStatusBar = prefs.getBoolean("hide_status_bar", false),
             initialHideSystemNavigation = prefs.getBoolean("hide_system_navigation", false),
             initialBackgroundPlayback = org.modafox.browser.media.MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity),
-            initialVideoPlayerEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(activity),
             initialMediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true),
             initialAboutConfigEnabled = prefs.getBoolean("about_config_enabled", false),
             initialDevToolsEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_DEVTOOLS, false),
@@ -278,7 +278,6 @@ fun BrowserSettingsPane(
         uiState.hideStatusBar = prefs.getBoolean("hide_status_bar", false)
         uiState.hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
         uiState.backgroundPlayback = org.modafox.browser.media.MediaPlaybackSettings.isBackgroundPlaybackEnabled(activity)
-        uiState.videoPlayerEnabled = org.modafox.browser.browser.video.VideoPlayerSettings.isEnabled(activity)
         uiState.mediaCaptureEnabled = prefs.getBoolean(org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF, true)
         uiState.aboutConfigEnabled = prefs.getBoolean("about_config_enabled", false)
         uiState.devToolsEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_DEVTOOLS, false)
@@ -308,12 +307,6 @@ fun BrowserSettingsPane(
         val newValue = !uiState.backgroundPlayback
         prefs.edit().putBoolean(org.modafox.browser.media.MediaPlaybackSettings.PREF_BACKGROUND_PLAYBACK, newValue).apply()
         uiState.backgroundPlayback = newValue
-    }
-
-    fun onVideoPlayerRowClicked() {
-        val newValue = !uiState.videoPlayerEnabled
-        prefs.edit().putBoolean(org.modafox.browser.browser.video.VideoPlayerSettings.PREF_ENABLED, newValue).apply()
-        uiState.videoPlayerEnabled = newValue
     }
 
     fun onMediaCaptureRowClicked() {
@@ -387,7 +380,7 @@ fun BrowserSettingsPane(
         onLanguageSelected = { newLanguage -> uiState.languageDialogOpen = false; activity.captureAndApplyLanguage(newLanguage) },
         onJavascriptRowClicked = ::onJavascriptRowClicked,
         onBackgroundPlaybackRowClicked = ::onBackgroundPlaybackRowClicked,
-        onVideoPlayerRowClicked = ::onVideoPlayerRowClicked,
+        onVideoPlayerRowClicked = onVideoPlayerClick,
         onMediaCaptureRowClicked = ::onMediaCaptureRowClicked,
         onAboutConfigRowClicked = ::onAboutConfigRowClicked,
         onDevToolsRowClicked = ::onDevToolsRowClicked,

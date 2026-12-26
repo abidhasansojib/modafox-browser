@@ -1,0 +1,35 @@
+{
+  "manifest_version": 2,
+  "name": "ModaFox FxA WebChannel",
+  "version": "1.1",
+  "description": "Bridges Mozilla Accounts WebChannel messages to ModaFox Sync",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "fxa-webchannel@modafox.org"
+    }
+  },
+  "permissions": [
+    "mozillaAddons",
+    "geckoViewAddons",
+    "nativeMessaging",
+    "nativeMessagingFromContent",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://accounts.firefox.com/*",
+        "https://accounts.firefox.com.cn/*"
+      ],
+      "js": [
+        "fxawebchannel.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}

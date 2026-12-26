@@ -13,6 +13,7 @@ Upstream project, third-party libraries, icons, and acknowledgments used in Moda
 | Library | Author | License | URL |
 | --- | --- | --- | --- |
 | GeckoView | Mozilla | [MPL 2.0](https://www.mozilla.org/MPL/2.0/) | https://mozilla.github.io/geckoview/ |
+| Mozilla Application Services | Mozilla | [MPL 2.0](https://www.mozilla.org/MPL/2.0/) | https://github.com/mozilla/application-services |
 | Mozilla Readability | Mozilla | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/mozilla/readability |
 | AndroidX & Jetpack Compose | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://developer.android.com/jetpack/androidx |
 | AndroidX Media3 | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://developer.android.com/guide/topics/media/media3 |
@@ -21,29 +22,10 @@ Upstream project, third-party libraries, icons, and acknowledgments used in Moda
 | OkHttp | Square | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/square/okhttp |
 | Markwon | Noties (Dimitry Ivanov) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/noties/Markwon |
 | AndroidSVG | BigBadaboom | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/BigBadaboom/androidsvg |
-| SimpleMagic | j256 (Gray Watson) | [ISC](https://opensource.org/licenses/ISC) | https://github.com/j256/simplemagic |
-
-### SimpleMagic License Notice
-
-```text
-Copyright Gray Watson
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that this permission
-notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
-AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
-OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-PERFORMANCE OF THIS SOFTWARE.
-```
 
 ## Icons & Assets
 
-- **Downloads, Onboarding, Error Page & Private Status Icons (`illustration_fox_box_inside.xml`, `illustration_welcome_fox.xml`, `illustration_default_browser_fox.xml`, `illustration_notifications_fox.xml`, `ic_stat_incognito_24.xml`, `ModaFoxErrorIllustrations.kt`)** — Mozilla Firefox for Android / Fenix ([MPL 2.0](https://www.mozilla.org/MPL/2.0/)) · https://github.com/mozilla-mobile/firefox-android
+- **Downloads, Onboarding, Sync, Error Page & Private Status Icons (`illustration_fox_box_inside.xml`, `illustration_welcome_fox.xml`, `illustration_default_browser_fox.xml`, `illustration_notifications_fox.xml`, `illustration_sync_fox.xml`, `illustration_sync_qr_fox.xml`, `illustration_sync_devices_fox.xml`, `illustration_sync_error_fox.xml`, `ic_stat_incognito_24.xml`, `ModaFoxErrorIllustrations.kt`)** — Mozilla Firefox for Android / Fenix ([MPL 2.0](https://www.mozilla.org/MPL/2.0/)) · https://github.com/mozilla-firefox/firefox
 - **Material Icons** — Google ([Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)) · https://github.com/google/material-design-icons
 - **Unknown File Icon (`ic_file_other_24.xml`)** — [Ant Design Icons](https://github.com/ant-design/ant-design-icons) via [SVG Repo](https://www.svgrepo.com/) ([MIT](https://opensource.org/licenses/MIT))
 

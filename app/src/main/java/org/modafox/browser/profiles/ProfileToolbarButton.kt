@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,17 +19,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
+import org.modafox.browser.sync.SyncAccountManager
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ProfileToolbarButton(activity: MainActivity) {
     val revision = activity.uiState.profileRevision
+    val syncRevision by SyncAccountManager.summaryRevision.collectAsState()
     val haptic = LocalHapticFeedback.current
     val profiles = remember(revision) { ProfileRepository.all(activity) }
     val activeId = remember(revision) { activity.tabManager.activeProfileId }
+    val syncSummary = remember(activeId, syncRevision) {
+        SyncAccountManager.profileSummary(activity, activeId)
+    }
     val defaultName = stringResource(R.string.profiles_default_name)
     val active = profiles.firstOrNull { it.id == activeId }
-    val name = active?.name ?: defaultName
+    val name = resolveProfileDisplayName(defaultName, active?.name, syncSummary)
     val color = active?.color ?: ProfileRepository.defaultColor
     val ids = listOf(WebProfiles.DEFAULT_ID) + profiles.map { it.id }
     Box(
@@ -47,6 +54,12 @@ internal fun ProfileToolbarButton(activity: MainActivity) {
                 } else null
             )
     ) {
-        ProfileAvatar(name, color, 30)
+        ProfileAvatar(
+            name = name,
+            color = color,
+            sizeDp = 30,
+            avatarUrl = syncSummary.customAvatarUrl,
+            showColorRing = active != null
+        )
     }
 }

@@ -1,6 +1,8 @@
 package org.modafox.browser.profiles
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +38,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,6 +59,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
+import org.modafox.browser.sync.SyncAccountManager
+import org.modafox.browser.sync.SyncProfileSummary
+import org.modafox.browser.sync.rememberSyncAvatar
 import org.modafox.browser.settings.common.RowDivider
 import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.ui.AdaptiveWidthContainer
@@ -63,18 +72,57 @@ import org.modafox.browser.ui.listscreen.ListMenuItem
 import org.modafox.browser.ui.listscreen.PopupShape
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
+internal fun resolveProfileDisplayName(
+    defaultName: String,
+    profileName: String?,
+    syncSummary: SyncProfileSummary
+): String {
+    val custom = profileName?.trim().orEmpty()
+    if (custom.isNotEmpty()) return custom
+    return syncSummary.displayName?.takeIf { syncSummary.isSignedIn && it.isNotBlank() } ?: defaultName
+}
+
 @Composable
-internal fun ProfileAvatar(name: String, color: Int, sizeDp: Int) {
+internal fun ProfileAvatar(
+    name: String,
+    color: Int,
+    sizeDp: Int,
+    avatarUrl: String? = null,
+    showColorRing: Boolean = false
+) {
+    val avatarBitmap by rememberSyncAvatar(avatarUrl)
+    val baseModifier = Modifier
+        .size(sizeDp.dp)
+        .clip(CircleShape)
+        .background(Color(color))
+        .then(
+            if (avatarBitmap != null && showColorRing) {
+                Modifier.border(1.5.dp, Color(color), CircleShape)
+            } else {
+                Modifier
+            }
+        )
     Box(
-        Modifier.size(sizeDp.dp).clip(CircleShape).background(Color(color)),
+        baseModifier,
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            name.trim().firstOrNull()?.uppercase() ?: "?",
-            color = Color.White,
-            fontSize = (sizeDp * 0.45f).sp,
-            fontWeight = FontWeight.Medium
-        )
+        if (avatarBitmap != null) {
+            Image(
+                bitmap = avatarBitmap!!.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(sizeDp.dp)
+                    .clip(CircleShape)
+            )
+        } else {
+            Text(
+                name.trim().firstOrNull()?.uppercase() ?: "?",
+                color = Color.White,
+                fontSize = (sizeDp * 0.45f).sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
 }
 
@@ -94,6 +142,9 @@ fun ProfilesScreen(
     onSwitch: (String) -> Unit
 ) {
     val colors = LocalModaFoxColors.current
+    val context = LocalContext.current
+    val syncRevision by SyncAccountManager.summaryRevision.collectAsState()
+    val defaultName = stringResource(R.string.profiles_default_name)
     var showCreate by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<BrowserProfile?>(null) }
     var clearing by remember { mutableStateOf<BrowserProfile?>(null) }
@@ -158,20 +209,46 @@ fun ProfilesScreen(
                             modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp)
                         )
                         SettingsSection(colors.cardBackground, bottomSpacing = 12.dp) {
+                            val defaultSync = remember(activeId, syncRevision) {
+                                SyncAccountManager.profileSummary(context, WebProfiles.DEFAULT_ID)
+                            }
+                            val defaultDisplayName = resolveProfileDisplayName(defaultName, null, defaultSync)
+                            val defaultSummary = when {
+                                defaultSync.isSignedIn && !defaultSync.displayName.isNullOrBlank() && !defaultSync.email.isNullOrBlank() ->
+                                    stringResource(R.string.sync_profile_default_synced_badge, defaultSync.email)
+                                defaultSync.isSignedIn && !defaultSync.email.isNullOrBlank() ->
+                                    stringResource(R.string.sync_profile_synced_badge, defaultSync.email)
+                                else -> stringResource(R.string.profiles_default_summary)
+                            }
                             ProfileRow(
-                                name = stringResource(R.string.profiles_default_name),
-                                summary = stringResource(R.string.profiles_default_summary),
+                                name = defaultDisplayName,
+                                summary = defaultSummary,
                                 color = ProfileRepository.defaultColor,
+                                avatarUrl = defaultSync.customAvatarUrl,
+                                showColorRing = false,
                                 selected = activeId == WebProfiles.DEFAULT_ID,
                                 onClick = { onSwitch(WebProfiles.DEFAULT_ID) },
                                 menu = null
                             )
                             profiles.forEach { profile ->
                                 RowDivider(colors.divider)
+                                val profileSync = remember(profile.id, activeId, syncRevision) {
+                                    SyncAccountManager.profileSummary(context, profile.id)
+                                }
+                                val profileSummary = when {
+                                    profile.temporary -> stringResource(R.string.profiles_temporary_label)
+                                    profileSync.isSignedIn && !profileSync.displayName.isNullOrBlank() && !profileSync.email.isNullOrBlank() ->
+                                        "${profileSync.displayName} · ${profileSync.email}"
+                                    profileSync.isSignedIn && !profileSync.email.isNullOrBlank() ->
+                                        stringResource(R.string.sync_profile_synced_badge, profileSync.email)
+                                    else -> null
+                                }
                                 ProfileRow(
                                     name = profile.name,
-                                    summary = if (profile.temporary) stringResource(R.string.profiles_temporary_label) else null,
+                                    summary = profileSummary,
                                     color = profile.color,
+                                    avatarUrl = profileSync.customAvatarUrl,
+                                    showColorRing = true,
                                     selected = activeId == profile.id,
                                     onClick = { onSwitch(profile.id) },
                                     menu = {
@@ -287,6 +364,8 @@ private fun ProfileRow(
     name: String,
     summary: String?,
     color: Int,
+    avatarUrl: String? = null,
+    showColorRing: Boolean = false,
     selected: Boolean = false,
     onClick: (() -> Unit)? = null,
     menu: (@Composable () -> Unit)?
@@ -299,7 +378,7 @@ private fun ProfileRow(
             .padding(start = 16.dp, end = if (menu != null) 4.dp else 16.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ProfileAvatar(name, color, 40)
+        ProfileAvatar(name, color, 40, avatarUrl = avatarUrl, showColorRing = showColorRing)
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(
                 name,

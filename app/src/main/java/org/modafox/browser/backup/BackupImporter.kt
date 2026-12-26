@@ -375,6 +375,7 @@ internal object BackupImporter {
                 if (replace) {
                     db.delete(BookmarkDatabase.TABLE, null, null)
                     db.delete(BookmarkDatabase.FOLDER_TABLE, null, null)
+                    db.delete(BookmarkDatabase.TOMBSTONE_TABLE, null, null)
                 }
 
                 // Resolve folders topologically so parent IDs are always inserted before children.

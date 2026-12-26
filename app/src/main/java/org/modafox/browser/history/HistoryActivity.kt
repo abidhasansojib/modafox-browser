@@ -11,8 +11,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.SnackbarHostState
 import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.privacy.BrowsingDataCleaner
@@ -28,8 +31,11 @@ import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.appservices.syncmanager.SyncReason
+import org.modafox.browser.sync.SyncAccountManager
 
 class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
 
@@ -37,6 +43,7 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
 
     private lateinit var uiState: HistoryUiState
     private lateinit var prefs: android.content.SharedPreferences
+    private var syncInProgress = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +56,14 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
         val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         loadHistory()
+        lifecycleScope.launch {
+            SearchHistoryManager.revision.drop(1).collect { loadHistory() }
+        }
+
+        val syncSummary = SyncAccountManager.activeSummary(this)
+        val syncHistoryEnabled = syncSummary.isSignedIn &&
+            !syncSummary.hasAuthIssues &&
+            org.modafox.browser.sync.SyncStorage.loadSyncPreferences(this, syncSummary.profileId).historyEnabled
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
@@ -68,7 +83,10 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
                     onClearAllClick = { showClearAllConfirm() },
                     onDeleteBrowsingDataClick = {
                         startActivity(Intent(this, org.modafox.browser.privacy.DeleteBrowsingDataActivity::class.java))
-                    }
+                    },
+                    onSyncNowClick = if (syncHistoryEnabled) {
+                        { syncHistoryNow() }
+                    } else null
                 )
 
                 ConfirmDialogHost(uiState.deleteConfirm, hideStatusBar, hideSystemNavigation) { uiState.deleteConfirm = null }
@@ -99,6 +117,38 @@ class HistoryActivity : ModaFoxActivity(), SnackbarHostActivity {
             val items = withContext(Dispatchers.IO) { SearchHistoryManager.getAll(this@HistoryActivity) }
             uiState.items = items
             uiState.isLoading = false
+        }
+    }
+
+    private fun syncHistoryNow() {
+        if (syncInProgress) return
+        syncInProgress = true
+        showModaFoxSnackbar(
+            message = getString(R.string.sync_status_syncing),
+            icon = Icons.Rounded.Sync
+        )
+        lifecycleScope.launch {
+            try {
+                val outcome = SyncAccountManager.syncNow(
+                    context = applicationContext,
+                    reason = SyncReason.USER,
+                    onlyEngines = listOf("history")
+                )
+                loadHistory()
+                if (outcome.succeeded) {
+                    showModaFoxSnackbar(
+                        message = getString(R.string.sync_completed_snackbar),
+                        icon = Icons.Rounded.CheckCircle
+                    )
+                } else {
+                    showModaFoxSnackbar(
+                        message = outcome.errorMessage ?: getString(R.string.sync_error_generic),
+                        icon = Icons.Rounded.ErrorOutline
+                    )
+                }
+            } finally {
+                syncInProgress = false
+            }
         }
     }
 

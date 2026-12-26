@@ -15,8 +15,12 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
+import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import org.modafox.browser.ui.showModaFoxSnackbar
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Refresh
@@ -324,6 +328,9 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             enter = fadeIn(tween(220)) + scaleIn(initialScale = 0.92f, animationSpec = tween(220)),
             exit = fadeOut(tween(160)) + scaleOut(targetScale = 0.94f, animationSpec = tween(160))
         ) {
+            DisposableEffect(Unit) {
+                onDispose { org.modafox.browser.tabs.TabThumbnailCache.trimAfterSwitcherClosed() }
+            }
             TabMenuScreen(activity = activity, onDismiss = { state.tabSwitcherOpen = false })
         }
 
@@ -537,6 +544,29 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                     activity.startActivity(android.content.Intent(activity, org.modafox.browser.profiles.ProfilesActivity::class.java))
                 },
                 onDismiss = { state.profilePickerOpen = false }
+            )
+        }
+        state.sendTabRequest?.let { (tabTitle, tabUrl) ->
+            org.modafox.browser.sync.SendTabSheet(
+                title = tabTitle,
+                url = tabUrl,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onSent = { deviceName ->
+                    state.sendTabRequest = null
+                    activity.showModaFoxSnackbar(
+                        message = activity.getString(R.string.sync_send_tab_sent, deviceName),
+                        icon = Icons.Rounded.CheckCircle
+                    )
+                },
+                onError = { err ->
+                    state.sendTabRequest = null
+                    activity.showModaFoxSnackbar(
+                        message = err,
+                        icon = Icons.Rounded.ErrorOutline
+                    )
+                },
+                onDismiss = { state.sendTabRequest = null }
             )
         }
         state.tabStripNewGroupTabId?.let { tabId ->
@@ -896,7 +926,7 @@ private fun PageLoadProgress(
     if (!visible) return
 
     val shimmerTransition = rememberInfiniteTransition(label = "pageLoadShimmer")
-    val shimmerPhase by shimmerTransition.animateFloat(
+    val shimmerPhaseState = shimmerTransition.animateFloat(
         initialValue = -0.35f,
         targetValue = 1.35f,
         animationSpec = infiniteRepeatable(
@@ -936,7 +966,7 @@ private fun PageLoadProgress(
         )
 
         val sheenHalfWidth = size.width * 0.16f
-        val sheenCenter = size.width * shimmerPhase
+        val sheenCenter = size.width * shimmerPhaseState.value
         if (sheenCenter + sheenHalfWidth > 0f && sheenCenter - sheenHalfWidth < fillWidth) {
             clipRect(left = 0f, top = 0f, right = fillWidth, bottom = barHeight) {
                 val sheenBrush = Brush.horizontalGradient(

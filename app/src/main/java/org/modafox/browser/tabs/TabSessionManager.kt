@@ -49,6 +49,7 @@ object TabSessionManager {
     @Volatile private var db: TabDatabase? = null
     @Volatile private var writerThread: Thread? = null
     @Volatile private var preloadedFuture: CompletableFuture<PreloadedSessionData>? = null
+    @Volatile private var lastSavedTabsSignature: Int = 0
 
     private val writer = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "tab-session-io").also { writerThread = it }
@@ -100,7 +101,20 @@ object TabSessionManager {
     fun saveAsync(context: Context, tabs: List<SavedTab>, groups: List<TabGroup> = emptyList()) {
         invalidatePreload()
         val appContext = context.applicationContext
-        writer.execute { runQuietly { saveInternal(appContext, tabs, groups) } }
+        writer.execute {
+            runQuietly { saveInternal(appContext, tabs, groups) }
+            var signature = 1
+            for (tab in tabs) {
+                signature = 31 * signature + tab.profileId.hashCode()
+                signature = 31 * signature + tab.url.hashCode()
+                signature = 31 * signature + tab.title.hashCode()
+                signature = 31 * signature + if (tab.isPinned) 1231 else 1237
+            }
+            if (signature != lastSavedTabsSignature) {
+                lastSavedTabsSignature = signature
+                org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(appContext, "tabs")
+            }
+        }
     }
 
     fun clearAsync(context: Context) {

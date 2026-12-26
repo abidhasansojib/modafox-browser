@@ -5,7 +5,6 @@ package org.modafox.browser.mediacapture
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
@@ -89,8 +88,10 @@ import org.modafox.browser.browser.video.VideoPlayerSettings
 import org.modafox.browser.browser.video.VideoSubtitleOverlay
 import org.modafox.browser.browser.video.VideoTrackOption
 import org.modafox.browser.browser.video.VideoUiState
+import org.modafox.browser.browser.video.canControlVideoOrientation
 import org.modafox.browser.browser.video.canEnterVideoPip
 import org.modafox.browser.browser.video.registerVideoPipReceiver
+import org.modafox.browser.browser.video.resolveActivityOrientation
 import org.modafox.browser.browser.video.setVideoBrightness
 import org.modafox.browser.browser.video.syncVideoPipParams
 import org.modafox.browser.browser.video.toggleVideoRotation
@@ -118,12 +119,6 @@ private const val MEDIA_PREFIX = "m:"
 private const val EXT_SUB_PREFIX = "extsub:"
 private const val LOADED_SUB_PREFIX = "locsub:"
 private const val MAX_LOCAL_SUBTITLE_BYTES = 10L * 1024L * 1024L
-
-private fun orientationFor(width: Int?, height: Int?): Int = when {
-    width == null || height == null || width <= 0 || height <= 0 -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-    height > width -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-    else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-}
 
 class VideoPreviewActivity : ModaFoxActivity() {
 
@@ -211,9 +206,11 @@ class VideoPreviewActivity : ModaFoxActivity() {
         if (uri != null) importLocalSubtitle(uri)
     }
 
-    private val canForceOrientation: Boolean
-        get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA ||
-            resources.configuration.smallestScreenWidthDp < 600
+    private fun applyInitialOrientation() {
+        if (!canControlVideoOrientation() || video.inPip || userLockedOrientation || appliedInitialOrientation) return
+        requestedOrientation = VideoPlayerSettings.orientation(this).resolveActivityOrientation()
+        appliedInitialOrientation = true
+    }
 
     private val controller = object : VideoPlayerController {
         override val title: String get() = previewTitle
@@ -513,6 +510,7 @@ class VideoPreviewActivity : ModaFoxActivity() {
         p.prepare()
         p.playWhenReady = true
         updateTrackOptions(p.currentTracks)
+        applyInitialOrientation()
         if (isExternalSub) {
             loadExternalSubtitleAsync(subtitle.id)
         }
@@ -827,11 +825,6 @@ class VideoPreviewActivity : ModaFoxActivity() {
         video.subtitleStyle = VideoPlayerSettings.subtitleStyle(this)
         video.fit = VideoPlayerSettings.fit(this)
         loadPlaylistItem(media, audio, startMs, autoQuality, subtitle)
-
-        if (canForceOrientation && media.width != null && media.height != null) {
-            requestedOrientation = orientationFor(media.width, media.height)
-            appliedInitialOrientation = true
-        }
         video.paused = false
 
         val theme = PreferenceManager.getDefaultSharedPreferences(this).getString("app_theme", "system") ?: "system"
@@ -913,10 +906,7 @@ class VideoPreviewActivity : ModaFoxActivity() {
                 video.videoWidth = videoSize.width
                 video.videoHeight = videoSize.height
                 // Apply initial orientation once per item; never fight manual rotation on ABR resolution switches.
-                if (!video.inPip && !userLockedOrientation && !appliedInitialOrientation && canForceOrientation) {
-                    appliedInitialOrientation = true
-                    requestedOrientation = orientationFor(videoSize.width, videoSize.height)
-                }
+                applyInitialOrientation()
                 syncVideoPipParams(video, autoEnter = !video.paused)
             }
         }

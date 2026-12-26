@@ -30,7 +30,7 @@ object TabSuspendPolicy {
     const val AFTER_1_HOUR = "1_hour"
     const val AFTER_6_HOURS = "6_hours"
     const val AFTER_1_DAY = "1_day"
-    const val DEFAULT = NEVER
+    const val DEFAULT = AFTER_6_HOURS
 
     private const val MINUTE_MILLIS = 60L * 1000L
     private const val HOUR_MILLIS = 60L * MINUTE_MILLIS

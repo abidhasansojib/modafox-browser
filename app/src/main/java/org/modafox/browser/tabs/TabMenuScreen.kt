@@ -234,12 +234,16 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         }
         requested
     }
-    var selectedIncognito by remember {
-        mutableStateOf(
-            focusGroupId?.let { tabManager.group(it)?.isIncognito }
-                ?: (tabManager.activeTab?.isIncognito == true)
-        )
+    val showSyncedSegment = remember {
+        org.modafox.browser.sync.SyncAccountManager.isSyncedTabsAvailable(activity)
     }
+    var selectedMode by remember {
+        val initialIncognito = focusGroupId?.let { tabManager.group(it)?.isIncognito }
+            ?: (tabManager.activeTab?.isIncognito == true)
+        mutableStateOf(if (initialIncognito) TabSwitcherMode.INCOGNITO else TabSwitcherMode.NORMAL)
+    }
+    val selectedIncognito = selectedMode == TabSwitcherMode.INCOGNITO
+    val selectedSynced = selectedMode == TabSwitcherMode.SYNCED
     val accessibilityManager = remember {
         activity.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
     }
@@ -819,11 +823,12 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             TabMenuTopBar(
                 metrics = metrics,
                 normalCount = normalTabs.size,
-                selectedIncognito = selectedIncognito,
-                onSelectMode = { incognito ->
-                    if (selectedIncognito != incognito) {
+                selectedMode = selectedMode,
+                showSyncedSegment = showSyncedSegment,
+                onSelectMode = { mode ->
+                    if (selectedMode != mode) {
                         activeToast = null
-                        selectedIncognito = incognito
+                        selectedMode = mode
                         if (uiState.selectionMode) uiState.exitSelectionMode()
                     }
                 },
@@ -831,7 +836,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 selectedCount = uiState.selectedIds.size,
                 onExitSelectionMode = { uiState.exitSelectionMode() },
                 groupsEnabled = groupsEnabled,
-                onOpenSearch = if (!incognitoLocked) ({
+                onOpenSearch = if (!incognitoLocked && !selectedSynced) ({
                     activeToast = null
                     activity.openSearchOverlayForNewTab(
                         isBottom = activity.uiState.addressBarPosition == AddressBarPosition.BOTTOM,
@@ -839,10 +844,10 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     )
                     onDismiss()
                 }) else null,
-                onSortTabs = if (!incognitoLocked && modeTabs.size >= 2) ({ showSortDialog = true }) else null,
-                onGroupBySite = if (!incognitoLocked && groupsEnabled && modeTabs.size >= 2) ({ groupBySiteWithUndo() }) else null,
+                onSortTabs = if (!incognitoLocked && !selectedSynced && modeTabs.size >= 2) ({ showSortDialog = true }) else null,
+                onGroupBySite = if (!incognitoLocked && !selectedSynced && groupsEnabled && modeTabs.size >= 2) ({ groupBySiteWithUndo() }) else null,
                 onRecentlyClosed = { showRecentlyClosed = true },
-                onToggleSelectionMode = if (!incognitoLocked && modeTabs.isNotEmpty()) ({ uiState.selectionMode = true }) else null,
+                onToggleSelectionMode = if (!incognitoLocked && !selectedSynced && modeTabs.isNotEmpty()) ({ uiState.selectionMode = true }) else null,
                 onSelectAll = {
                     uiState.selectAll(modeTabs.map { it.id })
                 },
@@ -872,9 +877,9 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 }) else null,
                 onNewTab = { activity.onNewTab(); dismissMenu(ensureTabIfAllClosed = false) },
                 onNewIncognitoTab = { activity.onNewIncognitoTab(); dismissMenu(ensureTabIfAllClosed = false) },
-                onNewTabGroup = if (groupsEnabled && !incognitoLocked) ({ editorRequest = TabGroupEditorRequest.CreateWithNewTab(selectedIncognito) }) else null,
+                onNewTabGroup = if (groupsEnabled && !incognitoLocked && !selectedSynced) ({ editorRequest = TabGroupEditorRequest.CreateWithNewTab(selectedIncognito) }) else null,
                 onNewProfileTab = { showProfilePicker = true },
-                onCloseAllTabs = if (!incognitoLocked && modeTabs.any { !it.isPinned }) ({
+                onCloseAllTabs = if (!incognitoLocked && !selectedSynced && modeTabs.any { !it.isPinned }) ({
                     requestCloseAllTabs(modeTabs.filter { !it.isPinned }.map { it.id }, selectedIncognito)
                 }) else null
             )
@@ -891,7 +896,34 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     .weight(1f)
                     .onGloballyPositioned { dragState.gridOriginInRoot = it.positionInRoot() }
             ) {
-                if (incognitoLocked) {
+                if (selectedSynced) {
+                    LaunchedEffect(Unit) { activity.saveTabs() }
+                    org.modafox.browser.sync.SyncedTabsPanel(
+                        onOpenTabUrl = { url ->
+                            activity.startActivity(
+                                MainActivity.createOpenUrlsIntent(
+                                    activity,
+                                    listOf(url),
+                                    MainActivity.OPEN_TARGET_NEW_TAB
+                                )
+                            )
+                            dismissMenu(ensureTabIfAllClosed = false)
+                        },
+                        onOpenTabUrls = { urls ->
+                            if (urls.isNotEmpty()) {
+                                activity.startActivity(
+                                    MainActivity.createOpenUrlsIntent(
+                                        activity,
+                                        urls,
+                                        MainActivity.OPEN_TARGET_NEW_TAB
+                                    )
+                                )
+                                dismissMenu(ensureTabIfAllClosed = false)
+                            }
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else if (incognitoLocked) {
                     org.modafox.browser.privacy.IncognitoLockOverlay(
                         activity = activity,
                         showSwitchToNormal = false,
@@ -1196,7 +1228,7 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                 }
             }
 
-            if (!incognitoLocked) {
+            if (!incognitoLocked && !selectedSynced) {
                 Column(
                     Modifier
                         .fillMaxWidth()
@@ -1366,8 +1398,9 @@ private fun LazyGridItemScope.AnimatedGridItem(content: @Composable () -> Unit) 
 private fun TabMenuTopBar(
     metrics: TabMenuMetrics,
     normalCount: Int,
-    selectedIncognito: Boolean,
-    onSelectMode: (Boolean) -> Unit,
+    selectedMode: TabSwitcherMode,
+    showSyncedSegment: Boolean,
+    onSelectMode: (TabSwitcherMode) -> Unit,
     selectionMode: Boolean,
     selectedCount: Int,
     onExitSelectionMode: () -> Unit,
@@ -1435,7 +1468,7 @@ private fun TabMenuTopBar(
                         onInvertSelection = onInvertSelection,
                         onSuspendSelected = onSuspendSelected,
                         onDeleteSelected = onDeleteSelected,
-                        isIncognito = selectedIncognito
+                        isIncognito = selectedMode == TabSwitcherMode.INCOGNITO
                     )
                 }
             }
@@ -1462,7 +1495,8 @@ private fun TabMenuTopBar(
 
                 TabModeSwitch(
                     normalCount = normalCount,
-                    selectedIncognito = selectedIncognito,
+                    selectedMode = selectedMode,
+                    showSyncedSegment = showSyncedSegment,
                     onSelectMode = onSelectMode,
                     metrics = metrics,
                     modifier = Modifier.align(Alignment.Center)
@@ -1494,7 +1528,7 @@ private fun TabMenuTopBar(
                         onGroupBySite = onGroupBySite,
                         onRecentlyClosed = onRecentlyClosed,
                         onSuspendBackgroundTabs = onSuspendBackgroundTabs,
-                        isIncognito = selectedIncognito
+                        isIncognito = selectedMode == TabSwitcherMode.INCOGNITO
                     )
                 }
             }

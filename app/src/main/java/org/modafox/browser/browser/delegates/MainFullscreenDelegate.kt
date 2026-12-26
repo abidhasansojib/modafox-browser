@@ -5,6 +5,7 @@ import org.modafox.browser.browser.MainActivity
 import android.view.View
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import org.modafox.browser.browser.video.applyFullscreenVideoOrientation
 
 internal fun MainActivity.onShowCustomView(view: View, callback: CustomViewCallback) {
     val current = fullscreenView
@@ -13,6 +14,7 @@ internal fun MainActivity.onShowCustomView(view: View, callback: CustomViewCallb
     if (current === view) return
     fullscreenView = view
     uiState.isFullscreen = true
+    uiState.video.userLockedOrientation = false
     updateMainContentInsets()
     val ctrl = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
     ctrl.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
@@ -20,31 +22,9 @@ internal fun MainActivity.onShowCustomView(view: View, callback: CustomViewCallb
     window.decorView.post {
         if (!isFinishing && !isDestroyed && fullscreenView === view) {
             applySystemUiVisibility()
-            applyFullscreenOrientation(view, retry = true)
-        }
-    }
-}
-
-private fun MainActivity.applyFullscreenOrientation(view: View, retry: Boolean) {
-    if (isFinishing || isDestroyed || fullscreenView !== view) return
-    val canForceOrientation = android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.BAKLAVA ||
-        resources.configuration.smallestScreenWidthDp < 600
-    if (!canForceOrientation) return
-    val webView = tabManager.activeTab?.webView ?: return
-    webView.queryVideoSize { result ->
-        if (isFinishing || isDestroyed || fullscreenView !== view) return@queryVideoSize
-        val parts = result?.trim('"')?.split(",")
-        val vw = parts?.getOrNull(0)?.toIntOrNull() ?: 0
-        val vh = parts?.getOrNull(1)?.toIntOrNull() ?: 0
-        if ((vw <= 0 || vh <= 0) && retry) {
-            view.postDelayed({
-                if (!isFinishing && !isDestroyed && fullscreenView === view) applyFullscreenOrientation(view, retry = false)
-            }, 400)
-            return@queryVideoSize
-        }
-        requestedOrientation = when {
-            vw > 0 && vh > 0 && vh > vw -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            applyFullscreenVideoOrientation(
+                isStillActive = { fullscreenView === view && !uiState.video.userLockedOrientation }
+            )
         }
     }
 }

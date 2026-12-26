@@ -9,7 +9,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | Language & Build | Kotlin `2.5.0`, JDK `17`, AGP `9.5.3`, `compileSdk 37.2`, `targetSdk 37`, `minSdk 26` |
 | UI | Jetpack Compose BOM `2026.12.00` + Material 3 (`0` XML layouts) |
 | Browser Engine | Mozilla GeckoView `162.0.20261214154921` (telemetry, studies, and captive portal checks disabled) |
-| Key Libraries | Media3 `1.11.1`, OkHttp `5.5.1`, Coroutines `1.11.0`, WorkManager `2.12.0`, ProfileInstaller `1.4.1`, Biometric `1.4.0`, Markwon `4.6.2`, AndroidSVG `1.4`, SimpleMagic `1.17`, ZXing Core `3.6.0`, CameraX `1.7.0` |
+| Key Libraries | Mozilla Application Services `162.0` (`fxaclient`, `syncmanager`, `places`, `tabs`, `viaduct`, Glean excluded), Media3 `1.11.2`, OkHttp `5.5.1`, Coroutines `1.11.0`, WorkManager `2.12.0`, ProfileInstaller `1.4.1`, Biometric `1.4.0`, Markwon `4.6.2`, AndroidSVG `1.4`, ZXing Core `3.6.0`, CameraX `1.7.0` |
 | Native Code | None — pure Kotlin/Java + GeckoView + JS assets (no NDK/CMake) |
 
 ### Build Variants (`app/build.gradle.kts`)
@@ -46,14 +46,14 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | `downloads` | Multi-part `ParallelDownloader`, `ModaFoxDownloadManager`, auto-tuning, background workers/services, unified `DownloadsScreen`, scheduler, limiters, `mega/` |
 | `mediacapture`, `media` | Stream detection, HLS/DASH parsing, Media3 muxing, previews, `MediaPlaybackService` background playback |
 | `translation` | On-device GeckoView translations (`ModaFoxTranslations`, `TranslateBar`) |
-| `privacy`, `profiles` | `AppLockActivity`, `DeviceAuthGate`, `IncognitoLockOverlay`, `IncognitoShareTarget`, `BrowsingDataCleaner`, `TrackingParams`, `PrivacyGuard`, incognito helpers, isolated multi-profile support |
+| `privacy`, `profiles`, `sync` | `AppLockActivity`, `DeviceAuthGate`, `IncognitoLockOverlay`, `IncognitoShareTarget`, `BrowsingDataCleaner`, `TrackingParams`, `PrivacyGuard`, incognito helpers, isolated multi-profile support, per-profile Mozilla Account & Firefox Sync (`SyncAccountManager`, `SyncEngine`, `BookmarksSyncBridge`, `HistorySyncBridge`, `TabsSyncBridge`, `SendTabSheet`, `SendTabNotifications`, `SyncedTabsPanel`, `SyncWorker`, `FxaAuthActivity`, `SyncViaductClient`, `SyncStorage`, `SyncSettingsPane`) |
 | `bookmarks`, `history`, `shortcuts` | Nested bookmarks with import/export, browsing history, customizable home shortcuts |
 | `customtab`, `setup`, `backup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, SAF `.modafox` AES-256-GCM backup & restore, local crash logs, dual-channel (`Stable`/`Beta`) SHA-256 update checker, modular adaptive list-detail Compose settings, shared theme & components |
 
 ## Runtime & R8 Invariants
 
 - **Built-in WebExtension ID (`modafox@modafox.org`):** Must match across `app/src/main/assets/modafox-ext/manifest.json`, `ModaFoxGecko.kt`, and `ModaFoxExtensions.kt`.
-- **ProGuard / R8 (`app/proguard-rules.pro`):** Keep `@JavascriptInterface` methods, `ListenableWorker` constructors, persisted `org.modafox.browser.**` enum `values()`/`valueOf()`, GeckoView, OkHttp/Okio, and AndroidSVG classes.
+- **ProGuard / R8 (`app/proguard-rules.pro`):** Keep `@JavascriptInterface` methods, `ListenableWorker` constructors, persisted `org.modafox.browser.**` enum `values()`/`valueOf()`, GeckoView, Mozilla Application Services / JNA (`mozilla.appservices.**`, `com.sun.jna.**`), OkHttp/Okio, and AndroidSVG classes.
 - **Dynamic `FileProvider`:** Always use `${applicationId}.fileprovider` / `$packageName.fileprovider` so `release`, `dev`, and `debug` builds coexist.
 - **Intent & Broadcast Actions:** Always prefix custom actions with `org.modafox.browser.`.
 - **Centralized URLs:** Keep repository, update, and legal links in [BrandConfig.kt](../app/src/main/java/org/modafox/browser/BrandConfig.kt).

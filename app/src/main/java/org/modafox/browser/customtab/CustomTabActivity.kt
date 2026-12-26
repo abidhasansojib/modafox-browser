@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -72,6 +73,7 @@ import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.ModaFoxWebViewClient
 import org.modafox.browser.settings.desktopmode.DesktopModeActivity
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
+import org.modafox.browser.browser.video.applyFullscreenVideoOrientation
 import org.modafox.browser.settings.sitepermissions.SitePermissionManager
 import org.modafox.browser.ui.ConfirmDialogHostActivity
 import org.modafox.browser.ui.ModaFoxSnackbarHost
@@ -337,12 +339,18 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         fullscreenCallback = callback
         isFullscreen = true
         WindowCompat.getInsetsController(window, window.decorView).hide(WindowInsetsCompat.Type.systemBars())
+        window.decorView.post {
+            applyFullscreenVideoOrientation(isStillActive = { isFullscreen })
+        }
     }
 
     private fun leaveFullscreen() {
         fullscreenCallback = null
         isFullscreen = false
         WindowCompat.getInsetsController(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
+        window.decorView.post {
+            if (!isFullscreen) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
     }
 
     private fun launchFileChooser(callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {

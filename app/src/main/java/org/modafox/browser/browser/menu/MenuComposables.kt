@@ -84,7 +84,8 @@ internal data class BrowserMenuSnapshot(
     val isPageTranslated: Boolean,
     val layout: BrowserMenuLayout,
     val isIncognito: Boolean = false,
-    val isDevToolsEnabled: Boolean = false
+    val isDevToolsEnabled: Boolean = false,
+    val canSendTabToDevice: Boolean = false
 )
 
 internal class BrowserMenuActions(
@@ -122,7 +123,8 @@ internal class BrowserMenuActions(
     val onTranslate: () -> Unit = {},
     val onOpenTranslationSettings: () -> Unit = {},
     val onSiteInfo: () -> Unit = {},
-    val onDevTools: () -> Unit = {}
+    val onDevTools: () -> Unit = {},
+    val onSendTabToDevice: () -> Unit = {}
 )
 
 internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): BrowserMenuSnapshot {
@@ -162,7 +164,10 @@ internal fun MainActivity.buildMenuSnapshot(previous: BrowserMenuSnapshot?): Bro
         isPageTranslated = wv != null && wv.translator.state.value.isRequested,
         layout = BrowserMenuCustomizationStore.readLayout(prefs),
         isIncognito = tab?.isIncognito == true,
-        isDevToolsEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_DEVTOOLS, false)
+        isDevToolsEnabled = prefs.getBoolean(org.modafox.browser.browser.webview.ModaFoxGecko.PREF_DEVTOOLS, false),
+        canSendTabToDevice = isHttp && !isModaFoxHomeUrl(currentUrl) &&
+            tab?.isIncognito == false &&
+            org.modafox.browser.sync.SyncAccountManager.isSendTabAvailable(this)
     )
 }
 
@@ -221,7 +226,8 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onTranslate = { dismiss(); onMenuTranslate() },
     onOpenTranslationSettings = { dismiss(); onMenuOpenTranslationSettings() },
     onSiteInfo = { dismiss(); openSiteInfo() },
-    onDevTools = { dismiss(); onMenuDevTools() }
+    onDevTools = { dismiss(); onMenuDevTools() },
+    onSendTabToDevice = { dismiss(); onMenuSendTabToDevice() }
 )
 
 @Composable
@@ -491,6 +497,13 @@ private fun menuEntryFor(
             enabled = snapshot.canUseCookiesControl,
             onClick = actions.onCookiesControl
         )
+        CustomizableMenuItem.SEND_TAB_TO_DEVICE -> if (snapshot.canSendTabToDevice) {
+            MenuEntryUi(
+                item, item.icon(), label,
+                enabled = snapshot.isWebPage,
+                onClick = actions.onSendTabToDevice
+            )
+        } else null
     }
 }
 

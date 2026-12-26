@@ -47,6 +47,7 @@ import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Tab
 import androidx.compose.material3.Card
@@ -666,19 +667,31 @@ internal fun TabMenuSectionHeader(isIncognitoSection: Boolean, modifier: Modifie
     }
 }
 
+internal enum class TabSwitcherMode {
+    NORMAL,
+    INCOGNITO,
+    SYNCED
+}
+
 @Composable
 internal fun TabModeSwitch(
     normalCount: Int,
-    selectedIncognito: Boolean,
-    onSelectMode: (Boolean) -> Unit,
+    selectedMode: TabSwitcherMode,
+    showSyncedSegment: Boolean,
+    onSelectMode: (TabSwitcherMode) -> Unit,
     metrics: TabMenuMetrics,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalModaFoxColors.current
-    val normalBg by animateColorAsState(if (!selectedIncognito) colors.primary else Color.Transparent, tween(180), label = "normalSegBg")
-    val normalTint by animateColorAsState(if (!selectedIncognito) colors.onPrimary else colors.secondaryText, tween(180), label = "normalSegTint")
-    val incogBg by animateColorAsState(if (selectedIncognito) IncognitoAccent else Color.Transparent, tween(180), label = "incogSegBg")
-    val incogTint by animateColorAsState(if (selectedIncognito) Color.White else colors.secondaryText, tween(180), label = "incogSegTint")
+    val normalSelected = selectedMode == TabSwitcherMode.NORMAL
+    val incognitoSelected = selectedMode == TabSwitcherMode.INCOGNITO
+    val syncedSelected = selectedMode == TabSwitcherMode.SYNCED
+    val normalBg by animateColorAsState(if (normalSelected) colors.primary else Color.Transparent, tween(180), label = "normalSegBg")
+    val normalTint by animateColorAsState(if (normalSelected) colors.onPrimary else colors.secondaryText, tween(180), label = "normalSegTint")
+    val incogBg by animateColorAsState(if (incognitoSelected) IncognitoAccent else Color.Transparent, tween(180), label = "incogSegBg")
+    val incogTint by animateColorAsState(if (incognitoSelected) Color.White else colors.secondaryText, tween(180), label = "incogSegTint")
+    val syncedBg by animateColorAsState(if (syncedSelected) colors.primary else Color.Transparent, tween(180), label = "syncedSegBg")
+    val syncedTint by animateColorAsState(if (syncedSelected) colors.onPrimary else colors.secondaryText, tween(180), label = "syncedSegTint")
     val outerShape = RoundedCornerShape(metrics.modeSwitchOuterRadius)
     val segmentShape = RoundedCornerShape(metrics.modeSwitchInnerRadius)
 
@@ -696,7 +709,7 @@ internal fun TabModeSwitch(
                 .size(metrics.modeSwitchSegmentSize)
                 .clip(segmentShape)
                 .background(normalBg)
-                .clickable { onSelectMode(false) },
+                .clickable { onSelectMode(TabSwitcherMode.NORMAL) },
             contentAlignment = Alignment.Center
         ) {
             TabCountBoxIcon(count = normalCount, size = metrics.countBoxSize, tint = normalTint)
@@ -706,7 +719,7 @@ internal fun TabModeSwitch(
                 .size(metrics.modeSwitchSegmentSize)
                 .clip(segmentShape)
                 .background(incogBg)
-                .clickable { onSelectMode(true) },
+                .clickable { onSelectMode(TabSwitcherMode.INCOGNITO) },
             contentAlignment = Alignment.Center
         ) {
             Icon(
@@ -715,6 +728,23 @@ internal fun TabModeSwitch(
                 tint = incogTint,
                 modifier = Modifier.size(metrics.incognitoIconSize)
             )
+        }
+        if (showSyncedSegment) {
+            Box(
+                Modifier
+                    .size(metrics.modeSwitchSegmentSize)
+                    .clip(segmentShape)
+                    .background(syncedBg)
+                    .clickable { onSelectMode(TabSwitcherMode.SYNCED) },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.Devices,
+                    contentDescription = stringResource(R.string.sync_synced_tabs_title),
+                    tint = syncedTint,
+                    modifier = Modifier.size(metrics.incognitoIconSize)
+                )
+            }
         }
     }
 }

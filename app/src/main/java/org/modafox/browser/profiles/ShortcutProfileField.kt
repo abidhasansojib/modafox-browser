@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
+import org.modafox.browser.sync.SyncAccountManager
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 fun shortcutProfileFieldVisible(context: Context, profileId: String): Boolean =
@@ -39,8 +41,12 @@ fun ShortcutProfileField(
     val colors = LocalModaFoxColors.current
     var showPicker by remember { mutableStateOf(false) }
     val profiles = remember(showPicker) { ProfileRepository.all(context) }
+    val syncRevision by SyncAccountManager.summaryRevision.collectAsState()
     val current = profiles.firstOrNull { it.id == profileId }
-    val name = current?.name ?: stringResource(R.string.profiles_default_name)
+    val syncSummary = remember(profileId, syncRevision) {
+        SyncAccountManager.profileSummary(context, profileId)
+    }
+    val name = resolveProfileDisplayName(stringResource(R.string.profiles_default_name), current?.name, syncSummary)
     val color = current?.color ?: ProfileRepository.defaultColor
 
     Row(
@@ -57,7 +63,13 @@ fun ShortcutProfileField(
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
-        ProfileAvatar(name, color, 28)
+        ProfileAvatar(
+            name = name,
+            color = color,
+            sizeDp = 28,
+            avatarUrl = syncSummary.customAvatarUrl,
+            showColorRing = current != null
+        )
         Text(
             name,
             color = colors.onSurface,

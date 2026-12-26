@@ -4,6 +4,7 @@ import org.modafox.browser.tabs.InactiveTabsPolicy
 import org.modafox.browser.browser.home.HOMEPAGE_MODAFOX
 import org.modafox.browser.browser.home.HOMEPAGE_CUSTOM
 import org.modafox.browser.browser.home.normalizeCustomHomepageUrl
+import org.modafox.browser.browser.video.VideoOrientation
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.ImeAction
@@ -322,6 +323,54 @@ fun SuspendInactiveTabsDialog(
                     Text(stringResource(option.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
                 if (option.key == org.modafox.browser.tabs.TabSuspendPolicy.DEFAULT) DefaultChip(stringResource(R.string.default_label), colors.primary)
+            }
+        }
+    }
+}
+
+@Composable
+fun VideoOrientationDialog(
+    current: VideoOrientation,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
+    onSelect: (VideoOrientation) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = LocalModaFoxColors.current
+    ModaFoxDialog(
+        title = stringResource(R.string.video_orientation_title),
+        hideStatusBar = hideStatusBar,
+        hideSystemNavigation = hideSystemNavigation,
+        onDismiss = onDismiss
+    ) {
+        VideoOrientation.entries.forEach { option ->
+            val selected = current == option
+            SelectableCard(
+                selected = selected,
+                onClick = { onSelect(option) },
+                cardBackground = colors.surfaceVariant,
+                primary = colors.primary,
+                contentPadding = SettingsPickerOptionContentPadding,
+                bottomSpacing = SettingsPickerOptionBottomSpacing
+            ) {
+                ModaFoxRadioButton(selected = selected)
+                Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                    Text(
+                        stringResource(option.label),
+                        color = colors.onSurface,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                    Text(
+                        stringResource(option.desc),
+                        color = colors.secondaryText,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(top = 2.dp)
+                    )
+                }
+                if (option == VideoOrientation.AUTOMATIC) {
+                    DefaultChip(stringResource(R.string.default_label), colors.primary)
+                }
             }
         }
     }

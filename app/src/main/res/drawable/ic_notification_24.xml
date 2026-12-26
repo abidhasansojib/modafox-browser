@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     Status bar / notification small icon for ModaFox.
-    Flat, single-color silhouette on a transparent background per Android notification guidelines.
+    Flat, single-color geometric silhouette matching ic_launcher_foreground / ic_launcher_monochrome.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
@@ -12,6 +12,6 @@
     <path
         android:fillColor="@android:color/white"
         android:fillType="evenOdd"
-        android:pathData="M3.9,2.4 C6.0,3.0 7.4,4.7 8.6,6.0 C10.7,5.3 13.3,5.3 15.4,6.0 C16.6,4.7 18.0,3.0 20.1,2.4 C21.6,5.7 21.9,9.3 21.1,12.2 C20.3,15.3 16.4,18.8 12.0,21.6 C7.6,18.8 3.7,15.3 2.9,12.2 C2.1,9.3 2.4,5.7 3.9,2.4 Z M4.9,4.7 C4.7,6.2 4.8,7.6 5.4,9.0 C6.2,8.3 7.0,7.7 7.8,7.2 C7.2,6.2 6.1,5.3 4.9,4.7 Z M19.1,4.7 C17.9,5.3 16.8,6.2 16.2,7.2 C17.0,7.7 17.8,8.3 18.6,9.0 C19.2,7.6 19.3,6.2 19.1,4.7 Z M5.7,11.5 C7.4,11.1 9.1,12.0 10.0,13.4 C8.2,13.9 6.6,13.3 5.7,11.5 Z M18.3,11.5 C17.4,13.3 15.8,13.9 14.0,13.4 C14.9,12.0 16.6,11.1 18.3,11.5 Z" />
+        android:pathData="M3.07,2.0 L8.43,6.29 L15.57,6.29 L20.93,2.0 L22.0,11.64 L12.0,22.0 L2.0,11.64 Z M6.0,11.0 L9.4,12.3 L7.7,14.1 Z M18.0,11.0 L16.3,14.1 L14.6,12.3 Z M10.5,18.8 L13.5,18.8 L12.0,20.7 Z" />
 
 </vector>

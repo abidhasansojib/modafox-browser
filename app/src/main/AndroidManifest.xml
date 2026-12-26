@@ -83,6 +83,12 @@
             android:windowSoftInputMode="stateHidden" />
 
         <activity
+            android:name=".sync.FxaAuthActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".browser.MainActivity"
             android:exported="true"
             android:launchMode="singleTask"

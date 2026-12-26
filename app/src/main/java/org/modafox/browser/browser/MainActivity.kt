@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -512,6 +514,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 false
             }
         }
+        startForegroundSendTabPoller()
         val trustedInternal = isTrustedInternalIntent(intent)
         val isOpenUrls = trustedInternal && intent.action == ACTION_OPEN_URLS
         val isOpenUpdate = intent.action == ACTION_OPEN_UPDATE
@@ -1172,6 +1175,37 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             uiState.profilePickerOpen = true
         }
     }
+    private fun startForegroundSendTabPoller() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                org.modafox.browser.sync.SyncAccountManager.fallbackReceivedTabs.collect { received ->
+                    if (received.isEmpty() || isFinishing || isDestroyed) return@collect
+                    val first = received.first()
+                    val message = if (!first.senderName.isNullOrBlank()) {
+                        getString(R.string.sync_tab_received_from, first.senderName)
+                    } else {
+                        getString(R.string.sync_tab_received_title)
+                    }
+                    showModaFoxSnackbar(
+                        message = "$message: ${first.title}",
+                        actionLabel = getString(R.string.action_open),
+                        timeoutMs = UNDO_SNACKBAR_TIMEOUT_MS,
+                        icon = Icons.Rounded.Devices
+                    ) {
+                        startActivity(createOpenUrlsIntent(this@MainActivity, listOf(first.url), OPEN_TARGET_NEW_TAB))
+                    }
+                }
+            }
+        }
+    }
+
+    fun onMenuSendTabToDevice() {
+        val tab = tabManager.activeTab ?: return
+        val shareUrl = tab.webView.url
+        if (shareUrl.isNullOrBlank() || isModaFoxHomeUrl(shareUrl) || tab.isIncognito) return
+        uiState.sendTabRequest = tab.title.trim() to shareUrl
+    }
+
     fun onMenuShare() {
         val tab = tabManager.activeTab ?: return
         val shareUrl = tab.webView.url

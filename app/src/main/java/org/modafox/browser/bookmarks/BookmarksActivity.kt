@@ -9,21 +9,34 @@ import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.compose.setContent
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.SnackbarHostState
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import org.modafox.browser.base.ModaFoxActivity
+import org.modafox.browser.ui.ModaFoxSnackbarHost
+import org.modafox.browser.ui.SnackbarHostActivity
+import org.modafox.browser.ui.showModaFoxSnackbar
 import org.modafox.browser.ui.listscreen.ConfirmDialogConfig
 import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import mozilla.appservices.syncmanager.SyncReason
+import org.modafox.browser.sync.SyncAccountManager
 
-class BookmarksActivity : ModaFoxActivity() {
+class BookmarksActivity : ModaFoxActivity(), SnackbarHostActivity {
 
+    override val snackbarHostState = SnackbarHostState()
     private lateinit var uiState: BookmarksUiState
+    private var syncInProgress = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,6 +49,14 @@ class BookmarksActivity : ModaFoxActivity() {
         val hideSystemNavigation = prefs.getBoolean("hide_system_navigation", false)
 
         loadBookmarks()
+        lifecycleScope.launch {
+            BookmarkManager.revision.drop(1).collect { loadBookmarks() }
+        }
+
+        val syncSummary = SyncAccountManager.activeSummary(this)
+        val syncBookmarksEnabled = syncSummary.isSignedIn &&
+            !syncSummary.hasAuthIssues &&
+            org.modafox.browser.sync.SyncStorage.loadSyncPreferences(this, syncSummary.profileId).bookmarksEnabled
 
         setContent {
             ModaFoxComposeTheme(theme = theme) {
@@ -65,10 +86,14 @@ class BookmarksActivity : ModaFoxActivity() {
                     onImportHtml = { uri -> importHtml(uri) },
                     onImportSqlite = { uri -> importSqlite(uri) },
                     onExportHtml = { uri -> exportHtml(uri) },
-                    onExportSqlite = { uri -> exportSqlite(uri) }
+                    onExportSqlite = { uri -> exportSqlite(uri) },
+                    onSyncNowClick = if (syncBookmarksEnabled) {
+                        { syncBookmarksNow() }
+                    } else null
                 )
 
                 ConfirmDialogHost(uiState.deleteConfirm, hideStatusBar, hideSystemNavigation) { uiState.deleteConfirm = null }
+                ModaFoxSnackbarHost(hostState = snackbarHostState)
             }
         }
     }
@@ -80,6 +105,38 @@ class BookmarksActivity : ModaFoxActivity() {
             uiState.allBookmarks = bookmarks
             uiState.allFolders = folders
             uiState.isLoading = false
+        }
+    }
+
+    private fun syncBookmarksNow() {
+        if (syncInProgress) return
+        syncInProgress = true
+        showModaFoxSnackbar(
+            message = getString(R.string.sync_status_syncing),
+            icon = Icons.Rounded.Sync
+        )
+        lifecycleScope.launch {
+            try {
+                val outcome = SyncAccountManager.syncNow(
+                    context = applicationContext,
+                    reason = SyncReason.USER,
+                    onlyEngines = listOf("bookmarks")
+                )
+                loadBookmarks()
+                if (outcome.succeeded) {
+                    showModaFoxSnackbar(
+                        message = getString(R.string.sync_completed_snackbar),
+                        icon = Icons.Rounded.CheckCircle
+                    )
+                } else {
+                    showModaFoxSnackbar(
+                        message = outcome.errorMessage ?: getString(R.string.sync_error_generic),
+                        icon = Icons.Rounded.ErrorOutline
+                    )
+                }
+            } finally {
+                syncInProgress = false
+            }
         }
     }
 

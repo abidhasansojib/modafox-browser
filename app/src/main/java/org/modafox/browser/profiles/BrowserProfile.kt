@@ -21,6 +21,9 @@ object ProfileRepository {
     @Volatile
     private var db: ProfileDatabase? = null
 
+    @Volatile
+    private var cachedProfiles: List<BrowserProfile>? = null
+
     fun mayHaveTemporaryProfiles(context: Context): Boolean {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
         if (!prefs.contains(PREF_HAS_TEMPORARY_PROFILES)) {
@@ -55,6 +58,7 @@ object ProfileRepository {
         }
 
     fun all(context: Context): List<BrowserProfile> {
+        cachedProfiles?.let { return it }
         val result = mutableListOf<BrowserProfile>()
         database(context).readableDatabase.query(
             ProfileDatabase.TABLE,
@@ -66,7 +70,9 @@ object ProfileRepository {
                 result.add(BrowserProfile(cursor.getString(0), cursor.getString(1), cursor.getInt(2), cursor.getInt(3) != 0))
             }
         }
-        return result
+        val immutable = result.toList()
+        cachedProfiles = immutable
+        return immutable
     }
 
     fun get(context: Context, id: String): BrowserProfile? = all(context).firstOrNull { it.id == id }
@@ -80,6 +86,7 @@ object ProfileRepository {
             put(ProfileDatabase.COL_TEMPORARY, if (temporary) 1 else 0)
         }
         database(context).writableDatabase.insert(ProfileDatabase.TABLE, null, values)
+        cachedProfiles = null
         if (temporary) {
             PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
                 .edit().putBoolean(PREF_HAS_TEMPORARY_PROFILES, true).apply()
@@ -94,11 +101,13 @@ object ProfileRepository {
             put(ProfileDatabase.COL_TEMPORARY, if (temporary) 1 else 0)
         }
         database(context).writableDatabase.update(ProfileDatabase.TABLE, values, "${ProfileDatabase.COL_ID} = ?", arrayOf(id))
+        cachedProfiles = null
         refreshTemporaryFlag(context)
     }
 
     fun remove(context: Context, id: String) {
         database(context).writableDatabase.delete(ProfileDatabase.TABLE, "${ProfileDatabase.COL_ID} = ?", arrayOf(id))
+        cachedProfiles = null
         refreshTemporaryFlag(context)
     }
 }

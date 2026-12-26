@@ -147,7 +147,8 @@ fun BookmarksScreen(
     onImportHtml: (android.net.Uri) -> Unit,
     onImportSqlite: (android.net.Uri) -> Unit,
     onExportHtml: (android.net.Uri) -> Unit,
-    onExportSqlite: (android.net.Uri) -> Unit
+    onExportSqlite: (android.net.Uri) -> Unit,
+    onSyncNowClick: (() -> Unit)? = null
 ) {
     val colors = LocalModaFoxColors.current
 
@@ -329,7 +330,8 @@ fun BookmarksScreen(
                 showCopyLink = singleSelectedBookmark != null,
                 onCopyLinkClick = { singleSelectedBookmark?.let(onCopyLink) },
                 onImportClick = { state.importExportMode = BookmarksImportExportMode.IMPORT },
-                onExportClick = { state.importExportMode = BookmarksImportExportMode.EXPORT }
+                onExportClick = { state.importExportMode = BookmarksImportExportMode.EXPORT },
+                onSyncNowClick = onSyncNowClick
             )
 
             if (!state.isSearchMode && breadcrumbPath.isNotEmpty()) {
@@ -654,7 +656,8 @@ private fun BookmarksToolbar(
     showCopyLink: Boolean,
     onCopyLinkClick: () -> Unit,
     onImportClick: () -> Unit,
-    onExportClick: () -> Unit
+    onExportClick: () -> Unit,
+    onSyncNowClick: (() -> Unit)? = null
 ) {
     val colors = LocalModaFoxColors.current
     val showToolbarIcons = !state.isInSelectionMode && !state.isSearchMode
@@ -719,7 +722,8 @@ private fun BookmarksToolbar(
                         expanded = state.moreMenuOpen,
                         onDismiss = { state.moreMenuOpen = false },
                         onImportClick = onImportClick,
-                        onExportClick = onExportClick
+                        onExportClick = onExportClick,
+                        onSyncNowClick = onSyncNowClick
                     )
                 }
             }
