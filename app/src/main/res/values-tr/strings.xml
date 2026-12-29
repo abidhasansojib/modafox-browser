@@ -2304,8 +2304,8 @@
     <string name="sync_manage_account_summary">Güvenlik, parola ve hesap ayarları</string>
     <string name="sync_sign_out_row_summary">Bu profilin Mozilla Hesabı bağlantısını kes</string>
     <string name="sync_sign_out_dialog_title">Firefox Sync\'ten çıkış yapılsın mı?</string>
-    <string name="sync_sign_out_dialog_message">Yerel yer imleriniz ve geçmişiniz bu cihazda kalır.</string>
-    <string name="sync_sign_out_dialog_message_email">%s hesabından çıkış yapılsın mı? Yerel yer imleriniz ve geçmişiniz bu cihazda kalır.</string>
+    <string name="sync_sign_out_dialog_message">Yerel yer imleriniz, geçmişiniz, parolalarınız, ödeme yöntemleriniz ve adresleriniz bu cihazda kalır.</string>
+    <string name="sync_sign_out_dialog_message_email">%s hesabından çıkış yapılsın mı? Yerel yer imleriniz, geçmişiniz, parolalarınız, ödeme yöntemleriniz ve adresleriniz bu cihazda kalır.</string>
     <string name="sync_this_device_badge">Bu cihaz</string>
     <string name="sync_device_type_desktop">Masaüstü</string>
     <string name="sync_device_type_mobile">Mobil</string>
@@ -2365,6 +2365,11 @@
     <string name="sync_synced_tabs_empty_title">Henüz eşitlenen sekme yok</string>
     <string name="sync_synced_tabs_empty_summary">Bilgisayarınızda veya başka bir cihazda Firefox\'ta sekmeler açın, ardından Şimdi eşitle\'ye dokunun.</string>
     <string name="sync_synced_tabs_open_all">Tümünü aç</string>
+    <string name="sync_synced_tabs_search_hint">Eşitlenen sekmelerde ara</string>
+    <string name="sync_synced_tabs_search_empty">Eşleşen eşitlenmiş sekme yok</string>
+    <string name="sync_close_remote_tab_desc">%s cihazındaki sekmeyi kapat</string>
+    <string name="sync_close_remote_tab_sent">%s cihazındaki sekme kapatıldı</string>
+    <string name="sync_close_remote_tab_failed">%s cihazındaki sekme kapatılamadı</string>
     <string name="sync_devices_manage_action">Yönet</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d sekme</item>
@@ -2537,4 +2542,6 @@
     <string name="autofill_address_prompt_update_title">Adres güncellensin mi?</string>
     <string name="autofill_address_select_title">Kayıtlı adres kullan</string>
     <string name="autofill_addresses_manage_action">Adresleri yönet</string>
+    <string name="autofill_saved_count">%d kayıtlı</string>
+    <string name="autofill_address_copied">Adres kopyalandı</string>
 </resources>

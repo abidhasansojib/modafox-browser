@@ -66,5 +66,9 @@ class AutofillUnitTest {
         )
         assertEquals("Ada Lovelace", saved.displayTitle)
         assertEquals("12 St James Sq, London, SW1Y 4LB, GB", saved.displaySummary)
+        assertEquals(
+            "Ada Lovelace\nAnalytical Engine Co\n12 St James Sq\nLondon, SW1Y 4LB\nGB\n+44 20 7946 0000\nada@example.com",
+            saved.formattedForCopy
+        )
     }
 }

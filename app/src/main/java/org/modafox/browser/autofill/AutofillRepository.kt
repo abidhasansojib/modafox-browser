@@ -96,6 +96,20 @@ data class SavedAddress(
             country.trim()
         ).filter { it.isNotBlank() }.joinToString(", ")
 
+    val formattedForCopy: String
+        get() = buildList {
+            if (name.isNotBlank()) add(name.trim())
+            if (organization.isNotBlank()) add(organization.trim())
+            if (streetAddress.isNotBlank()) add(streetAddress.trim())
+            val locality = listOf(addressLevel2.trim(), addressLevel1.trim(), postalCode.trim())
+                .filter { it.isNotBlank() }
+                .joinToString(", ")
+            if (locality.isNotBlank()) add(locality)
+            if (country.isNotBlank()) add(country.trim())
+            if (tel.isNotBlank()) add(tel.trim())
+            if (email.isNotBlank()) add(email.trim())
+        }.joinToString("\n")
+
     fun toGeckoAddress(): Autocomplete.Address {
         val parts = name.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         val given = parts.firstOrNull().orEmpty()
@@ -235,6 +249,15 @@ object AutofillRepository {
 
     // ── Credit Cards ───────────────────────────────────────────────────────────────────────────
 
+    suspend fun countCreditCards(
+        context: Context,
+        profileId: String = ActiveProfile.id(context)
+    ): Int = withContext(Dispatchers.IO) {
+        withStore(context, profileId) { store ->
+            store.countAllCreditCards().toInt()
+        } ?: 0
+    }
+
     suspend fun listCreditCards(
         context: Context,
         profileId: String = ActiveProfile.id(context)
@@ -331,6 +354,15 @@ object AutofillRepository {
     }
 
     // ── Addresses ──────────────────────────────────────────────────────────────────────────────
+
+    suspend fun countAddresses(
+        context: Context,
+        profileId: String = ActiveProfile.id(context)
+    ): Int = withContext(Dispatchers.IO) {
+        withStore(context, profileId) { store ->
+            store.countAllAddresses().toInt()
+        } ?: 0
+    }
 
     suspend fun listAddresses(
         context: Context,

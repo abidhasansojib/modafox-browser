@@ -19,7 +19,10 @@ import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -34,6 +37,7 @@ import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.autofill.AddressesActivity
 import org.modafox.browser.autofill.AutofillPrefs
+import org.modafox.browser.autofill.AutofillRepository
 import org.modafox.browser.autofill.PaymentMethodsActivity
 import org.modafox.browser.browser.webview.ModaFoxAutofill
 import org.modafox.browser.browser.webview.ModaFoxGecko
@@ -70,6 +74,25 @@ fun PasswordsSettingsPane(activity: SettingsActivity) {
     var autofillServiceActive by remember { mutableStateOf(ModaFoxAutofill.hasService(activity)) }
     var modeDialogOpen by remember { mutableStateOf(false) }
 
+    var savedPasswordsCount by remember { mutableIntStateOf(0) }
+    var savedCardsCount by remember { mutableIntStateOf(0) }
+    var savedAddressesCount by remember { mutableIntStateOf(0) }
+    var resumeTick by remember { mutableIntStateOf(0) }
+
+    val passwordsRev by PasswordRepository.revision.collectAsState()
+    val cardsRev by AutofillRepository.cardsRevision.collectAsState()
+    val addressesRev by AutofillRepository.addressesRevision.collectAsState()
+
+    LaunchedEffect(passwordsRev, resumeTick) {
+        savedPasswordsCount = runCatching { PasswordRepository.count(activity) }.getOrDefault(0)
+    }
+    LaunchedEffect(cardsRev, resumeTick) {
+        savedCardsCount = runCatching { AutofillRepository.countCreditCards(activity) }.getOrDefault(0)
+    }
+    LaunchedEffect(addressesRev, resumeTick) {
+        savedAddressesCount = runCatching { AutofillRepository.countAddresses(activity) }.getOrDefault(0)
+    }
+
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         autofillServiceActive = ModaFoxAutofill.hasService(activity)
         passwordAutofillMode = PasswordPrefs.mode(activity)
@@ -78,6 +101,7 @@ fun PasswordsSettingsPane(activity: SettingsActivity) {
         requireAuthToAutofill = PasswordPrefs.isRequireAuthToAutofill(activity)
         saveAutofillCards = AutofillPrefs.isSaveAutofillCardsEnabled(activity)
         saveAutofillAddresses = AutofillPrefs.isSaveAutofillAddressesEnabled(activity)
+        resumeTick++
     }
 
     val colors = LocalModaFoxColors.current
@@ -102,7 +126,11 @@ fun PasswordsSettingsPane(activity: SettingsActivity) {
             SettingsRow(
                 icon = Icons.Filled.Key,
                 title = stringResource(R.string.passwords_title),
-                summary = stringResource(R.string.passwords_settings_summary),
+                summary = if (savedPasswordsCount > 0) {
+                    stringResource(R.string.autofill_saved_count, savedPasswordsCount)
+                } else {
+                    stringResource(R.string.passwords_settings_summary)
+                },
                 colors = colors,
                 showChevron = true,
                 onClick = {
@@ -113,7 +141,11 @@ fun PasswordsSettingsPane(activity: SettingsActivity) {
             SettingsRow(
                 icon = Icons.Filled.CreditCard,
                 title = stringResource(R.string.autofill_cards_title),
-                summary = stringResource(R.string.autofill_cards_settings_summary),
+                summary = if (savedCardsCount > 0) {
+                    stringResource(R.string.autofill_saved_count, savedCardsCount)
+                } else {
+                    stringResource(R.string.autofill_cards_settings_summary)
+                },
                 colors = colors,
                 showChevron = true,
                 onClick = {
@@ -124,7 +156,11 @@ fun PasswordsSettingsPane(activity: SettingsActivity) {
             SettingsRow(
                 icon = Icons.Filled.Home,
                 title = stringResource(R.string.autofill_addresses_title),
-                summary = stringResource(R.string.autofill_addresses_settings_summary),
+                summary = if (savedAddressesCount > 0) {
+                    stringResource(R.string.autofill_saved_count, savedAddressesCount)
+                } else {
+                    stringResource(R.string.autofill_addresses_settings_summary)
+                },
                 colors = colors,
                 showChevron = true,
                 onClick = {

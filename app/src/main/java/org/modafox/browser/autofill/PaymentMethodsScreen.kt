@@ -25,6 +25,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -626,7 +629,9 @@ private fun CreditCardEditorSheet(
     val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val maxSheetHeight = (configuration.screenHeightDp.dp * 0.85f).coerceAtLeast(320.dp)
 
-    var cardNumber by remember(existing?.guid) { mutableStateOf(existing?.cardNumber.orEmpty()) }
+    var cardNumber by remember(existing?.guid) {
+        mutableStateOf(AutofillVaultStorage.normalizeCardNumber(existing?.cardNumber.orEmpty()))
+    }
     var holderName by remember(existing?.guid) { mutableStateOf(existing?.billingName.orEmpty()) }
     var expMonth by remember(existing?.guid) {
         mutableStateOf(existing?.expMonth?.takeIf { it in 1..12 }?.toString()?.padStart(2, '0').orEmpty())
@@ -691,11 +696,13 @@ private fun CreditCardEditorSheet(
                     PasswordTextInputTile(
                         label = stringResource(R.string.autofill_card_field_number),
                         value = cardNumber,
-                        onValueChange = { cardNumber = it.filter { c -> c.isDigit() || c == ' ' || c == '-' }.take(23) },
+                        onValueChange = { cardNumber = it.filter { c -> c.isDigit() }.take(19) },
                         leadingIcon = Icons.Filled.CreditCard,
                         placeholder = "1234 5678 9012 3456",
                         isError = numberInvalid,
                         errorText = stringResource(R.string.autofill_card_invalid_number),
+                        monospace = true,
+                        outputTransformation = CardNumberOutputTransformation,
                         shape = passwordTileShape(0, 3),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
                         focusRequester = numberFocus
@@ -767,6 +774,25 @@ private fun CreditCardEditorSheet(
                         modifier = Modifier.weight(1.35f)
                     )
                 }
+            }
+        }
+    }
+}
+
+private object CardNumberOutputTransformation : OutputTransformation {
+    override fun TextFieldBuffer.transformOutput() {
+        val raw = asCharSequence().toString()
+        val len = raw.length
+        if (len <= 4) return
+        val isAmex = AutofillVaultStorage.detectCardType(raw) == "amex" && len <= 15
+        if (isAmex) {
+            if (len > 10) insert(10, " ")
+            insert(4, " ")
+        } else {
+            var pos = ((len - 1) / 4) * 4
+            while (pos >= 4) {
+                insert(pos, " ")
+                pos -= 4
             }
         }
     }

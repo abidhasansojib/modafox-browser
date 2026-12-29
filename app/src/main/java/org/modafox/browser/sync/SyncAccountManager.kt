@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import mozilla.appservices.fxaclient.CloseTabsResult
 import mozilla.appservices.fxaclient.DeviceCapability
 import mozilla.appservices.fxaclient.DeviceConfig
 import mozilla.appservices.fxaclient.FxaClient
@@ -48,6 +49,7 @@ import org.modafox.browser.R
 import org.modafox.browser.profiles.ActiveProfile
 import org.modafox.browser.profiles.ProfileRepository
 import org.modafox.browser.profiles.WebProfiles
+import org.modafox.browser.tabs.TabSessionManager
 import org.modafox.browser.util.runQuietly
 import java.util.concurrent.ConcurrentHashMap
 
@@ -77,6 +79,7 @@ object SyncAccountManager {
         "state", "scope", "code_challenge", "code_challenge_method", "keys_jwk"
     )
     private val SUPPORTED_ENGINES = listOf("bookmarks", "history", "tabs", "passwords", "creditcards", "addresses")
+    private val DEVICE_CAPABILITIES = setOf(DeviceCapability.SEND_TAB, DeviceCapability.CLOSE_TABS)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -90,6 +93,9 @@ object SyncAccountManager {
     private val _remoteDeviceTabs = MutableStateFlow<Pair<String, List<SyncedDeviceTabs>>>("" to emptyList())
     val remoteDeviceTabs: StateFlow<Pair<String, List<SyncedDeviceTabs>>> = _remoteDeviceTabs.asStateFlow()
 
+    private val _closeTabsCapableDeviceIds = MutableStateFlow<Pair<String, Set<String>>>("" to emptySet())
+    val closeTabsCapableDeviceIds: StateFlow<Pair<String, Set<String>>> = _closeTabsCapableDeviceIds.asStateFlow()
+
     private val _lastTabsSyncedAtMs = MutableStateFlow(0L)
     val lastTabsSyncedAtMs: StateFlow<Long> = _lastTabsSyncedAtMs.asStateFlow()
 
@@ -98,6 +104,11 @@ object SyncAccountManager {
 
     private val _fallbackReceivedTabs = MutableSharedFlow<List<ReceivedTabNotification>>(extraBufferCapacity = 4)
     val fallbackReceivedTabs: SharedFlow<List<ReceivedTabNotification>> = _fallbackReceivedTabs.asSharedFlow()
+
+    private val _remoteTabsCloseRequests = MutableSharedFlow<RemoteTabsCloseRequest>(extraBufferCapacity = 8)
+    val remoteTabsCloseRequests: SharedFlow<RemoteTabsCloseRequest> = _remoteTabsCloseRequests.asSharedFlow()
+
+    private val pendingRemoteCloseUrlsByProfile = ConcurrentHashMap<String, MutableSet<String>>()
 
     private val avatarCache = object : LruCache<String, Bitmap>(AVATAR_CACHE_ENTRIES) {}
     private val pendingDebouncedEnginesByProfile = ConcurrentHashMap<String, MutableSet<String>>()
@@ -135,6 +146,26 @@ object SyncAccountManager {
         val summary = SyncStorage.loadProfileSummary(context, profileId)
         if (!summary.isSignedIn || summary.hasAuthIssues) return false
         return SyncStorage.loadSyncPreferences(context, profileId).sendTabEnabled
+    }
+
+    fun isDeviceCommandsAvailable(context: Context): Boolean {
+        val profileId = ActiveProfile.id(context)
+        if (isTemporaryProfile(context, profileId)) return false
+        val summary = SyncStorage.loadProfileSummary(context, profileId)
+        if (!summary.isSignedIn || summary.hasAuthIssues) return false
+        val prefs = SyncStorage.loadSyncPreferences(context, profileId)
+        return prefs.sendTabEnabled || prefs.tabsEnabled
+    }
+
+    fun drainPendingRemoteCloseRequests(): List<RemoteTabsCloseRequest> {
+        val drained = mutableListOf<RemoteTabsCloseRequest>()
+        for (profileId in pendingRemoteCloseUrlsByProfile.keys.toList()) {
+            val urls = pendingRemoteCloseUrlsByProfile.remove(profileId)?.toList().orEmpty()
+            if (urls.isNotEmpty()) {
+                drained += RemoteTabsCloseRequest(profileId = profileId, urls = urls)
+            }
+        }
+        return drained
     }
 
     fun cachedRemoteTabs(context: Context): List<SyncedDeviceTabs> {
@@ -228,7 +259,7 @@ object SyncAccountManager {
         DeviceConfig(
             name = SyncStorage.getDeviceName(context, profileId),
             deviceType = deviceTypeFor(context),
-            capabilities = listOf(DeviceCapability.SEND_TAB)
+            capabilities = DEVICE_CAPABILITIES.toList()
         )
 
     private fun createPersistCallback(appContext: Context, profileId: String): FxaClient.PersistCallback =
@@ -279,7 +310,7 @@ object SyncAccountManager {
         val app = context.applicationContext
         synchronized(foregroundLock) {
             foregroundAppContext = app
-            if (!appInForeground || !isSendTabAvailable(app)) {
+            if (!appInForeground || !isDeviceCommandsAvailable(app)) {
                 stopForegroundPollingLocked(app)
                 return
             }
@@ -287,7 +318,7 @@ object SyncAccountManager {
             registerNetworkCallbackLocked(app)
             foregroundPollJob = scope.launch {
                 var idlePolls = 0
-                while (appInForeground && isSendTabAvailable(app)) {
+                while (appInForeground && isDeviceCommandsAvailable(app)) {
                     val gotTabs = pollAndDeliverIncomingTabs(app, throttleMs = 5_000L)
                     idlePolls = if (gotTabs) 0 else (idlePolls + 1).coerceAtMost(12)
                     val intervalMs = when {
@@ -298,7 +329,7 @@ object SyncAccountManager {
                     delay(intervalMs)
                 }
                 synchronized(foregroundLock) {
-                    if (!appInForeground || !isSendTabAvailable(app)) {
+                    if (!appInForeground || !isDeviceCommandsAvailable(app)) {
                         unregisterNetworkCallbackLocked(app)
                     }
                 }
@@ -331,7 +362,7 @@ object SyncAccountManager {
                     wasOfflineInForeground = false
                     scope.launch {
                         delay(1_000L)
-                        if (appInForeground && isSendTabAvailable(app)) {
+                        if (appInForeground && isDeviceCommandsAvailable(app)) {
                             pollAndDeliverIncomingTabs(app, throttleMs = 2_000L)
                         }
                     }
@@ -405,6 +436,7 @@ object SyncAccountManager {
                 }
             }
             _remoteDeviceTabs.value = profileId to emptyList()
+            _closeTabsCapableDeviceIds.value = profileId to emptySet()
             _uiState.value = SyncUiState(
                 profileId = profileId,
                 profileName = profileMeta.name,
@@ -590,9 +622,9 @@ object SyncAccountManager {
                     if (nextState is FxaState.Connected) {
                         val desiredName = SyncStorage.getDeviceName(app, profileId)
                         runQuietly {
-                            client.initializeDevice(desiredName, deviceTypeFor(app), setOf(DeviceCapability.SEND_TAB))
+                            client.initializeDevice(desiredName, deviceTypeFor(app), DEVICE_CAPABILITIES)
                         }
-                        runQuietly { client.ensureCapabilities(setOf(DeviceCapability.SEND_TAB)) }
+                        runQuietly { client.ensureCapabilities(DEVICE_CAPABILITIES) }
                         runQuietly { client.setDeviceDisplayName(desiredName) }
                         refreshLocked(app, profileId, client, ignoreCache = true)
                         SyncWorker.reschedule(app, profileId)
@@ -977,6 +1009,45 @@ object SyncAccountManager {
         }
     }
 
+    suspend fun closeRemoteTab(
+        context: Context,
+        targetDeviceId: String,
+        url: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val app = context.applicationContext
+        val profileId = ActiveProfile.id(app)
+        loadForProfile(app, profileId, forceRefresh = false)
+        mutex.withLock {
+            val client = fxaClient ?: return@withLock Result.failure(IllegalStateException("Not signed in"))
+            if (currentFxaState !is FxaState.Connected) {
+                return@withLock Result.failure(IllegalStateException(app.getString(R.string.sync_error_auth)))
+            }
+            runCatching {
+                when (client.closeTabs(targetDeviceId, listOf(url))) {
+                    is CloseTabsResult.Ok -> {
+                        val (loadedProfile, currentDevices) = _remoteDeviceTabs.value
+                        val base = if (loadedProfile == profileId) {
+                            currentDevices
+                        } else {
+                            SyncStorage.loadCachedRemoteTabs(app, profileId)
+                        }
+                        val updated = removeRemoteTab(base, targetDeviceId, url)
+                        SyncStorage.saveCachedRemoteTabs(app, profileId, updated)
+                        _remoteDeviceTabs.value = profileId to updated
+                        Unit
+                    }
+                    is CloseTabsResult.TabsNotClosed -> {
+                        throw IllegalStateException("Remote device did not accept close tab command")
+                    }
+                }
+            }.onFailure { err ->
+                if (err is FxaException.Authentication) {
+                    currentFxaState = FxaState.AuthIssues
+                }
+            }
+        }
+    }
+
     suspend fun pollIncomingCommands(
         context: Context,
         profileId: String = ActiveProfile.id(context),
@@ -986,7 +1057,8 @@ object SyncAccountManager {
         if (isTemporaryProfile(app, profileId)) return@withContext emptyList()
         val summary = SyncStorage.loadProfileSummary(app, profileId)
         if (!summary.isSignedIn || summary.hasAuthIssues) return@withContext emptyList()
-        if (!SyncStorage.loadSyncPreferences(app, profileId).sendTabEnabled) return@withContext emptyList()
+        val prefs = SyncStorage.loadSyncPreferences(app, profileId)
+        if (!prefs.sendTabEnabled && !prefs.tabsEnabled) return@withContext emptyList()
         if (!isNetworkAvailable(app, requireUnmetered = false)) return@withContext emptyList()
 
         val now = System.currentTimeMillis()
@@ -996,7 +1068,8 @@ object SyncAccountManager {
         }
         lastCommandPollAtMsByProfile[profileId] = now
 
-        mutex.withLock {
+        val urlsToClose = mutableListOf<String>()
+        val receivedTabs = mutex.withLock {
             val client = ensureClientLocked(app, profileId)
             if (currentFxaState !is FxaState.Connected) return@withLock emptyList()
             val commands = runCatching { client.pollDeviceCommands() }
@@ -1005,27 +1078,52 @@ object SyncAccountManager {
             if (commands.isNotEmpty()) {
                 runQuietly { SyncStorage.saveFxaJson(app, profileId, client.toJSONString()) }
             }
-            val tabs = buildList {
+            buildList {
                 for (cmd in commands) {
-                    if (cmd is IncomingDeviceCommand.TabReceived) {
-                        val senderName = cmd.sender?.displayName?.takeIf { it.isNotBlank() }
-                        for (entry in cmd.payload.entries) {
-                            val url = entry.url.trim()
-                            if (isSyncableWebUrl(url)) {
-                                add(
-                                    ReceivedTabNotification(
-                                        senderName = senderName,
-                                        title = entry.title.trim().ifBlank { url },
-                                        url = url
+                    when (cmd) {
+                        is IncomingDeviceCommand.TabReceived -> if (prefs.sendTabEnabled) {
+                            val senderName = cmd.sender?.displayName?.takeIf { it.isNotBlank() }
+                            for (entry in cmd.payload.entries) {
+                                val url = entry.url.trim()
+                                if (isSyncableWebUrl(url)) {
+                                    add(
+                                        ReceivedTabNotification(
+                                            senderName = senderName,
+                                            title = entry.title.trim().ifBlank { url },
+                                            url = url
+                                        )
                                     )
-                                )
+                                }
+                            }
+                        }
+                        is IncomingDeviceCommand.TabsClosed -> if (prefs.tabsEnabled) {
+                            for (rawUrl in cmd.payload.urls) {
+                                val url = rawUrl.trim()
+                                if (isSyncableWebUrl(url)) {
+                                    urlsToClose.add(url)
+                                }
                             }
                         }
                     }
                 }
             }
-            tabs
         }
+
+        if (urlsToClose.isNotEmpty()) {
+            val distinctUrls = urlsToClose.distinct()
+            val bucket = pendingRemoteCloseUrlsByProfile.computeIfAbsent(profileId) {
+                java.util.Collections.synchronizedSet(linkedSetOf())
+            }
+            bucket.addAll(distinctUrls)
+            _remoteTabsCloseRequests.tryEmit(RemoteTabsCloseRequest(profileId = profileId, urls = distinctUrls))
+            if (!appInForeground) {
+                val removed = TabSessionManager.removeSavedTabsByUrl(app, profileId, distinctUrls.toSet())
+                if (removed > 0) {
+                    scheduleDebouncedSync(app, "tabs")
+                }
+            }
+        }
+        receivedTabs
     }
 
     suspend fun fetchSendTabTargets(context: Context, forceRefresh: Boolean = false): List<SyncDeviceInfo> {
@@ -1133,8 +1231,10 @@ object SyncAccountManager {
                 lastAccountRefreshAtMsByProfile.remove(profileId)
                 lastCommandPollAtMsByProfile.remove(profileId)
                 lastAutoSyncAtMsByProfileEngine.keys.removeIf { it.startsWith("$profileId:") }
+                pendingRemoteCloseUrlsByProfile.remove(profileId)
                 cachedCurrentDeviceId = null
                 _remoteDeviceTabs.value = "" to emptyList()
+                _closeTabsCapableDeviceIds.value = "" to emptySet()
                 _lastTabsSyncedAtMs.value = 0L
                 bumpSummaryRevision()
                 refreshForegroundPolling(app)
@@ -1312,9 +1412,9 @@ object SyncAccountManager {
                 runCatching {
                     var rawDevices = client.getDevices(ignoreCache)
                     val localDevice = rawDevices.firstOrNull { it.isCurrentDevice }
-                    if (localDevice == null || !localDevice.capabilities.contains(DeviceCapability.SEND_TAB)) {
+                    if (localDevice == null || !localDevice.capabilities.containsAll(DEVICE_CAPABILITIES)) {
                         runCatching {
-                            client.ensureCapabilities(setOf(DeviceCapability.SEND_TAB))
+                            client.ensureCapabilities(DEVICE_CAPABILITIES)
                         }.onFailure { Log.w("ModaFoxSync", "ensureCapabilities failed: ${it.message}") }
                         rawDevices = runCatching { client.getDevices(true) }.getOrDefault(rawDevices)
                     }
@@ -1326,13 +1426,17 @@ object SyncAccountManager {
                                 deviceType = d.deviceType,
                                 isCurrentDevice = d.isCurrentDevice,
                                 lastAccessTimeMs = d.lastAccessTime,
-                                supportsSendTab = d.capabilities.contains(DeviceCapability.SEND_TAB)
+                                supportsSendTab = d.capabilities.contains(DeviceCapability.SEND_TAB),
+                                supportsCloseTabs = d.capabilities.contains(DeviceCapability.CLOSE_TABS)
                             )
                         }
                         .sortedWith(
                             compareByDescending<SyncDeviceInfo> { it.isCurrentDevice }
                                 .thenByDescending { it.lastAccessTimeMs ?: 0L }
                         )
+                    _closeTabsCapableDeviceIds.value = profileId to devices
+                        .filter { !it.isCurrentDevice && it.supportsCloseTabs }
+                        .mapTo(mutableSetOf()) { it.id }
                     rawDevices.firstOrNull { it.isCurrentDevice }?.let { local ->
                         cachedCurrentDeviceId = local.id
                         local.displayName.takeIf { it.isNotBlank() }?.let { remoteName ->

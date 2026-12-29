@@ -2339,8 +2339,8 @@
     <string name="sync_manage_account_summary">Segurança, senha e configurações da conta</string>
     <string name="sync_sign_out_row_summary">Desconectar este perfil da conta Mozilla</string>
     <string name="sync_sign_out_dialog_title">Sair do Firefox Sync?</string>
-    <string name="sync_sign_out_dialog_message">Seus favoritos e histórico locais permanecerão neste dispositivo.</string>
-    <string name="sync_sign_out_dialog_message_email">Sair de %s? Seus favoritos e histórico locais permanecerão neste dispositivo.</string>
+    <string name="sync_sign_out_dialog_message">Seus favoritos, histórico, senhas, formas de pagamento e endereços locais permanecerão neste dispositivo.</string>
+    <string name="sync_sign_out_dialog_message_email">Sair de %s? Seus favoritos, histórico, senhas, formas de pagamento e endereços locais permanecerão neste dispositivo.</string>
     <string name="sync_this_device_badge">Este dispositivo</string>
     <string name="sync_device_type_desktop">Computador</string>
     <string name="sync_device_type_mobile">Celular</string>
@@ -2400,6 +2400,11 @@
     <string name="sync_synced_tabs_empty_title">Nenhuma aba sincronizada ainda</string>
     <string name="sync_synced_tabs_empty_summary">Abra abas no Firefox no seu computador ou em outro dispositivo e toque em Sincronizar agora.</string>
     <string name="sync_synced_tabs_open_all">Abrir tudo</string>
+    <string name="sync_synced_tabs_search_hint">Pesquisar abas sincronizadas</string>
+    <string name="sync_synced_tabs_search_empty">Nenhuma aba sincronizada correspondente</string>
+    <string name="sync_close_remote_tab_desc">Fechar aba em %s</string>
+    <string name="sync_close_remote_tab_sent">Aba fechada em %s</string>
+    <string name="sync_close_remote_tab_failed">Não foi possível fechar a aba em %s</string>
     <string name="sync_devices_manage_action">Gerenciar</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d aba</item>
@@ -2572,4 +2577,6 @@
     <string name="autofill_address_prompt_update_title">Atualizar endereço?</string>
     <string name="autofill_address_select_title">Usar endereço salvo</string>
     <string name="autofill_addresses_manage_action">Gerenciar endereços</string>
+    <string name="autofill_saved_count">%d salvos</string>
+    <string name="autofill_address_copied">Endereço copiado</string>
 </resources>

@@ -2356,8 +2356,8 @@
     <string name="sync_manage_account_summary">Seguridad, password, at mga setting ng account</string>
     <string name="sync_sign_out_row_summary">Idiskonekta ang profile na ito sa Mozilla Account</string>
     <string name="sync_sign_out_dialog_title">Mag-sign out sa Firefox Sync?</string>
-    <string name="sync_sign_out_dialog_message">Mananatili sa device na ito ang iyong mga lokal na bookmark at kasaysayan.</string>
-    <string name="sync_sign_out_dialog_message_email">Mag-sign out sa %s? Mananatili sa device na ito ang iyong mga lokal na bookmark at kasaysayan.</string>
+    <string name="sync_sign_out_dialog_message">Mananatili sa device na ito ang iyong mga lokal na bookmark, kasaysayan, password, paraan ng pagbabayad, at address.</string>
+    <string name="sync_sign_out_dialog_message_email">Mag-sign out sa %s? Mananatili sa device na ito ang iyong mga lokal na bookmark, kasaysayan, password, paraan ng pagbabayad, at address.</string>
     <string name="sync_this_device_badge">Device na ito</string>
     <string name="sync_device_type_desktop">Desktop</string>
     <string name="sync_device_type_mobile">Mobile</string>
@@ -2417,6 +2417,11 @@
     <string name="sync_synced_tabs_empty_title">Wala pang naka-sync na tab</string>
     <string name="sync_synced_tabs_empty_summary">Magbukas ng mga tab sa Firefox sa iyong computer o ibang device, pagkatapos ay i-tap ang I-sync ngayon.</string>
     <string name="sync_synced_tabs_open_all">Buksan lahat</string>
+    <string name="sync_synced_tabs_search_hint">Maghanap ng mga naka-sync na tab</string>
+    <string name="sync_synced_tabs_search_empty">Walang tugmang naka-sync na tab</string>
+    <string name="sync_close_remote_tab_desc">Isara ang tab sa %s</string>
+    <string name="sync_close_remote_tab_sent">Isinara ang tab sa %s</string>
+    <string name="sync_close_remote_tab_failed">Hindi maisara ang tab sa %s</string>
     <string name="sync_devices_manage_action">Pamahalaan</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d tab</item>
@@ -2589,4 +2594,6 @@
     <string name="autofill_address_prompt_update_title">I-update ang address?</string>
     <string name="autofill_address_select_title">Gumamit ng naka-save na address</string>
     <string name="autofill_addresses_manage_action">Pamahalaan ang mga address</string>
+    <string name="autofill_saved_count">%d naka-save</string>
+    <string name="autofill_address_copied">Nakopya ang address</string>
 </resources>

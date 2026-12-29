@@ -1,5 +1,6 @@
 package org.modafox.browser.sync
 
+import mozilla.appservices.sync15.DeviceType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -131,5 +132,77 @@ class SyncModelsTest {
         assertFalse(isSyncableWebUrl("about:blank"))
         assertFalse(isSyncableWebUrl("file:///sdcard/test.html"))
         assertFalse(isSyncableWebUrl("  "))
+    }
+
+    @Test
+    fun filterSyncedDevices_matchesTitleUrlAndDeviceNameCaseInsensitively() {
+        val desktop = SyncedDeviceTabs(
+            clientId = "dev-desktop",
+            clientName = "Work Laptop",
+            deviceType = DeviceType.DESKTOP,
+            lastModifiedMs = 200L,
+            tabs = listOf(
+                SyncedTabItem("Kotlin Coroutines Guide", "https://kotlinlang.org/docs/coroutines.html", null, 200L),
+                SyncedTabItem("GitHub Issues", "https://github.com/abidhasansojib/modafox-browser", null, 150L)
+            )
+        )
+        val phone = SyncedDeviceTabs(
+            clientId = "dev-phone",
+            clientName = "Pixel 9",
+            deviceType = DeviceType.MOBILE,
+            lastModifiedMs = 100L,
+            tabs = listOf(
+                SyncedTabItem("Weather Forecast", "https://weather.example.com/dhaka", null, 100L)
+            )
+        )
+        val all = listOf(desktop, phone)
+
+        assertEquals(all, filterSyncedDevices(all, "   "))
+
+        val byTitle = filterSyncedDevices(all, "COROUTINES")
+        assertEquals(1, byTitle.size)
+        assertEquals("dev-desktop", byTitle.single().clientId)
+        assertEquals(listOf("https://kotlinlang.org/docs/coroutines.html"), byTitle.single().tabs.map { it.url })
+
+        val byUrl = filterSyncedDevices(all, "modafox-browser")
+        assertEquals(1, byUrl.size)
+        assertEquals(listOf("GitHub Issues"), byUrl.single().tabs.map { it.title })
+
+        val byDeviceName = filterSyncedDevices(all, "laptop")
+        assertEquals(1, byDeviceName.size)
+        assertEquals(2, byDeviceName.single().tabs.size)
+
+        assertTrue(filterSyncedDevices(all, "nonexistent-query").isEmpty())
+    }
+
+    @Test
+    fun removeRemoteTab_dropsMatchingTabAndEmptyDevice() {
+        val desktop = SyncedDeviceTabs(
+            clientId = "dev-desktop",
+            clientName = "Work Laptop",
+            deviceType = DeviceType.DESKTOP,
+            lastModifiedMs = 200L,
+            tabs = listOf(
+                SyncedTabItem("One", "https://one.example.com", null, 200L),
+                SyncedTabItem("Two", "https://two.example.com", null, 150L)
+            )
+        )
+        val phone = SyncedDeviceTabs(
+            clientId = "dev-phone",
+            clientName = "Pixel 9",
+            deviceType = DeviceType.MOBILE,
+            lastModifiedMs = 100L,
+            tabs = listOf(
+                SyncedTabItem("Only", "https://only.example.com", null, 100L)
+            )
+        )
+
+        val afterDesktopClose = removeRemoteTab(listOf(desktop, phone), "dev-desktop", "https://one.example.com")
+        assertEquals(2, afterDesktopClose.size)
+        assertEquals(listOf("https://two.example.com"), afterDesktopClose.first().tabs.map { it.url })
+
+        val afterPhoneClose = removeRemoteTab(afterDesktopClose, "dev-phone", "https://only.example.com")
+        assertEquals(1, afterPhoneClose.size)
+        assertEquals("dev-desktop", afterPhoneClose.single().clientId)
     }
 }

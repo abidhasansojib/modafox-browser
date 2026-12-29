@@ -29,8 +29,8 @@ class SyncWorker(
         }
         val prefs = SyncStorage.loadSyncPreferences(applicationContext, profileId)
         val shouldSyncData = prefs.frequency != SyncFrequency.MANUAL && prefs.enabledEngines().isNotEmpty()
-        val shouldPollSendTab = prefs.sendTabEnabled
-        if (!shouldSyncData && !shouldPollSendTab) {
+        val shouldPollCommands = prefs.sendTabEnabled || prefs.tabsEnabled
+        if (!shouldSyncData && !shouldPollCommands) {
             return Result.success()
         }
 
@@ -44,7 +44,7 @@ class SyncWorker(
             SyncRunOutcome(succeeded = true)
         }
 
-        if (!outcome.authError && shouldPollSendTab) {
+        if (!outcome.authError && shouldPollCommands) {
             val received = SyncAccountManager.pollIncomingCommands(applicationContext, profileId)
             if (received.isNotEmpty()) {
                 SendTabNotifications.showReceivedTabs(applicationContext, received)
@@ -83,8 +83,8 @@ class SyncWorker(
             val summary = SyncStorage.loadProfileSummary(app, profileId)
             val prefs = SyncStorage.loadSyncPreferences(app, profileId)
             val shouldSyncData = prefs.frequency != SyncFrequency.MANUAL && prefs.enabledEngines().isNotEmpty()
-            val shouldPollSendTab = prefs.sendTabEnabled
-            if (!summary.isSignedIn || summary.hasAuthIssues || (!shouldSyncData && !shouldPollSendTab)) {
+            val shouldPollCommands = prefs.sendTabEnabled || prefs.tabsEnabled
+            if (!summary.isSignedIn || summary.hasAuthIssues || (!shouldSyncData && !shouldPollCommands)) {
                 workManager.cancelUniqueWork(workName)
                 return
             }

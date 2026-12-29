@@ -352,6 +352,39 @@ object TabSessionManager {
         }
     }
 
+    fun removeSavedTabsByUrl(context: Context, profileId: String, urls: Set<String>): Int {
+        if (urls.isEmpty()) return 0
+        invalidatePreload()
+        val appContext = context.applicationContext
+        val normalized = urls.mapTo(HashSet()) { it.trim() }.filter { it.isNotEmpty() }
+        if (normalized.isEmpty()) return 0
+        return runOnWriter(0) {
+            val writable = db(appContext).writableDatabase
+            var removed = 0
+            writable.beginTransaction()
+            try {
+                for (url in normalized) {
+                    removed += writable.delete(
+                        TabDatabase.TABLE,
+                        "${TabDatabase.COL_PROFILE_ID} = ? AND ${TabDatabase.COL_URL} = ?",
+                        arrayOf(profileId, url)
+                    )
+                }
+                if (removed > 0) {
+                    writable.execSQL(
+                        "DELETE FROM ${TabDatabase.GROUPS_TABLE} WHERE ${TabDatabase.COL_GROUP_ID} NOT IN " +
+                            "(SELECT DISTINCT ${TabDatabase.COL_GROUP_ID} FROM ${TabDatabase.TABLE} " +
+                            "WHERE ${TabDatabase.COL_GROUP_ID} IS NOT NULL)"
+                    )
+                }
+                writable.setTransactionSuccessful()
+            } finally {
+                writable.endTransaction()
+            }
+            removed
+        }
+    }
+
     fun awaitPendingWrites() {
         if (Thread.currentThread() === writerThread) return
         runQuietly { writer.submit(Runnable {}).get(PENDING_WRITE_TIMEOUT_MS, TimeUnit.MILLISECONDS) }

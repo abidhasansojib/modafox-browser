@@ -2304,8 +2304,8 @@
     <string name="sync_manage_account_summary">Sicherheit, Passwort und Kontoeinstellungen</string>
     <string name="sync_sign_out_row_summary">Dieses Profil vom Mozilla-Konto trennen</string>
     <string name="sync_sign_out_dialog_title">Von Firefox Sync abmelden?</string>
-    <string name="sync_sign_out_dialog_message">Deine lokalen Lesezeichen und der Verlauf bleiben auf diesem Gerät erhalten.</string>
-    <string name="sync_sign_out_dialog_message_email">Von %s abmelden? Deine lokalen Lesezeichen und der Verlauf bleiben auf diesem Gerät erhalten.</string>
+    <string name="sync_sign_out_dialog_message">Deine lokalen Lesezeichen, der Verlauf, Passwörter, Zahlungsmethoden und Adressen bleiben auf diesem Gerät erhalten.</string>
+    <string name="sync_sign_out_dialog_message_email">Von %s abmelden? Deine lokalen Lesezeichen, der Verlauf, Passwörter, Zahlungsmethoden und Adressen bleiben auf diesem Gerät erhalten.</string>
     <string name="sync_this_device_badge">Dieses Gerät</string>
     <string name="sync_device_type_desktop">Desktop</string>
     <string name="sync_device_type_mobile">Mobilgerät</string>
@@ -2365,6 +2365,11 @@
     <string name="sync_synced_tabs_empty_title">Noch keine synchronisierten Tabs</string>
     <string name="sync_synced_tabs_empty_summary">Öffne Tabs in Firefox auf deinem Computer oder einem anderen Gerät und tippe auf Jetzt synchronisieren.</string>
     <string name="sync_synced_tabs_open_all">Alle öffnen</string>
+    <string name="sync_synced_tabs_search_hint">Synchronisierte Tabs durchsuchen</string>
+    <string name="sync_synced_tabs_search_empty">Keine passenden synchronisierten Tabs</string>
+    <string name="sync_close_remote_tab_desc">Tab auf %s schließen</string>
+    <string name="sync_close_remote_tab_sent">Tab auf %s geschlossen</string>
+    <string name="sync_close_remote_tab_failed">Tab auf %s konnte nicht geschlossen werden</string>
     <string name="sync_devices_manage_action">Verwalten</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d Tab</item>
@@ -2537,4 +2542,6 @@
     <string name="autofill_address_prompt_update_title">Adresse aktualisieren?</string>
     <string name="autofill_address_select_title">Gespeicherte Adresse verwenden</string>
     <string name="autofill_addresses_manage_action">Adressen verwalten</string>
+    <string name="autofill_saved_count">%d gespeichert</string>
+    <string name="autofill_address_copied">Adresse kopiert</string>
 </resources>

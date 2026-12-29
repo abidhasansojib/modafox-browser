@@ -2377,8 +2377,8 @@
     <string name="sync_manage_account_summary">Security, password, and account settings</string>
     <string name="sync_sign_out_row_summary">Disconnect this profile from Mozilla Account</string>
     <string name="sync_sign_out_dialog_title">Sign out of Firefox Sync?</string>
-    <string name="sync_sign_out_dialog_message">Your local bookmarks and history will stay on this device.</string>
-    <string name="sync_sign_out_dialog_message_email">Sign out of %s? Your local bookmarks and history will stay on this device.</string>
+    <string name="sync_sign_out_dialog_message">Your local bookmarks, history, passwords, payment methods, and addresses will stay on this device.</string>
+    <string name="sync_sign_out_dialog_message_email">Sign out of %s? Your local bookmarks, history, passwords, payment methods, and addresses will stay on this device.</string>
     <string name="sync_this_device_badge">This device</string>
     <string name="sync_device_type_desktop">Desktop</string>
     <string name="sync_device_type_mobile">Mobile</string>
@@ -2438,6 +2438,11 @@
     <string name="sync_synced_tabs_empty_title">No synced tabs yet</string>
     <string name="sync_synced_tabs_empty_summary">Open tabs in Firefox on your computer or another device, then tap Sync now.</string>
     <string name="sync_synced_tabs_open_all">Open all</string>
+    <string name="sync_synced_tabs_search_hint">Search synced tabs</string>
+    <string name="sync_synced_tabs_search_empty">No matching synced tabs</string>
+    <string name="sync_close_remote_tab_desc">Close tab on %s</string>
+    <string name="sync_close_remote_tab_sent">Closed tab on %s</string>
+    <string name="sync_close_remote_tab_failed">Couldn\'t close tab on %s</string>
     <string name="sync_devices_manage_action">Manage</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d tab</item>
@@ -2610,4 +2615,6 @@
     <string name="autofill_address_prompt_update_title">Update address?</string>
     <string name="autofill_address_select_title">Use saved address</string>
     <string name="autofill_addresses_manage_action">Manage addresses</string>
+    <string name="autofill_saved_count">%d saved</string>
+    <string name="autofill_address_copied">Address copied</string>
 </resources>

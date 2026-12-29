@@ -1187,6 +1187,19 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     private fun startForegroundSendTabPoller() {
         lifecycleScope.launch {
             repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+                launch {
+                    org.modafox.browser.sync.SyncAccountManager.drainPendingRemoteCloseRequests()
+                        .forEach(::applyRemoteTabsCloseRequest)
+                    org.modafox.browser.sync.SyncAccountManager.remoteTabsCloseRequests.collect { request ->
+                        if (isFinishing || isDestroyed) return@collect
+                        val pending = org.modafox.browser.sync.SyncAccountManager.drainPendingRemoteCloseRequests()
+                        if (pending.isNotEmpty()) {
+                            pending.forEach(::applyRemoteTabsCloseRequest)
+                        } else {
+                            applyRemoteTabsCloseRequest(request)
+                        }
+                    }
+                }
                 org.modafox.browser.sync.SyncAccountManager.fallbackReceivedTabs.collect { received ->
                     if (received.isEmpty() || isFinishing || isDestroyed) return@collect
                     val first = received.first()
@@ -1205,6 +1218,24 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                     }
                 }
             }
+        }
+    }
+
+    private fun applyRemoteTabsCloseRequest(request: org.modafox.browser.sync.RemoteTabsCloseRequest) {
+        if (request.urls.isEmpty() || isFinishing || isDestroyed) return
+        val targets = request.urls.mapTo(HashSet()) { it.trim() }
+        var closedAny = false
+        for (index in tabManager.tabs.indices.reversed()) {
+            val tab = tabManager.tabs.getOrNull(index) ?: continue
+            if (tab.isIncognito || tab.profileId != request.profileId) continue
+            val candidateUrl = tab.webView.url?.trim().takeUnless { it.isNullOrEmpty() } ?: tab.url.trim()
+            if (candidateUrl in targets || tab.url.trim() in targets) {
+                onTabClosed(index, allowEmpty = uiState.tabSwitcherOpen)
+                closedAny = true
+            }
+        }
+        if (closedAny) {
+            saveTabs()
         }
     }
 

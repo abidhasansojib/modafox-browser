@@ -2415,8 +2415,8 @@
     <string name="sync_manage_account_summary">Безопасность, пароль и настройки аккаунта</string>
     <string name="sync_sign_out_row_summary">Отключить этот профиль от аккаунта Mozilla</string>
     <string name="sync_sign_out_dialog_title">Выйти из Firefox Sync?</string>
-    <string name="sync_sign_out_dialog_message">Локальные закладки и история останутся на этом устройстве.</string>
-    <string name="sync_sign_out_dialog_message_email">Выйти из %s? Локальные закладки и история останутся на этом устройстве.</string>
+    <string name="sync_sign_out_dialog_message">Локальные закладки, история, пароли, способы оплаты и адреса останутся на этом устройстве.</string>
+    <string name="sync_sign_out_dialog_message_email">Выйти из %s? Локальные закладки, история, пароли, способы оплаты и адреса останутся на этом устройстве.</string>
     <string name="sync_this_device_badge">Это устройство</string>
     <string name="sync_device_type_desktop">Компьютер</string>
     <string name="sync_device_type_mobile">Телефон</string>
@@ -2476,6 +2476,11 @@
     <string name="sync_synced_tabs_empty_title">Пока нет синхронизированных вкладок</string>
     <string name="sync_synced_tabs_empty_summary">Откройте вкладки в Firefox на компьютере или другом устройстве и нажмите «Синхронизировать сейчас».</string>
     <string name="sync_synced_tabs_open_all">Открыть все</string>
+    <string name="sync_synced_tabs_search_hint">Поиск синхронизированных вкладок</string>
+    <string name="sync_synced_tabs_search_empty">Подходящих синхронизированных вкладок нет</string>
+    <string name="sync_close_remote_tab_desc">Закрыть вкладку на %s</string>
+    <string name="sync_close_remote_tab_sent">Вкладка закрыта на %s</string>
+    <string name="sync_close_remote_tab_failed">Не удалось закрыть вкладку на %s</string>
     <string name="sync_devices_manage_action">Управление</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d вкладка</item>
@@ -2650,4 +2655,6 @@
     <string name="autofill_address_prompt_update_title">Обновить адрес?</string>
     <string name="autofill_address_select_title">Использовать сохранённый адрес</string>
     <string name="autofill_addresses_manage_action">Управление адресами</string>
+    <string name="autofill_saved_count">Сохранено: %d</string>
+    <string name="autofill_address_copied">Адрес скопирован</string>
 </resources>

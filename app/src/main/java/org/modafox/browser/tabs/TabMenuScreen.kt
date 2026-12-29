@@ -41,6 +41,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
@@ -920,6 +922,12 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                                 )
                                 dismissMenu(ensureTabIfAllClosed = false)
                             }
+                        },
+                        onShowMessage = { message, isError ->
+                            showToast(
+                                message = message,
+                                icon = if (isError) Icons.Rounded.ErrorOutline else Icons.Rounded.Devices
+                            )
                         },
                         modifier = Modifier.fillMaxSize()
                     )
