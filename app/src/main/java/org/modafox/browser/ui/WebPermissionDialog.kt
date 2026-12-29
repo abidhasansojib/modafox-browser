@@ -1,10 +1,10 @@
 package org.modafox.browser.ui
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,7 +34,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,7 +52,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
-import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 enum class WebPermissionKind {
@@ -118,13 +117,25 @@ internal fun WebPermissionDialog(
     }
 
     val showPersistentOptions = request.canRemember && !request.isIncognito
+    val cardContainer = if (colors.cardBackground == colors.background) {
+        colors.surfaceVariant.copy(alpha = 0.6f)
+    } else {
+        colors.cardBackground
+    }
 
     ModalBottomSheet(
         onDismissRequest = { finishDeny(false) },
         sheetState = sheetState,
-        containerColor = colors.popupBackground,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = colors.background,
         contentWindowInsets = { ModaFoxSheetWindowInsets },
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.secondaryText.copy(alpha = 0.4f)) }
+        dragHandle = {
+            BottomSheetDefaults.DragHandle(
+                width = 36.dp,
+                height = 4.dp,
+                color = colors.secondaryText.copy(alpha = 0.35f)
+            )
+        }
     ) {
         ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
 
@@ -145,19 +156,19 @@ internal fun WebPermissionDialog(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(colors.primary.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = colors.primary.copy(alpha = 0.14f),
+                        modifier = Modifier.size(46.dp)
                     ) {
-                        Icon(
-                            imageVector = iconForPermission(request.kind),
-                            contentDescription = null,
-                            tint = colors.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = iconForPermission(request.kind),
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
                     }
 
                     Column(
@@ -167,8 +178,9 @@ internal fun WebPermissionDialog(
                         Text(
                             text = request.title,
                             color = colors.onSurface,
-                            fontSize = 17.sp,
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.SemiBold,
+                            letterSpacing = (-0.2).sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -197,9 +209,9 @@ internal fun WebPermissionDialog(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
+                                        .clip(CircleShape)
                                         .background(colors.primary.copy(alpha = 0.14f))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
                                 )
                             }
                         }
@@ -210,20 +222,19 @@ internal fun WebPermissionDialog(
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.dialogSectionBackground,
-                    border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.7f))
+                    shape = RoundedCornerShape(20.dp),
+                    color = cardContainer
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(14.dp),
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Text(
                             text = request.message,
                             color = colors.onSurface,
-                            fontSize = 14.sp,
+                            fontSize = 14.5.sp,
                             lineHeight = 20.sp
                         )
                         Text(
@@ -235,8 +246,8 @@ internal fun WebPermissionDialog(
                                 }
                             ),
                             color = colors.secondaryText,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp
+                            fontSize = 12.5.sp,
+                            lineHeight = 17.sp
                         )
                     }
                 }
@@ -248,37 +259,42 @@ internal fun WebPermissionDialog(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.primary,
                         contentColor = colors.onPrimary
-                    )
+                    ),
+                    contentPadding = PaddingValues(horizontal = 18.dp)
                 ) {
                     Text(
                         text = stringResource(
                             if (showPersistentOptions) R.string.perm_action_allow_once
                             else R.string.action_allow
                         ),
-                        fontSize = 14.sp,
+                        fontSize = 14.5.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
 
                 if (showPersistentOptions) {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
+                    Spacer(Modifier.height(10.dp))
+                    Button(
                         onClick = { finishAllow(true) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, colors.divider)
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primary.copy(alpha = 0.14f),
+                            contentColor = colors.primary
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.perm_action_always_allow),
-                            color = colors.onSurface,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
 
@@ -292,7 +308,7 @@ internal fun WebPermissionDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(44.dp),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = CircleShape
                         ) {
                             Text(
                                 text = stringResource(R.string.action_deny),
@@ -306,7 +322,7 @@ internal fun WebPermissionDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(44.dp),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = CircleShape
                         ) {
                             Text(
                                 text = stringResource(R.string.perm_action_block),
@@ -317,20 +333,24 @@ internal fun WebPermissionDialog(
                         }
                     }
                 } else {
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedButton(
+                    Spacer(Modifier.height(10.dp))
+                    Button(
                         onClick = { finishDeny(false) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, colors.divider)
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = cardContainer,
+                            contentColor = colors.onSurface
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                        contentPadding = PaddingValues(horizontal = 18.dp)
                     ) {
                         Text(
                             text = stringResource(R.string.action_deny),
-                            color = colors.onSurface,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium
+                            fontSize = 14.5.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
