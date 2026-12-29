@@ -25,6 +25,7 @@ object ProfileWiper {
             SitePermissionManager.removeProfile(app, profileId)
             ProfileExtensions.forget(app, profileId)
             org.modafox.browser.passwords.PasswordRepository.wipeProfile(app, profileId)
+            org.modafox.browser.autofill.AutofillRepository.wipeProfile(app, profileId)
             org.modafox.browser.sync.SyncAccountManager.forgetProfile(app, profileId)
             if (keepDownloads) ModaFoxDownloadManager.reassignProfile(app, profileId)
             else ModaFoxDownloadManager.removeProfileDownloads(app, profileId)

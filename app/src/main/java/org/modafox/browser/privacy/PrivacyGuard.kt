@@ -251,8 +251,9 @@ object PrivacyGuard {
     private fun applyScreenGuard(activity: Activity) {
         val blockSetting = prefs(activity).getBoolean(PrivacyPrefs.SCREENSHOT_BLOCKING, PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING)
         val isIncognitoVisible = (activity as? org.modafox.browser.browser.MainActivity)?.uiState?.isIncognito == true
-        val isPasswordsScreen = activity is org.modafox.browser.passwords.PasswordsActivity
-        if (blockSetting || isIncognitoVisible || isPasswordsScreen) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        val isSensitiveVault = activity is org.modafox.browser.passwords.PasswordsActivity ||
+            activity is org.modafox.browser.autofill.PaymentMethodsActivity
+        if (blockSetting || isIncognitoVisible || isSensitiveVault) activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 

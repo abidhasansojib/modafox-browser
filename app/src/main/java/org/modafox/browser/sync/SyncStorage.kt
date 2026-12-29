@@ -214,6 +214,8 @@ internal object SyncStorage {
                     historyEnabled = obj.optBoolean("history", true),
                     tabsEnabled = obj.optBoolean("tabs", true),
                     passwordsEnabled = obj.optBoolean("passwords", true),
+                    creditCardsEnabled = obj.optBoolean("creditcards", true),
+                    addressesEnabled = obj.optBoolean("addresses", true),
                     sendTabEnabled = obj.optBoolean("sendTab", true),
                     frequency = SyncFrequency.fromName(obj.optString("frequency", SyncFrequency.HOURS_1.name)),
                     wifiOnly = obj.optBoolean("wifiOnly", false)
@@ -231,6 +233,8 @@ internal object SyncStorage {
             .put("history", syncPrefs.historyEnabled)
             .put("tabs", syncPrefs.tabsEnabled)
             .put("passwords", syncPrefs.passwordsEnabled)
+            .put("creditcards", syncPrefs.creditCardsEnabled)
+            .put("addresses", syncPrefs.addressesEnabled)
             .put("sendTab", syncPrefs.sendTabEnabled)
             .put("frequency", syncPrefs.frequency.name)
             .put("wifiOnly", syncPrefs.wifiOnly)

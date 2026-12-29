@@ -64,6 +64,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Cookie
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -273,6 +274,8 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.sync_toggle_history_title, R.string.sync_toggle_history_summary, R.string.sync_section_data, icon = Icons.Filled.History)
         item(R.string.sync_toggle_tabs_title, R.string.sync_toggle_tabs_summary, R.string.sync_section_data, icon = Icons.Filled.Tab)
         item(R.string.sync_toggle_passwords_title, R.string.sync_toggle_passwords_summary, R.string.sync_section_data, icon = Icons.Filled.Password)
+        item(R.string.sync_toggle_credit_cards_title, R.string.sync_toggle_credit_cards_summary, R.string.sync_section_data, icon = Icons.Filled.CreditCard)
+        item(R.string.sync_toggle_addresses_title, R.string.sync_toggle_addresses_summary, R.string.sync_section_data, icon = Icons.Filled.Home)
         item(R.string.sync_toggle_send_tab_title, R.string.sync_toggle_send_tab_summary, R.string.sync_section_data, icon = Icons.Filled.DesktopWindows)
         item(R.string.sync_frequency_title, R.string.sync_section_device_account, icon = Icons.Filled.Timer)
         item(R.string.sync_wifi_only_title, R.string.sync_wifi_only_summary, icon = Icons.Filled.Wifi)
@@ -451,6 +454,8 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
 
     page(DEST_PASSWORDS, R.string.privacy_section_passwords_autofill, Icons.Filled.Key) {
         item(R.string.passwords_title, R.string.passwords_settings_summary, R.string.passwords_title, icon = Icons.Filled.Key)
+        item(R.string.autofill_cards_title, R.string.autofill_cards_settings_summary, R.string.passwords_title, icon = Icons.Filled.CreditCard)
+        item(R.string.autofill_addresses_title, R.string.autofill_addresses_settings_summary, R.string.passwords_title, icon = Icons.Filled.Home)
         item(
             R.string.password_autofill_mode_title,
             section = R.string.password_autofill_mode_title,
@@ -465,6 +470,8 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.passwords_save_toggle_title, R.string.passwords_save_toggle_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.Lock)
         item(R.string.passwords_autofill_toggle_title, R.string.passwords_autofill_toggle_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.VerifiedUser)
         item(R.string.passwords_require_auth_title, R.string.passwords_require_auth_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.Fingerprint)
+        item(R.string.autofill_cards_toggle_title, R.string.autofill_cards_toggle_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.CreditCard)
+        item(R.string.autofill_addresses_toggle_title, R.string.autofill_addresses_toggle_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.Home)
         if (ModaFoxAutofill.isSupported(context)) {
             item(R.string.autofill_service_title, section = R.string.password_autofill_mode_title, icon = Icons.Filled.ManageAccounts)
         }

@@ -107,6 +107,10 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     private var httpsOnlyRequest by mutableStateOf<HttpsOnlyRequest?>(null)
     private var loginSaveRequest by mutableStateOf<org.modafox.browser.passwords.LoginSavePromptRequest?>(null)
     private var loginSelectRequest by mutableStateOf<org.modafox.browser.passwords.LoginSelectPromptRequest?>(null)
+    private var creditCardSaveRequest by mutableStateOf<org.modafox.browser.autofill.CreditCardSavePromptRequest?>(null)
+    private var creditCardSelectRequest by mutableStateOf<org.modafox.browser.autofill.CreditCardSelectPromptRequest?>(null)
+    private var addressSaveRequest by mutableStateOf<org.modafox.browser.autofill.AddressSavePromptRequest?>(null)
+    private var addressSelectRequest by mutableStateOf<org.modafox.browser.autofill.AddressSelectPromptRequest?>(null)
     private var isFullscreen by mutableStateOf(false)
     private var fullscreenCallback: CustomViewCallback? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -263,6 +267,38 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                             hideStatusBar = hideStatusBar,
                             hideSystemNavigation = hideSystemNavigation,
                             onDismiss = { if (loginSelectRequest === req) loginSelectRequest = null }
+                        )
+                    }
+                    creditCardSaveRequest?.let { req ->
+                        org.modafox.browser.autofill.SaveCreditCardPromptSheet(
+                            request = req,
+                            hideStatusBar = hideStatusBar,
+                            hideSystemNavigation = hideSystemNavigation,
+                            onDismiss = { if (creditCardSaveRequest === req) creditCardSaveRequest = null }
+                        )
+                    }
+                    creditCardSelectRequest?.let { req ->
+                        org.modafox.browser.autofill.SelectCreditCardPromptSheet(
+                            request = req,
+                            hideStatusBar = hideStatusBar,
+                            hideSystemNavigation = hideSystemNavigation,
+                            onDismiss = { if (creditCardSelectRequest === req) creditCardSelectRequest = null }
+                        )
+                    }
+                    addressSaveRequest?.let { req ->
+                        org.modafox.browser.autofill.SaveAddressPromptSheet(
+                            request = req,
+                            hideStatusBar = hideStatusBar,
+                            hideSystemNavigation = hideSystemNavigation,
+                            onDismiss = { if (addressSaveRequest === req) addressSaveRequest = null }
+                        )
+                    }
+                    addressSelectRequest?.let { req ->
+                        org.modafox.browser.autofill.SelectAddressPromptSheet(
+                            request = req,
+                            hideStatusBar = hideStatusBar,
+                            hideSystemNavigation = hideSystemNavigation,
+                            onDismiss = { if (addressSelectRequest === req) addressSelectRequest = null }
                         )
                     }
                     ConfirmDialogHost(confirmDialogConfig, hideStatusBar, hideSystemNavigation) { confirmDialogConfig = null }
@@ -533,6 +569,157 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                 )
             }
         }
+        view.creditCardSaveHandler = { options, onConfirm, onDismiss ->
+            val profileId = org.modafox.browser.profiles.ActiveProfile.id(this)
+            val firstOption = options.firstOrNull()
+            val entry = firstOption?.value
+            if (isFinishing ||
+                isDestroyed ||
+                firstOption == null ||
+                entry == null ||
+                !org.modafox.browser.autofill.AutofillPrefs.shouldEnableBuiltInCards(this) ||
+                org.modafox.browser.autofill.AutofillRepository.isTemporaryProfile(this, profileId)
+            ) {
+                onDismiss()
+            } else {
+                lifecycleScope.launch {
+                    val digits = org.modafox.browser.autofill.AutofillVaultStorage.normalizeCardNumber(entry.number.orEmpty())
+                    val existing = if (digits.length >= 12) {
+                        org.modafox.browser.autofill.AutofillRepository.listCreditCards(applicationContext, profileId)
+                            .firstOrNull { org.modafox.browser.autofill.AutofillVaultStorage.normalizeCardNumber(it.cardNumber) == digits }
+                    } else null
+                    if (isFinishing || isDestroyed) {
+                        onDismiss()
+                        return@launch
+                    }
+                    creditCardSaveRequest?.onDismiss?.invoke()
+                    creditCardSaveRequest = org.modafox.browser.autofill.CreditCardSavePromptRequest(
+                        id = System.nanoTime().toString(),
+                        option = firstOption,
+                        isUpdate = existing != null,
+                        existingGuid = existing?.guid ?: entry.guid,
+                        onConfirm = onConfirm,
+                        onDismiss = onDismiss
+                    )
+                }
+            }
+        }
+        view.creditCardSelectHandler = { options, onConfirm, onDismiss ->
+            val profileId = org.modafox.browser.profiles.ActiveProfile.id(this)
+            if (isFinishing ||
+                isDestroyed ||
+                options.isEmpty() ||
+                !org.modafox.browser.autofill.AutofillPrefs.shouldEnableBuiltInCards(this) ||
+                org.modafox.browser.autofill.AutofillRepository.isTemporaryProfile(this, profileId)
+            ) {
+                onDismiss()
+            } else {
+                creditCardSelectRequest?.onDismiss?.invoke()
+                creditCardSelectRequest = org.modafox.browser.autofill.CreditCardSelectPromptRequest(
+                    id = System.nanoTime().toString(),
+                    options = options,
+                    onSelect = { chosen ->
+                        val guid = chosen.value.guid
+                        fun confirmAndTouch() {
+                            onConfirm(chosen)
+                            if (!guid.isNullOrBlank()) {
+                                lifecycleScope.launch {
+                                    org.modafox.browser.autofill.AutofillRepository.touchCreditCard(applicationContext, guid, profileId)
+                                }
+                            }
+                        }
+                        if (org.modafox.browser.privacy.DeviceAuthGate.isAuthenticationAvailable(this)) {
+                            lifecycleScope.launch {
+                                val authResult = org.modafox.browser.privacy.DeviceAuthGate.authenticate(
+                                    this@CustomTabActivity,
+                                    getString(R.string.autofill_card_auth_title),
+                                    getString(R.string.autofill_card_auth_subtitle)
+                                )
+                                if (authResult is org.modafox.browser.privacy.AuthGateResult.Success ||
+                                    authResult is org.modafox.browser.privacy.AuthGateResult.NotAvailable
+                                ) {
+                                    confirmAndTouch()
+                                } else {
+                                    onDismiss()
+                                }
+                            }
+                        } else {
+                            confirmAndTouch()
+                        }
+                    },
+                    onManageCards = {
+                        startActivity(Intent(this, org.modafox.browser.autofill.PaymentMethodsActivity::class.java))
+                    },
+                    onDismiss = onDismiss
+                )
+            }
+        }
+        view.addressSaveHandler = { options, onConfirm, onDismiss ->
+            val profileId = org.modafox.browser.profiles.ActiveProfile.id(this)
+            val firstOption = options.firstOrNull()
+            val entry = firstOption?.value
+            if (isFinishing ||
+                isDestroyed ||
+                firstOption == null ||
+                entry == null ||
+                !org.modafox.browser.autofill.AutofillPrefs.shouldEnableBuiltInAddresses(this) ||
+                org.modafox.browser.autofill.AutofillRepository.isTemporaryProfile(this, profileId)
+            ) {
+                onDismiss()
+            } else {
+                lifecycleScope.launch {
+                    val draft = org.modafox.browser.autofill.AutofillRepository.draftFromGecko(entry)
+                    val street = draft.streetAddress.trim().lowercase()
+                    val existing = if (street.isNotBlank()) {
+                        org.modafox.browser.autofill.AutofillRepository.listAddresses(applicationContext, profileId)
+                            .firstOrNull { it.streetAddress.trim().lowercase() == street }
+                    } else null
+                    if (isFinishing || isDestroyed) {
+                        onDismiss()
+                        return@launch
+                    }
+                    addressSaveRequest?.onDismiss?.invoke()
+                    addressSaveRequest = org.modafox.browser.autofill.AddressSavePromptRequest(
+                        id = System.nanoTime().toString(),
+                        option = firstOption,
+                        isUpdate = existing != null,
+                        existingGuid = existing?.guid ?: entry.guid,
+                        onConfirm = onConfirm,
+                        onDismiss = onDismiss
+                    )
+                }
+            }
+        }
+        view.addressSelectHandler = { options, onConfirm, onDismiss ->
+            val profileId = org.modafox.browser.profiles.ActiveProfile.id(this)
+            if (isFinishing ||
+                isDestroyed ||
+                options.isEmpty() ||
+                !org.modafox.browser.autofill.AutofillPrefs.shouldEnableBuiltInAddresses(this) ||
+                org.modafox.browser.autofill.AutofillRepository.isTemporaryProfile(this, profileId)
+            ) {
+                onDismiss()
+            } else {
+                addressSelectRequest?.onDismiss?.invoke()
+                addressSelectRequest = org.modafox.browser.autofill.AddressSelectPromptRequest(
+                    id = System.nanoTime().toString(),
+                    options = options,
+                    onSelect = { chosen ->
+                        onConfirm(chosen)
+                        val guid = chosen.value.guid
+                        if (!guid.isNullOrBlank()) {
+                            lifecycleScope.launch {
+                                org.modafox.browser.autofill.AutofillRepository.touchAddress(applicationContext, guid, profileId)
+                            }
+                        }
+                    },
+                    onManageAddresses = {
+                        startActivity(Intent(this, org.modafox.browser.autofill.AddressesActivity::class.java))
+                    },
+                    onDismiss = onDismiss
+                )
+            }
+        }
     }
 
     override fun onResume() {
@@ -569,6 +756,14 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         loginSaveRequest = null
         loginSelectRequest?.onDismiss?.invoke()
         loginSelectRequest = null
+        creditCardSaveRequest?.onDismiss?.invoke()
+        creditCardSaveRequest = null
+        creditCardSelectRequest?.onDismiss?.invoke()
+        creditCardSelectRequest = null
+        addressSaveRequest?.onDismiss?.invoke()
+        addressSaveRequest = null
+        addressSelectRequest?.onDismiss?.invoke()
+        addressSelectRequest = null
         filePathCallback?.onReceiveValue(null)
         webView?.destroy()
         webView = null

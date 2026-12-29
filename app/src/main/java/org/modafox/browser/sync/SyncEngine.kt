@@ -84,9 +84,12 @@ object SyncEngine {
             val syncHistory = "history" in requestedEngines
             val syncTabs = "tabs" in requestedEngines
             val syncPasswords = "passwords" in requestedEngines
+            val syncCreditCards = "creditcards" in requestedEngines
+            val syncAddresses = "addresses" in requestedEngines
             SyncAccountManager.setSyncingState(profileId, isSyncing = true, errorMessage = null)
             if (syncTabs) SyncAccountManager.setTabsSyncing(true)
             var pinnedPasswordSync = false
+            var pinnedAutofillSync = false
             try {
                 SyncViaductClient.ensureInitialized()
                 val places = if (syncBookmarks || syncHistory) {
@@ -99,10 +102,16 @@ object SyncEngine {
                     org.modafox.browser.passwords.PasswordRepository.beginSync(app, profileId)
                         .also { pinnedPasswordSync = it }
                 } else false
-                val effectiveRequested = if (syncPasswords && !passwordsReady) {
-                    requestedEngines.filterNot { it == "passwords" }
-                } else {
-                    requestedEngines
+                val autofillReady = if (syncCreditCards || syncAddresses) {
+                    org.modafox.browser.autofill.AutofillRepository.beginSync(app, profileId)
+                        .also { pinnedAutofillSync = it }
+                } else false
+                val effectiveRequested = requestedEngines.filter { engine ->
+                    when (engine) {
+                        "passwords" -> passwordsReady
+                        "creditcards", "addresses" -> autofillReady
+                        else -> true
+                    }
                 }
                 if (effectiveRequested.isEmpty()) {
                     SyncAccountManager.setSyncingState(profileId, isSyncing = false, errorMessage = null)
@@ -172,6 +181,14 @@ object SyncEngine {
                 if (syncPasswords && "passwords" in result.successful) {
                     org.modafox.browser.passwords.PasswordRepository.notifyChanged()
                 }
+                val syncedCards = syncCreditCards && "creditcards" in result.successful
+                val syncedAddresses = syncAddresses && "addresses" in result.successful
+                if (syncedCards || syncedAddresses) {
+                    org.modafox.browser.autofill.AutofillRepository.notifySynced(
+                        syncedCards = syncedCards,
+                        syncedAddresses = syncedAddresses
+                    )
+                }
 
                 val now = System.currentTimeMillis()
                 val failureMessage = when {
@@ -205,6 +222,9 @@ object SyncEngine {
             } finally {
                 if (pinnedPasswordSync) {
                     org.modafox.browser.passwords.PasswordRepository.endSync(profileId)
+                }
+                if (pinnedAutofillSync) {
+                    org.modafox.browser.autofill.AutofillRepository.endSync(profileId)
                 }
                 if (syncTabs) SyncAccountManager.setTabsSyncing(false)
             }

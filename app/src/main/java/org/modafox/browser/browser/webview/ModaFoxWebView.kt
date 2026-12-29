@@ -169,6 +169,10 @@ class ModaFoxWebView(
     var folderUploadHandler: ((directoryName: String, onResult: (Boolean) -> Unit) -> Unit)? = null
     var loginSaveHandler: ((options: List<org.mozilla.geckoview.Autocomplete.LoginSaveOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.LoginSaveOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
     var loginSelectHandler: ((options: List<org.mozilla.geckoview.Autocomplete.LoginSelectOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.LoginSelectOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var creditCardSaveHandler: ((options: List<org.mozilla.geckoview.Autocomplete.CreditCardSaveOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.CreditCardSaveOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var creditCardSelectHandler: ((options: List<org.mozilla.geckoview.Autocomplete.CreditCardSelectOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.CreditCardSelectOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var addressSaveHandler: ((options: List<org.mozilla.geckoview.Autocomplete.AddressSaveOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.AddressSaveOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var addressSelectHandler: ((options: List<org.mozilla.geckoview.Autocomplete.AddressSelectOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.AddressSelectOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
 
     @Volatile var rawUrl: String? = null
         private set
@@ -1931,6 +1935,82 @@ class ModaFoxWebView(
             request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.LoginSelectOption>
         ): GeckoResult<PromptResponse> {
             val handler = loginSelectHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onCreditCardSave(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.CreditCardSaveOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = creditCardSaveHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onCreditCardSelect(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.CreditCardSelectOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = creditCardSelectHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onAddressSave(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.AddressSaveOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = addressSaveHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onAddressSelect(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.AddressSelectOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = addressSelectHandler
             val options = request.options.toList()
             if (isPrivate || handler == null || options.isEmpty()) {
                 return GeckoResult.fromValue(request.dismiss())

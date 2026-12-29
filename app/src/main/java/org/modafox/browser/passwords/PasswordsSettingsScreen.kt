@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ManageAccounts
@@ -30,6 +32,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
+import org.modafox.browser.autofill.AddressesActivity
+import org.modafox.browser.autofill.AutofillPrefs
+import org.modafox.browser.autofill.PaymentMethodsActivity
 import org.modafox.browser.browser.webview.ModaFoxAutofill
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.privacy.DeviceAuthGate
@@ -60,6 +65,8 @@ fun PasswordsSettingsPane(activity: SettingsActivity) {
     var savePasswords by remember { mutableStateOf(PasswordPrefs.isSavePasswordsEnabled(activity)) }
     var autofillPasswords by remember { mutableStateOf(PasswordPrefs.isAutofillPasswordsEnabled(activity)) }
     var requireAuthToAutofill by remember { mutableStateOf(PasswordPrefs.isRequireAuthToAutofill(activity)) }
+    var saveAutofillCards by remember { mutableStateOf(AutofillPrefs.isSaveAutofillCardsEnabled(activity)) }
+    var saveAutofillAddresses by remember { mutableStateOf(AutofillPrefs.isSaveAutofillAddressesEnabled(activity)) }
     var autofillServiceActive by remember { mutableStateOf(ModaFoxAutofill.hasService(activity)) }
     var modeDialogOpen by remember { mutableStateOf(false) }
 
@@ -69,6 +76,8 @@ fun PasswordsSettingsPane(activity: SettingsActivity) {
         savePasswords = PasswordPrefs.isSavePasswordsEnabled(activity)
         autofillPasswords = PasswordPrefs.isAutofillPasswordsEnabled(activity)
         requireAuthToAutofill = PasswordPrefs.isRequireAuthToAutofill(activity)
+        saveAutofillCards = AutofillPrefs.isSaveAutofillCardsEnabled(activity)
+        saveAutofillAddresses = AutofillPrefs.isSaveAutofillAddressesEnabled(activity)
     }
 
     val colors = LocalModaFoxColors.current
@@ -98,6 +107,28 @@ fun PasswordsSettingsPane(activity: SettingsActivity) {
                 showChevron = true,
                 onClick = {
                     activity.startActivity(Intent(activity, PasswordsActivity::class.java))
+                }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.CreditCard,
+                title = stringResource(R.string.autofill_cards_title),
+                summary = stringResource(R.string.autofill_cards_settings_summary),
+                colors = colors,
+                showChevron = true,
+                onClick = {
+                    activity.startActivity(Intent(activity, PaymentMethodsActivity::class.java))
+                }
+            )
+            RowDivider(colors.divider)
+            SettingsRow(
+                icon = Icons.Filled.Home,
+                title = stringResource(R.string.autofill_addresses_title),
+                summary = stringResource(R.string.autofill_addresses_settings_summary),
+                colors = colors,
+                showChevron = true,
+                onClick = {
+                    activity.startActivity(Intent(activity, AddressesActivity::class.java))
                 }
             )
         }
@@ -156,6 +187,34 @@ fun PasswordsSettingsPane(activity: SettingsActivity) {
                         trailing = { ModaFoxSwitch(checked = requireAuthToAutofill) }
                     )
                 }
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = Icons.Filled.CreditCard,
+                    title = stringResource(R.string.autofill_cards_toggle_title),
+                    summary = stringResource(R.string.autofill_cards_toggle_summary),
+                    colors = colors,
+                    onClick = {
+                        val next = !saveAutofillCards
+                        AutofillPrefs.setSaveAutofillCardsEnabled(activity, next)
+                        saveAutofillCards = next
+                        ModaFoxGecko.applyPasswordPrefs(activity)
+                    },
+                    trailing = { ModaFoxSwitch(checked = saveAutofillCards) }
+                )
+                RowDivider(colors.divider)
+                SettingsRow(
+                    icon = Icons.Filled.Home,
+                    title = stringResource(R.string.autofill_addresses_toggle_title),
+                    summary = stringResource(R.string.autofill_addresses_toggle_summary),
+                    colors = colors,
+                    onClick = {
+                        val next = !saveAutofillAddresses
+                        AutofillPrefs.setSaveAutofillAddressesEnabled(activity, next)
+                        saveAutofillAddresses = next
+                        ModaFoxGecko.applyPasswordPrefs(activity)
+                    },
+                    trailing = { ModaFoxSwitch(checked = saveAutofillAddresses) }
+                )
             }
             if (externalActive) {
                 RowDivider(colors.divider)

@@ -313,6 +313,20 @@
             android:parentActivityName=".browser.MainActivity" />
 
         <activity
+            android:name=".autofill.PaymentMethodsActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
+            android:name=".autofill.AddressesActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
             android:name=".privacy.DeleteBrowsingDataActivity"
             android:exported="false"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"

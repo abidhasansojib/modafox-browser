@@ -585,6 +585,38 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onDismiss = { if (state.loginSelectRequest === req) state.loginSelectRequest = null }
             )
         }
+        state.creditCardSaveRequest?.let { req ->
+            org.modafox.browser.autofill.SaveCreditCardPromptSheet(
+                request = req,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onDismiss = { if (state.creditCardSaveRequest === req) state.creditCardSaveRequest = null }
+            )
+        }
+        state.creditCardSelectRequest?.let { req ->
+            org.modafox.browser.autofill.SelectCreditCardPromptSheet(
+                request = req,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onDismiss = { if (state.creditCardSelectRequest === req) state.creditCardSelectRequest = null }
+            )
+        }
+        state.addressSaveRequest?.let { req ->
+            org.modafox.browser.autofill.SaveAddressPromptSheet(
+                request = req,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onDismiss = { if (state.addressSaveRequest === req) state.addressSaveRequest = null }
+            )
+        }
+        state.addressSelectRequest?.let { req ->
+            org.modafox.browser.autofill.SelectAddressPromptSheet(
+                request = req,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onDismiss = { if (state.addressSelectRequest === req) state.addressSelectRequest = null }
+            )
+        }
         state.tabStripNewGroupTabId?.let { tabId ->
             org.modafox.browser.tabs.TabGroupEditorDialog(
                 title = stringResource(R.string.tab_group_new),
