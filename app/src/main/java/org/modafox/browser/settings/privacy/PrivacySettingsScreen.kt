@@ -9,13 +9,10 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.HideImage
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.ManageAccounts
-import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.PhonelinkLock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
@@ -60,9 +57,6 @@ fun PrivacySettingsScreen(
     onClipboardClearConfirmed: (Int) -> Unit,
     onSecureDnsModeConfirmed: (String) -> Unit,
     onSecureDnsProviderConfirmed: (provider: String, customUrl: String) -> Unit,
-    onAutofillClick: () -> Unit,
-    onAutofillServiceClick: () -> Unit,
-    onHistoryClick: () -> Unit,
     onDeleteBrowsingDataClick: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
@@ -236,43 +230,6 @@ fun PrivacySettingsScreen(
                     onClick = { state.clearOnExitDialogOpen = true }
                 )
             }
-        }
-
-        if (state.autofillSupported) {
-            SettingsSectionLabel(stringResource(R.string.privacy_section_autofill))
-            SettingsSection(colors.cardBackground) {
-                SettingsRow(
-                    icon = Icons.Filled.Password,
-                    title = stringResource(R.string.autofill_title),
-                    summary = stringResource(R.string.autofill_summary),
-                    colors = colors,
-                    onClick = onAutofillClick,
-                    trailing = { ModaFoxSwitch(checked = state.autofillEnabled) }
-                )
-                RowDivider(colors.divider)
-                SettingsRow(
-                    icon = Icons.Filled.ManageAccounts,
-                    title = stringResource(R.string.autofill_service_title),
-                    summary = stringResource(
-                        if (state.autofillServiceActive) R.string.autofill_service_summary_active else R.string.autofill_service_summary_none
-                    ),
-                    colors = colors,
-                    showChevron = true,
-                    onClick = onAutofillServiceClick
-                )
-            }
-        }
-
-        SettingsSectionLabel(stringResource(R.string.privacy_section_history))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = Icons.Filled.History,
-                title = stringResource(R.string.history_title),
-                summary = stringResource(R.string.history_summary),
-                colors = colors,
-                showChevron = true,
-                onClick = onHistoryClick
-            )
             RowDivider(colors.divider)
             SettingsRow(
                 icon = Icons.Filled.DeleteSweep,

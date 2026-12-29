@@ -30,6 +30,9 @@ data class SyncPreferences(
     val bookmarksEnabled: Boolean = true,
     val historyEnabled: Boolean = true,
     val tabsEnabled: Boolean = true,
+    val passwordsEnabled: Boolean = true,
+    val creditCardsEnabled: Boolean = true,
+    val addressesEnabled: Boolean = true,
     val sendTabEnabled: Boolean = true,
     val frequency: SyncFrequency = SyncFrequency.HOURS_1,
     val wifiOnly: Boolean = false
@@ -38,6 +41,9 @@ data class SyncPreferences(
         if (bookmarksEnabled) add("bookmarks")
         if (historyEnabled) add("history")
         if (tabsEnabled) add("tabs")
+        if (passwordsEnabled) add("passwords")
+        if (creditCardsEnabled) add("creditcards")
+        if (addressesEnabled) add("addresses")
     }
 }
 

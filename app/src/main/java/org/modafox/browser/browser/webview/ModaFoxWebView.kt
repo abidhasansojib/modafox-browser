@@ -98,6 +98,7 @@ class ModaFoxWebView(
         }
     }
     private var touchDownTime = -1L
+    @Volatile private var lastUserInteractionAt = 0L
     private var touchPullAllowed: Boolean? = null
     private var dragScrollAllowed: Boolean? = false
     private var dragPointerId = MotionEvent.INVALID_POINTER_ID
@@ -167,6 +168,12 @@ class ModaFoxWebView(
     var sharePromptHandler: ((title: String?, text: String?, uri: String?, onResult: (Int) -> Unit) -> Unit)? = null
     var repostConfirmHandler: ((onResult: (Boolean) -> Unit) -> Unit)? = null
     var folderUploadHandler: ((directoryName: String, onResult: (Boolean) -> Unit) -> Unit)? = null
+    var loginSaveHandler: ((options: List<org.mozilla.geckoview.Autocomplete.LoginSaveOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.LoginSaveOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var loginSelectHandler: ((options: List<org.mozilla.geckoview.Autocomplete.LoginSelectOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.LoginSelectOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var creditCardSaveHandler: ((options: List<org.mozilla.geckoview.Autocomplete.CreditCardSaveOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.CreditCardSaveOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var creditCardSelectHandler: ((options: List<org.mozilla.geckoview.Autocomplete.CreditCardSelectOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.CreditCardSelectOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var addressSaveHandler: ((options: List<org.mozilla.geckoview.Autocomplete.AddressSaveOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.AddressSaveOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var addressSelectHandler: ((options: List<org.mozilla.geckoview.Autocomplete.AddressSelectOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.AddressSelectOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
 
     @Volatile var rawUrl: String? = null
         private set
@@ -1132,10 +1139,25 @@ class ModaFoxWebView(
         }
     }
 
+    internal fun hasRecentUserInteraction(windowMs: Long = RECENT_USER_INTERACTION_MS): Boolean {
+        val ts = lastUserInteractionAt
+        return ts != 0L && android.os.SystemClock.elapsedRealtime() - ts <= windowMs
+    }
+
+    internal fun noteUserInteraction() {
+        lastUserInteractionAt = android.os.SystemClock.elapsedRealtime()
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_UP) noteUserInteraction()
         touchObserver?.invoke(ev)
         trackDragScroll(ev)
         return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_UP) noteUserInteraction()
+        return super.dispatchKeyEvent(event)
     }
 
     private fun allowsDragScroll(detail: PanZoomController.InputResultDetail): Boolean {
@@ -1294,6 +1316,7 @@ class ModaFoxWebView(
             session: GeckoSession,
             request: GeckoSession.NavigationDelegate.LoadRequest
         ): GeckoResult<AllowOrDeny>? {
+            if (request.hasUserGesture) noteUserInteraction()
             if (crashRestoreState != null && request.uri == lastFailedUrl &&
                 request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_CURRENT
             ) {
@@ -1309,11 +1332,14 @@ class ModaFoxWebView(
                 return GeckoResult.fromValue(AllowOrDeny.DENY)
             }
             if (request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) {
+                val parsedNew = runCatching { Uri.parse(request.uri) }.getOrNull()
+                val s = parsedNew?.scheme?.lowercase()
                 if (isLocalDocument) {
-                    val s = Uri.parse(request.uri).scheme?.lowercase()
                     if (s != "http" && s != "https") return GeckoResult.fromValue(AllowOrDeny.DENY)
+                    return GeckoResult.fromValue(AllowOrDeny.ALLOW)
                 }
-                return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+                val isExternalScheme = s != null && s != "http" && s != "https" && !ModaFoxWebViewClient.isInternalScheme(s)
+                if (!isExternalScheme) return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             }
             val client = webViewClient ?: return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             val deny = runCatching {
@@ -1905,6 +1931,120 @@ class ModaFoxWebView(
             return result
         }
 
+        override fun onLoginSave(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.LoginSaveOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = loginSaveHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onLoginSelect(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.LoginSelectOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = loginSelectHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onCreditCardSave(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.CreditCardSaveOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = creditCardSaveHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onCreditCardSelect(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.CreditCardSelectOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = creditCardSelectHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onAddressSave(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.AddressSaveOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = addressSaveHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onAddressSelect(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.AddressSelectOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = addressSelectHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
         private fun webClientOrNull(): ModaFoxWebViewClient? = webViewClient
     }
 
@@ -1996,7 +2136,7 @@ class ModaFoxWebView(
         session.translationsSessionDelegate = translator.delegate
         findActivity()?.let { session.selectionActionDelegate = ClipboardSelectionDelegate(it) }
         geckoView.setActivityContextDelegate { findActivity() }
-        autofillAllowed = !isPrivate
+        autofillAllowed = !isPrivate && org.modafox.browser.passwords.PasswordPrefs.effectiveExternalActive(context)
         if (!deferOpen && adoptSession == null) {
             session.open(ModaFoxGecko.runtime)
             geckoView.setSession(session)
@@ -2090,5 +2230,6 @@ class ModaFoxWebView(
         private const val FIND_MENU_ID = 0x4C46
         private const val FIND_MENU_ORDER = 100
         private const val FIND_SELECTION_MAX_CHARS = 200
+        private const val RECENT_USER_INTERACTION_MS = 15_000L
     }
 }

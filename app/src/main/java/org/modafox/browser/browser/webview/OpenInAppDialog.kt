@@ -28,6 +28,10 @@ import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
+interface OpenInAppHostActivity {
+    var openInAppRequest: OpenInAppRequest?
+}
+
 data class OpenInAppMatch(val label: String, val icon: Drawable?, val packageName: String)
 
 data class OpenInAppRequest(

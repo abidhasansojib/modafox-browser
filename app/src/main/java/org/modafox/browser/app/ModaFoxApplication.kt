@@ -88,6 +88,8 @@ class ModaFoxApplication : Application(), Configuration.Provider {
             org.modafox.browser.sync.SyncAccountManager.trimMemory()
             if (level >= TRIM_MEMORY_UI_HIDDEN) {
                 org.modafox.browser.sync.SyncEngine.trimMemory()
+                org.modafox.browser.passwords.PasswordRepository.trimMemory()
+                org.modafox.browser.autofill.AutofillRepository.trimMemory()
             }
             ModaFoxGecko.trimMemory(level)
         }
@@ -100,6 +102,8 @@ class ModaFoxApplication : Application(), Configuration.Provider {
             org.modafox.browser.browser.delegates.trimAppBitmapCaches(TRIM_MEMORY_COMPLETE)
             org.modafox.browser.sync.SyncAccountManager.trimMemory()
             org.modafox.browser.sync.SyncEngine.trimMemory()
+            org.modafox.browser.passwords.PasswordRepository.trimMemory()
+            org.modafox.browser.autofill.AutofillRepository.trimMemory()
             ModaFoxGecko.trimMemory(TRIM_MEMORY_COMPLETE)
         }
     }

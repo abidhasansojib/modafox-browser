@@ -7,6 +7,8 @@ import org.modafox.browser.browser.MainActivity
 
 import android.annotation.SuppressLint
 import android.content.SharedPreferences
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DownloadFilenameResolver
 import org.modafox.browser.mediacapture.MEDIA_CAPTURE_ENABLED_PREF
@@ -24,7 +26,7 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
     val settings = webView.settings
     settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
     settings.userAgentString = buildUserAgent()
-    ModaFoxAutofill.apply(webView, isIncognito, prefs.getBoolean(ModaFoxAutofill.PREF_AUTOFILL_ENABLED, ModaFoxAutofill.DEFAULT_AUTOFILL_ENABLED))
+    ModaFoxAutofill.apply(webView, isIncognito, org.modafox.browser.passwords.PasswordPrefs.effectiveExternalActive(this))
     webView.addJavascriptInterface(NestedScrollBridge(webView), "NestedScrollBridge")
     webView.addJavascriptInterface(CanvasTouchBridge(webView), "CanvasTouchBridge")
     webView.addJavascriptInterface(BottomNavBridge(webView), "BottomNavBridge")
@@ -199,6 +201,284 @@ internal fun MainActivity.createModaFoxWebView(isIncognito: Boolean, profileId: 
             )
         }
     }
+    webView.loginSaveHandler = { options, onConfirm, onDismiss ->
+        val activeTab = tabManager.activeTab
+        val profileId = tabManager.activeProfileId
+        val firstOption = options.firstOrNull()
+        val entry = firstOption?.value
+        val origin = entry?.origin.orEmpty()
+        if (isIncognito ||
+            activeTab?.webView !== webView ||
+            isFinishing ||
+            isDestroyed ||
+            firstOption == null ||
+            entry == null ||
+            origin.isBlank() ||
+            !org.modafox.browser.passwords.PasswordPrefs.shouldGeckoRememberLogins(this) ||
+            org.modafox.browser.passwords.PasswordRepository.isTemporaryProfile(this, profileId) ||
+            org.modafox.browser.passwords.PasswordRepository.isNeverSaveOrigin(this, origin, profileId)
+        ) {
+            onDismiss()
+        } else {
+            lifecycleScope.launch {
+                val draft = org.modafox.browser.passwords.LoginDraft(
+                    origin = origin,
+                    username = entry.username.orEmpty(),
+                    password = entry.password.orEmpty(),
+                    formActionOrigin = entry.formActionOrigin ?: origin,
+                    httpRealm = entry.httpRealm
+                )
+                val existing = org.modafox.browser.passwords.PasswordRepository.findLoginToUpdate(
+                    applicationContext, draft, profileId
+                )
+                if (isFinishing || isDestroyed || tabManager.activeTab?.webView !== webView) {
+                    onDismiss()
+                    return@launch
+                }
+                if (existing != null &&
+                    existing.username == draft.username.trim() &&
+                    existing.password == draft.password
+                ) {
+                    onDismiss()
+                    return@launch
+                }
+                uiState.loginSaveRequest?.onDismiss?.invoke()
+                uiState.loginSaveRequest = org.modafox.browser.passwords.LoginSavePromptRequest(
+                    id = System.nanoTime().toString(),
+                    option = firstOption,
+                    isUpdate = existing != null,
+                    existingGuid = existing?.id ?: entry.guid,
+                    onConfirm = { chosen ->
+                        onConfirm(chosen)
+                    },
+                    onNeverSave = { neverOrigin ->
+                        org.modafox.browser.passwords.PasswordRepository.addNeverSaveOrigin(
+                            applicationContext, neverOrigin, profileId
+                        )
+                        onDismiss()
+                    },
+                    onDismiss = onDismiss
+                )
+            }
+        }
+    }
+    webView.loginSelectHandler = { options, onConfirm, onDismiss ->
+        val activeTab = tabManager.activeTab
+        val profileId = tabManager.activeProfileId
+        val allowSaved = org.modafox.browser.passwords.PasswordPrefs.shouldServeBuiltInLogins(this)
+        val filteredOptions = options.filter { opt ->
+            val isGenerated = (opt.hint and org.mozilla.geckoview.Autocomplete.SelectOption.Hint.GENERATED) != 0
+            isGenerated || allowSaved
+        }
+        if (isIncognito ||
+            activeTab?.webView !== webView ||
+            isFinishing ||
+            isDestroyed ||
+            filteredOptions.isEmpty() ||
+            !org.modafox.browser.passwords.PasswordPrefs.effectiveBuiltInActive(this) ||
+            org.modafox.browser.passwords.PasswordRepository.isTemporaryProfile(this, profileId)
+        ) {
+            onDismiss()
+        } else {
+            uiState.loginSelectRequest?.onDismiss?.invoke()
+            uiState.loginSelectRequest = org.modafox.browser.passwords.LoginSelectPromptRequest(
+                id = System.nanoTime().toString(),
+                pageUrl = webView.url.orEmpty(),
+                options = filteredOptions,
+                onSelect = { chosen ->
+                    val isGenerated = (chosen.hint and org.mozilla.geckoview.Autocomplete.SelectOption.Hint.GENERATED) != 0
+                    if (!isGenerated &&
+                        org.modafox.browser.passwords.PasswordPrefs.isRequireAuthToAutofill(this) &&
+                        org.modafox.browser.privacy.DeviceAuthGate.isAuthenticationAvailable(this)
+                    ) {
+                        lifecycleScope.launch {
+                            val authResult = org.modafox.browser.privacy.DeviceAuthGate.authenticate(
+                                this@createModaFoxWebView,
+                                getString(org.modafox.browser.R.string.passwords_auth_autofill_title),
+                                getString(org.modafox.browser.R.string.passwords_auth_autofill_subtitle)
+                            )
+                            if (authResult is org.modafox.browser.privacy.AuthGateResult.Success ||
+                                authResult is org.modafox.browser.privacy.AuthGateResult.NotAvailable
+                            ) {
+                                onConfirm(chosen)
+                            } else {
+                                onDismiss()
+                            }
+                        }
+                    } else {
+                        onConfirm(chosen)
+                    }
+                },
+                onManagePasswords = {
+                    startActivity(android.content.Intent(this, org.modafox.browser.passwords.PasswordsActivity::class.java))
+                },
+                onDismiss = onDismiss
+            )
+        }
+    }
+    webView.creditCardSaveHandler = { options, onConfirm, onDismiss ->
+        val activeTab = tabManager.activeTab
+        val profileId = tabManager.activeProfileId
+        val firstOption = options.firstOrNull()
+        val entry = firstOption?.value
+        if (isIncognito ||
+            activeTab?.webView !== webView ||
+            isFinishing ||
+            isDestroyed ||
+            firstOption == null ||
+            entry == null ||
+            !org.modafox.browser.autofill.AutofillPrefs.shouldEnableBuiltInCards(this) ||
+            org.modafox.browser.autofill.AutofillRepository.isTemporaryProfile(this, profileId)
+        ) {
+            onDismiss()
+        } else {
+            lifecycleScope.launch {
+                val digits = org.modafox.browser.autofill.AutofillVaultStorage.normalizeCardNumber(entry.number.orEmpty())
+                val existing = if (digits.length >= 12) {
+                    org.modafox.browser.autofill.AutofillRepository.listCreditCards(applicationContext, profileId)
+                        .firstOrNull { org.modafox.browser.autofill.AutofillVaultStorage.normalizeCardNumber(it.cardNumber) == digits }
+                } else null
+                if (isFinishing || isDestroyed || tabManager.activeTab?.webView !== webView) {
+                    onDismiss()
+                    return@launch
+                }
+                uiState.creditCardSaveRequest?.onDismiss?.invoke()
+                uiState.creditCardSaveRequest = org.modafox.browser.autofill.CreditCardSavePromptRequest(
+                    id = System.nanoTime().toString(),
+                    option = firstOption,
+                    isUpdate = existing != null,
+                    existingGuid = existing?.guid ?: entry.guid,
+                    onConfirm = onConfirm,
+                    onDismiss = onDismiss
+                )
+            }
+        }
+    }
+    webView.creditCardSelectHandler = { options, onConfirm, onDismiss ->
+        val activeTab = tabManager.activeTab
+        val profileId = tabManager.activeProfileId
+        if (isIncognito ||
+            activeTab?.webView !== webView ||
+            isFinishing ||
+            isDestroyed ||
+            options.isEmpty() ||
+            !org.modafox.browser.autofill.AutofillPrefs.shouldEnableBuiltInCards(this) ||
+            org.modafox.browser.autofill.AutofillRepository.isTemporaryProfile(this, profileId)
+        ) {
+            onDismiss()
+        } else {
+            uiState.creditCardSelectRequest?.onDismiss?.invoke()
+            uiState.creditCardSelectRequest = org.modafox.browser.autofill.CreditCardSelectPromptRequest(
+                id = System.nanoTime().toString(),
+                options = options,
+                onSelect = { chosen ->
+                    val guid = chosen.value.guid
+                    fun confirmAndTouch() {
+                        onConfirm(chosen)
+                        if (!guid.isNullOrBlank()) {
+                            lifecycleScope.launch {
+                                org.modafox.browser.autofill.AutofillRepository.touchCreditCard(applicationContext, guid, profileId)
+                            }
+                        }
+                    }
+                    if (org.modafox.browser.privacy.DeviceAuthGate.isAuthenticationAvailable(this)) {
+                        lifecycleScope.launch {
+                            val authResult = org.modafox.browser.privacy.DeviceAuthGate.authenticate(
+                                this@createModaFoxWebView,
+                                getString(org.modafox.browser.R.string.autofill_card_auth_title),
+                                getString(org.modafox.browser.R.string.autofill_card_auth_subtitle)
+                            )
+                            if (authResult is org.modafox.browser.privacy.AuthGateResult.Success ||
+                                authResult is org.modafox.browser.privacy.AuthGateResult.NotAvailable
+                            ) {
+                                confirmAndTouch()
+                            } else {
+                                onDismiss()
+                            }
+                        }
+                    } else {
+                        confirmAndTouch()
+                    }
+                },
+                onManageCards = {
+                    startActivity(android.content.Intent(this, org.modafox.browser.autofill.PaymentMethodsActivity::class.java))
+                },
+                onDismiss = onDismiss
+            )
+        }
+    }
+    webView.addressSaveHandler = { options, onConfirm, onDismiss ->
+        val activeTab = tabManager.activeTab
+        val profileId = tabManager.activeProfileId
+        val firstOption = options.firstOrNull()
+        val entry = firstOption?.value
+        if (isIncognito ||
+            activeTab?.webView !== webView ||
+            isFinishing ||
+            isDestroyed ||
+            firstOption == null ||
+            entry == null ||
+            !org.modafox.browser.autofill.AutofillPrefs.shouldEnableBuiltInAddresses(this) ||
+            org.modafox.browser.autofill.AutofillRepository.isTemporaryProfile(this, profileId)
+        ) {
+            onDismiss()
+        } else {
+            lifecycleScope.launch {
+                val draft = org.modafox.browser.autofill.AutofillRepository.draftFromGecko(entry)
+                val street = draft.streetAddress.trim().lowercase()
+                val existing = if (street.isNotBlank()) {
+                    org.modafox.browser.autofill.AutofillRepository.listAddresses(applicationContext, profileId)
+                        .firstOrNull { it.streetAddress.trim().lowercase() == street }
+                } else null
+                if (isFinishing || isDestroyed || tabManager.activeTab?.webView !== webView) {
+                    onDismiss()
+                    return@launch
+                }
+                uiState.addressSaveRequest?.onDismiss?.invoke()
+                uiState.addressSaveRequest = org.modafox.browser.autofill.AddressSavePromptRequest(
+                    id = System.nanoTime().toString(),
+                    option = firstOption,
+                    isUpdate = existing != null,
+                    existingGuid = existing?.guid ?: entry.guid,
+                    onConfirm = onConfirm,
+                    onDismiss = onDismiss
+                )
+            }
+        }
+    }
+    webView.addressSelectHandler = { options, onConfirm, onDismiss ->
+        val activeTab = tabManager.activeTab
+        val profileId = tabManager.activeProfileId
+        if (isIncognito ||
+            activeTab?.webView !== webView ||
+            isFinishing ||
+            isDestroyed ||
+            options.isEmpty() ||
+            !org.modafox.browser.autofill.AutofillPrefs.shouldEnableBuiltInAddresses(this) ||
+            org.modafox.browser.autofill.AutofillRepository.isTemporaryProfile(this, profileId)
+        ) {
+            onDismiss()
+        } else {
+            uiState.addressSelectRequest?.onDismiss?.invoke()
+            uiState.addressSelectRequest = org.modafox.browser.autofill.AddressSelectPromptRequest(
+                id = System.nanoTime().toString(),
+                options = options,
+                onSelect = { chosen ->
+                    onConfirm(chosen)
+                    val guid = chosen.value.guid
+                    if (!guid.isNullOrBlank()) {
+                        lifecycleScope.launch {
+                            org.modafox.browser.autofill.AutofillRepository.touchAddress(applicationContext, guid, profileId)
+                        }
+                    }
+                },
+                onManageAddresses = {
+                    startActivity(android.content.Intent(this, org.modafox.browser.autofill.AddressesActivity::class.java))
+                },
+                onDismiss = onDismiss
+            )
+        }
+    }
     webView.addJavascriptInterface(BlobDownloadBridge(webView), "BlobDownloadBridge")
     webView.addJavascriptInterface(DateTimePickerBridge(this, webView), "DateTimePickerBridge")
     webView.addJavascriptInterface(ColorPickerBridge(this, webView), "ColorPickerBridge")
@@ -311,9 +591,37 @@ internal fun MainActivity.applyTrackingProtectionSettings() {
     tabManager.activeTab?.webView?.reload()
 }
 
+internal fun MainActivity.dismissPendingLoginPrompts() {
+    uiState.loginSaveRequest?.let {
+        uiState.loginSaveRequest = null
+        it.onDismiss()
+    }
+    uiState.loginSelectRequest?.let {
+        uiState.loginSelectRequest = null
+        it.onDismiss()
+    }
+    uiState.creditCardSaveRequest?.let {
+        uiState.creditCardSaveRequest = null
+        it.onDismiss()
+    }
+    uiState.creditCardSelectRequest?.let {
+        uiState.creditCardSelectRequest = null
+        it.onDismiss()
+    }
+    uiState.addressSaveRequest?.let {
+        uiState.addressSaveRequest = null
+        it.onDismiss()
+    }
+    uiState.addressSelectRequest?.let {
+        uiState.addressSelectRequest = null
+        it.onDismiss()
+    }
+}
+
 internal fun MainActivity.applyAutofillSettings() {
-    val enabled = prefs.getBoolean(ModaFoxAutofill.PREF_AUTOFILL_ENABLED, ModaFoxAutofill.DEFAULT_AUTOFILL_ENABLED)
-    tabManager.tabs.forEach { ModaFoxAutofill.apply(it.webView, it.isIncognito, enabled) }
+    val externalEnabled = org.modafox.browser.passwords.PasswordPrefs.effectiveExternalActive(this)
+    tabManager.tabs.forEach { ModaFoxAutofill.apply(it.webView, it.isIncognito, externalEnabled) }
+    ModaFoxGecko.applyPasswordPrefs(this)
     ModaFoxAutofill.cancel(this)
 }
 

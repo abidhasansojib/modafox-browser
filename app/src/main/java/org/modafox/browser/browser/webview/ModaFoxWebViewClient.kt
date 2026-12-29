@@ -32,12 +32,18 @@ class ModaFoxWebViewClient(
     private val onSslWarning: (SslWarningRequest) -> Unit = {},
     private val isIncognito: () -> Boolean = { false },
     private val onHttpsOnlyBlocked: (HttpsOnlyRequest) -> Unit = {},
-    private val onOverrideHttpUrl: ((String) -> Boolean)? = null
+    private val onOverrideHttpUrl: ((String) -> Boolean)? = null,
+    private val isCustomTab: Boolean = false,
+    private val onExternalAppHandoff: ((packageName: String, isCallingApp: Boolean) -> Unit)? = null
 ) {
 
     @Volatile private var cachedPageUrl: String? = null
+    @Volatile var externalCallerPackage: String? = null
+        private set
+    @Volatile private var initialExternalUrl: String? = null
 
     private val cooldownDomains = mutableMapOf<String, Long>()
+    private val declinedTargets = mutableMapOf<String, Long>()
     private val allowedHttpHosts: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
     private val upgradedHostOrigins = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val ipv4Regex = Regex("""^(\d{1,3}\.){3}\d{1,3}$""")
@@ -49,10 +55,14 @@ class ModaFoxWebViewClient(
 
     companion object {
         private const val COOLDOWN_MS = 4000L
+        private const val DECLINED_TARGET_COOLDOWN_MS = 15_000L
         private const val BROWSER_PACKAGES_TTL_MS = 60_000L
         private val internalSchemes = setOf("about", "data", "blob", "javascript", "file", "view-source", "moz-extension", "resource")
         @Volatile private var browserPackagesCache: Set<String>? = null
         @Volatile private var browserPackagesCachedAt = 0L
+
+        fun isInternalScheme(scheme: String?): Boolean =
+            scheme != null && scheme.lowercase() in internalSchemes
     }
 
     fun upgradeForHttpsOnly(url: String): String {
@@ -84,7 +94,46 @@ class ModaFoxWebViewClient(
         cooldownDomains[registeredDomain(host)] = System.currentTimeMillis()
     }
 
+    private fun isTargetDeclined(key: String): Boolean {
+        val ts = declinedTargets[key] ?: return false
+        if (System.currentTimeMillis() - ts >= DECLINED_TARGET_COOLDOWN_MS) {
+            declinedTargets.remove(key)
+            return false
+        }
+        return true
+    }
+
+    private fun markTargetDeclined(key: String) {
+        declinedTargets[key] = System.currentTimeMillis()
+    }
+
+    fun setExternalCaller(packageName: String?, initialUrl: String?) {
+        externalCallerPackage = packageName?.takeIf { it.isNotBlank() }
+        initialExternalUrl = initialUrl?.takeIf { it.isNotBlank() }
+        if (initialUrl != null) suppressInitialOpenInApp(initialUrl)
+    }
+
+    fun clearExternalCaller() {
+        externalCallerPackage = null
+        initialExternalUrl = null
+    }
+
+    private fun isSameInitialPath(initialUrl: String?, uri: Uri?): Boolean {
+        if (initialUrl.isNullOrBlank() || uri == null) return false
+        val initialUri = runCatching { Uri.parse(initialUrl) }.getOrNull() ?: return false
+        val initialHost = initialUri.host?.lowercase()?.removePrefix("www.") ?: return false
+        val targetHost = uri.host?.lowercase()?.removePrefix("www.") ?: return false
+        if (initialHost != targetHost) return false
+        val initialPath = initialUri.path.orEmpty().trimEnd('/')
+        val targetPath = uri.path.orEmpty().trimEnd('/')
+        return initialPath == targetPath
+    }
+
     fun onPageStarted(view: ModaFoxWebView, url: String) {
+        val parsed = runCatching { Uri.parse(url) }.getOrNull()
+        if (initialExternalUrl != null && !isSameInitialPath(initialExternalUrl, parsed)) {
+            initialExternalUrl = null
+        }
         cachedPageUrl = url
         MediaCaptureStore.updatePageUrl(getTabId(), url)
         exceptionCacheValid = false
@@ -136,11 +185,11 @@ class ModaFoxWebViewClient(
         if (scheme in internalSchemes) return false
 
         if (scheme == "intent") {
-            return handleIntentScheme(view, uri.toString(), hasUserGesture)
+            return handleIntentScheme(view, uri.toString(), isRedirect, hasUserGesture)
         }
 
         if (scheme != "http" && scheme != "https") {
-            return handleCustomScheme(view, uri, hasUserGesture)
+            return handleCustomScheme(view, uri, isRedirect, hasUserGesture)
         }
 
         if (onOverrideHttpUrl?.invoke(uri.toString()) == true) {
@@ -165,7 +214,15 @@ class ModaFoxWebViewClient(
             }
         }
 
-        if ((hasUserGesture || isDirectNavigation) && !view.isLocalDocument && tryOpenInApp(view, uri)) return true
+        if (!view.isLocalDocument && tryOpenInApp(
+                view = view,
+                uri = uri,
+                force = false,
+                isRedirect = isRedirect,
+                hasUserGesture = hasUserGesture,
+                isDirectNavigation = isDirectNavigation
+            )
+        ) return true
 
         return false
     }
@@ -185,56 +242,113 @@ class ModaFoxWebViewClient(
         SitePermissionManager.setStateAsync(context, host, SitePermissionDatabase.TYPE_OPEN_IN_APP, state)
     }
 
-    private fun launchOrPromptExternalApp(
-        view: ModaFoxWebView,
+    private fun launchExternalIntent(
         activity: android.app.Activity,
         intent: Intent,
-        resolveInfo: ResolveInfo,
+        packageName: String,
+        isCallingApp: Boolean
+    ) {
+        val launched = try {
+            activity.startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+        if (launched) onExternalAppHandoff?.invoke(packageName, isCallingApp)
+    }
+
+    private fun matchesPageHostApp(
+        context: android.content.Context,
+        pageHost: String?,
+        matches: List<ResolveInfo>
+    ): Boolean {
+        if (pageHost.isNullOrBlank() || matches.isEmpty()) return false
+        val pageUri = runCatching { Uri.parse("https://$pageHost/") }.getOrNull() ?: return false
+        val pageAppPackages = resolveAppMatches(pageUri, context)
+            .map { it.activityInfo.packageName.lowercase() }
+            .toSet()
+        if (pageAppPackages.isEmpty()) return false
+        return matches.all { it.activityInfo.packageName.lowercase() in pageAppPackages }
+    }
+
+    private fun launchOrPromptExternalApps(
+        view: ModaFoxWebView,
+        activity: android.app.Activity,
+        intentFactory: (packageName: String) -> Intent,
+        matches: List<ResolveInfo>,
         sourceHost: String,
         pageHost: String?,
+        forcePrompt: Boolean = false,
+        declineKey: String? = null,
         onStayHereFallback: (() -> Unit)? = null
     ) {
-        val open: () -> Unit = { try { activity.startActivity(intent) } catch (_: ActivityNotFoundException) {} }
-        when (resolveOpenInAppMode(activity, pageHost)) {
-            SitePermissionDatabase.STATE_OPEN -> activity.runOnUiThread { open() }
+        val storedMode = resolveOpenInAppMode(activity, pageHost)
+        val effectiveMode = when {
+            storedMode == SitePermissionDatabase.STATE_STAY && onStayHereFallback != null -> SitePermissionDatabase.STATE_STAY
+            storedMode == SitePermissionDatabase.STATE_STAY && matchesPageHostApp(activity, pageHost, matches) -> SitePermissionDatabase.STATE_STAY
+            storedMode == SitePermissionDatabase.STATE_STAY -> SitePermissionDatabase.STATE_ASK
+            storedMode == SitePermissionDatabase.STATE_OPEN && !forcePrompt && matches.size == 1 -> SitePermissionDatabase.STATE_OPEN
+            else -> SitePermissionDatabase.STATE_ASK
+        }
+        when (effectiveMode) {
+            SitePermissionDatabase.STATE_OPEN -> {
+                val pkg = matches[0].activityInfo.packageName
+                activity.runOnUiThread {
+                    launchExternalIntent(activity, intentFactory(pkg), pkg, isCallingApp = false)
+                }
+            }
             SitePermissionDatabase.STATE_STAY -> activity.runOnUiThread { onStayHereFallback?.invoke() }
             else -> {
                 val pm = activity.packageManager
-                val appName = resolveInfo.loadLabel(pm).toString()
-                val appIcon = runCatching { resolveInfo.loadIcon(pm) }.getOrNull()
+                val dialogMatches = matches.map { ri ->
+                    OpenInAppMatch(
+                        label = ri.loadLabel(pm).toString(),
+                        icon = runCatching { ri.loadIcon(pm) }.getOrNull(),
+                        packageName = ri.activityInfo.packageName
+                    )
+                }
+                val canRemember = !isIncognito() &&
+                    !pageHost.isNullOrEmpty() &&
+                    storedMode != SitePermissionDatabase.STATE_STAY &&
+                    !forcePrompt
                 activity.runOnUiThread {
                     view.pauseTimers()
-                    val mainActivity = activity as? org.modafox.browser.browser.MainActivity
-                    if (mainActivity != null) {
-                        mainActivity.uiState.openInAppRequest?.onReplaced?.invoke()
-                        mainActivity.uiState.openInAppRequest = org.modafox.browser.browser.webview.OpenInAppRequest(
+                    val hostActivity = activity as? OpenInAppHostActivity
+                    if (hostActivity != null) {
+                        hostActivity.openInAppRequest?.onReplaced?.invoke()
+                        hostActivity.openInAppRequest = OpenInAppRequest(
                             host = sourceHost,
-                            matches = listOf(org.modafox.browser.browser.webview.OpenInAppMatch(appName, appIcon, resolveInfo.activityInfo.packageName)),
-                            showRemember = !isIncognito() && !pageHost.isNullOrEmpty(),
+                            matches = dialogMatches,
+                            showRemember = canRemember,
                             onStayHere = { remember ->
                                 view.resumeTimers()
+                                if (declineKey != null) markTargetDeclined(declineKey)
                                 if (remember) rememberOpenInApp(activity, pageHost, SitePermissionDatabase.STATE_STAY)
                                 onStayHereFallback?.invoke()
                             },
-                            onOpenApp = { _, remember ->
+                            onOpenApp = { pkg, remember ->
                                 view.resumeTimers()
                                 if (remember) rememberOpenInApp(activity, pageHost, SitePermissionDatabase.STATE_OPEN)
-                                open()
+                                launchExternalIntent(activity, intentFactory(pkg), pkg, isCallingApp = false)
                             },
                             onReplaced = { view.resumeTimers() }
                         )
                     } else if (activity is org.modafox.browser.ui.ConfirmDialogHostActivity) {
+                        val first = dialogMatches.first()
                         activity.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
                             title = activity.getString(R.string.open_in_app_dialog_title),
-                            message = activity.getString(R.string.open_in_app_dialog_message, sourceHost, appName),
+                            message = activity.getString(R.string.open_in_app_dialog_message, sourceHost, first.label),
                             positiveLabel = activity.getString(R.string.open_in_app_dialog_confirm),
                             negativeLabel = activity.getString(R.string.open_in_app_dialog_stay_here),
                             onPositive = {
                                 view.resumeTimers()
-                                open()
+                                launchExternalIntent(activity, intentFactory(first.packageName), first.packageName, isCallingApp = false)
                             },
                             onNegative = {
                                 view.resumeTimers()
+                                if (declineKey != null) markTargetDeclined(declineKey)
                                 onStayHereFallback?.invoke()
                             },
                             cancelable = false
@@ -272,25 +386,48 @@ class ModaFoxWebViewClient(
         return true
     }
 
-    private fun isSafeExternalResolve(resolveInfo: ResolveInfo?, ownPackage: String): Boolean {
+    private fun isSafeExternalResolve(
+        context: android.content.Context,
+        resolveInfo: ResolveInfo?,
+        ownPackage: String
+    ): Boolean {
         val info = resolveInfo?.activityInfo ?: return false
         if (!info.exported) return false
         if (info.packageName.equals(ownPackage, ignoreCase = true)) return false
+        val requiredPerm = info.permission
+        if (!requiredPerm.isNullOrEmpty() &&
+            context.checkSelfPermission(requiredPerm) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return false
+        }
         return true
     }
 
-    private fun handleIntentScheme(view: ModaFoxWebView, uriString: String, hasUserGesture: Boolean): Boolean {
+    private fun resolveSafeExternalMatches(
+        context: android.content.Context,
+        pm: PackageManager,
+        intent: Intent,
+        ownPackage: String
+    ): List<ResolveInfo> {
+        val seen = HashSet<String>()
+        return queryActivities(pm, intent, matchDefaultOnly = true).filter { ri ->
+            isSafeExternalResolve(context, ri, ownPackage) &&
+                seen.add(ri.activityInfo.packageName.lowercase())
+        }
+    }
+
+    private fun handleIntentScheme(
+        view: ModaFoxWebView,
+        uriString: String,
+        isRedirect: Boolean,
+        hasUserGesture: Boolean
+    ): Boolean {
         return try {
+            if (!isActive()) return true
             val intent = Intent.parseUri(uriString, Intent.URI_INTENT_SCHEME)
             val fallbackUrl = extractHttpFallbackUrl(intent)
-            if (!hasUserGesture) {
-                if (fallbackUrl != null) {
-                    suppressInitialOpenInApp(fallbackUrl)
-                    view.loadUrlDeferred(fallbackUrl)
-                }
-                return true
-            }
-            val ownPackage = view.context.packageName
+            val context = view.context
+            val ownPackage = context.packageName
             if (!sanitizeExternalIntent(intent, ownPackage)) {
                 if (fallbackUrl != null) {
                     suppressInitialOpenInApp(fallbackUrl)
@@ -298,68 +435,136 @@ class ModaFoxWebViewClient(
                 }
                 return true
             }
-            val pm = view.context.packageManager
-            val resolveInfo = resolveActivityCompat(pm, intent)
-            val activity = view.context as? android.app.Activity
+            val pm = context.packageManager
+            val matches = resolveSafeExternalMatches(context, pm, intent, ownPackage)
+            val activity = context as? android.app.Activity
 
-            if (isSafeExternalResolve(resolveInfo, ownPackage) && resolveInfo != null && activity != null) {
-                val pageHost = view.url?.let { runCatching { Uri.parse(it).host }.getOrNull() }
-                val sourceHost = pageHost ?: activity.getString(R.string.open_in_app_dialog_source_fallback)
-                val onStayHereFallback: (() -> Unit)? = fallbackUrl?.let { fb ->
-                    {
-                        suppressInitialOpenInApp(fb)
-                        view.loadUrlDeferred(fb)
-                    }
+            if (matches.isEmpty() || activity == null) {
+                if (fallbackUrl != null) {
+                    suppressInitialOpenInApp(fallbackUrl)
+                    view.loadUrlDeferred(fallbackUrl)
                 }
-                launchOrPromptExternalApp(view, activity, intent, resolveInfo, sourceHost, pageHost, onStayHereFallback)
-            } else if (fallbackUrl != null) {
-                suppressInitialOpenInApp(fallbackUrl)
-                view.loadUrlDeferred(fallbackUrl)
+                return true
             }
+
+            val callerPkg = externalCallerPackage
+            val callerMatch = callerPkg?.let { pkg ->
+                matches.firstOrNull { it.activityInfo.packageName.equals(pkg, ignoreCase = true) }
+            }
+            if (callerMatch != null) {
+                val targetPkg = callerMatch.activityInfo.packageName
+                val directIntent = Intent(intent).setPackage(targetPkg)
+                activity.runOnUiThread {
+                    launchExternalIntent(activity, directIntent, targetPkg, isCallingApp = true)
+                }
+                return true
+            }
+
+            val allowedTrigger = hasUserGesture || isRedirect || isCustomTab || view.hasRecentUserInteraction()
+            val pageHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
+            val declineKey = "intent|${pageHost.orEmpty().lowercase()}|${matches.first().activityInfo.packageName.lowercase()}"
+            if (!allowedTrigger || (!hasUserGesture && isTargetDeclined(declineKey))) {
+                if (fallbackUrl != null) {
+                    suppressInitialOpenInApp(fallbackUrl)
+                    view.loadUrlDeferred(fallbackUrl)
+                }
+                return true
+            }
+
+            val sourceHost = pageHost ?: activity.getString(R.string.open_in_app_dialog_source_fallback)
+            val onStayHereFallback: (() -> Unit)? = fallbackUrl?.let { fb ->
+                {
+                    suppressInitialOpenInApp(fb)
+                    view.loadUrlDeferred(fb)
+                }
+            }
+            launchOrPromptExternalApps(
+                view = view,
+                activity = activity,
+                intentFactory = { pkg -> Intent(intent).setPackage(pkg) },
+                matches = matches,
+                sourceHost = sourceHost,
+                pageHost = pageHost,
+                forcePrompt = !hasUserGesture,
+                declineKey = declineKey,
+                onStayHereFallback = onStayHereFallback
+            )
             true
         } catch (_: Exception) {
             true
         }
     }
 
-    private fun handleCustomScheme(view: ModaFoxWebView, uri: Uri, hasUserGesture: Boolean): Boolean {
-        if (!hasUserGesture) return true
+    private fun handleCustomScheme(
+        view: ModaFoxWebView,
+        uri: Uri,
+        isRedirect: Boolean,
+        hasUserGesture: Boolean
+    ): Boolean {
+        if (!isActive()) return true
         val context = view.context
         val ownPackage = context.packageName
         val pm = context.packageManager
-        val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+        val probeIntent = Intent(Intent.ACTION_VIEW, uri).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        val resolveInfo = resolveActivityCompat(pm, intent)
+        val matches = resolveSafeExternalMatches(context, pm, probeIntent, ownPackage)
         val activity = context as? android.app.Activity
+        if (matches.isEmpty() || activity == null) return true
 
-        if (isSafeExternalResolve(resolveInfo, ownPackage) && resolveInfo != null && activity != null) {
-            val pageHost = view.url?.let { runCatching { Uri.parse(it).host }.getOrNull() }
-            val sourceHost = pageHost
-                ?: uri.scheme
-                ?: activity.getString(R.string.open_in_app_dialog_source_fallback)
-            launchOrPromptExternalApp(view, activity, intent, resolveInfo, sourceHost, pageHost)
+        val callerPkg = externalCallerPackage
+        val callerMatch = callerPkg?.let { pkg ->
+            matches.firstOrNull { it.activityInfo.packageName.equals(pkg, ignoreCase = true) }
+        }
+        if (callerMatch != null) {
+            val targetPkg = callerMatch.activityInfo.packageName
+            val launchIntent = Intent(Intent.ACTION_VIEW, uri).apply {
+                addCategory(Intent.CATEGORY_BROWSABLE)
+                setPackage(targetPkg)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            activity.runOnUiThread {
+                launchExternalIntent(activity, launchIntent, targetPkg, isCallingApp = true)
+            }
             return true
         }
+
+        val allowedTrigger = hasUserGesture || isRedirect || isCustomTab || view.hasRecentUserInteraction()
+        if (!allowedTrigger) return true
+
+        val pageHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
+        val declineKey = "scheme|${pageHost.orEmpty().lowercase()}|${uri.scheme.orEmpty().lowercase()}"
+        if (!hasUserGesture && isTargetDeclined(declineKey)) return true
+
+        val sourceHost = pageHost
+            ?: uri.scheme
+            ?: activity.getString(R.string.open_in_app_dialog_source_fallback)
+        launchOrPromptExternalApps(
+            view = view,
+            activity = activity,
+            intentFactory = { pkg ->
+                Intent(Intent.ACTION_VIEW, uri).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                    setPackage(pkg)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            },
+            matches = matches,
+            sourceHost = sourceHost,
+            pageHost = pageHost,
+            forcePrompt = !hasUserGesture,
+            declineKey = declineKey
+        )
         return true
     }
 
     @Suppress("DEPRECATION")
-    private fun resolveActivityCompat(pm: PackageManager, intent: Intent): ResolveInfo? {
+    private fun queryActivities(pm: PackageManager, intent: Intent, matchDefaultOnly: Boolean = false): List<ResolveInfo> {
+        val flags = if (matchDefaultOnly) PackageManager.MATCH_DEFAULT_ONLY else 0
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.resolveActivity(intent, PackageManager.ResolveInfoFlags.of(0))
+            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(flags.toLong()))
         } else {
-            pm.resolveActivity(intent, 0)
-        }
-    }
-
-    @Suppress("DEPRECATION")
-    private fun queryActivities(pm: PackageManager, intent: Intent): List<ResolveInfo> {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(0))
-        } else {
-            pm.queryIntentActivities(intent, 0)
+            pm.queryIntentActivities(intent, flags)
         }
     }
 
@@ -385,82 +590,124 @@ class ModaFoxWebViewClient(
     fun resolveAppMatches(uri: Uri, context: android.content.Context): List<ResolveInfo> {
         val pm = context.packageManager
         val browserPackages = cachedBrowserPackages(pm)
+        val seen = HashSet<String>()
 
         return queryActivities(pm, Intent(Intent.ACTION_VIEW, uri).apply {
             addCategory(Intent.CATEGORY_BROWSABLE)
             addCategory(Intent.CATEGORY_DEFAULT)
         }).filter { ri ->
             val pkg = ri.activityInfo.packageName
-            pkg != context.packageName && pkg !in browserPackages
+            isSafeExternalResolve(context, ri, context.packageName) &&
+                pkg !in browserPackages &&
+                seen.add(pkg.lowercase())
         }
     }
 
-    fun tryOpenInApp(view: ModaFoxWebView, uri: Uri, force: Boolean = false): Boolean {
+    fun tryOpenInApp(
+        view: ModaFoxWebView,
+        uri: Uri,
+        force: Boolean = false,
+        isRedirect: Boolean = false,
+        hasUserGesture: Boolean = true,
+        isDirectNavigation: Boolean = false
+    ): Boolean {
         val uriStr = uri.toString()
         val host = uri.host ?: uriStr
 
-        if (!force && (!isActive() || isInCooldown(host))) return false
+        if (!force && !isActive()) return false
 
         val context = view.context
+        val appMatches = resolveAppMatches(uri, context)
+        if (appMatches.isEmpty()) return false
+
+        val activity = context as? android.app.Activity ?: return false
+        val currentHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
+        val isSameSite = !currentHost.isNullOrEmpty() && !uri.host.isNullOrEmpty() &&
+            registeredDomain(currentHost).equals(registeredDomain(uri.host!!), ignoreCase = true)
+
+        val callerPkg = externalCallerPackage
+        val callerMatch = if (!force && callerPkg != null) {
+            appMatches.firstOrNull { it.activityInfo.packageName.equals(callerPkg, ignoreCase = true) }
+        } else null
+        if (callerMatch != null) {
+            val isCrossSiteReturn = !currentHost.isNullOrEmpty() && !isSameSite
+            val isRedirectReturn = isRedirect &&
+                !isSameInitialPath(initialExternalUrl, uri) &&
+                (view.hasRecentUserInteraction() || (!currentHost.isNullOrEmpty() && !currentHost.equals(uri.host, ignoreCase = true)))
+            if (isCrossSiteReturn || isRedirectReturn) {
+                val targetPkg = callerMatch.activityInfo.packageName
+                val directIntent = Intent(Intent.ACTION_VIEW, uri)
+                    .addCategory(Intent.CATEGORY_BROWSABLE)
+                    .setPackage(targetPkg)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                activity.runOnUiThread {
+                    launchExternalIntent(activity, directIntent, targetPkg, isCallingApp = true)
+                }
+                return true
+            }
+        }
+
+        if (!force) {
+            val allowedTrigger = hasUserGesture || isDirectNavigation || view.hasRecentUserInteraction()
+            if (!allowedTrigger) return false
+            if (!isDirectNavigation && isSameSite) return false
+            if (isInCooldown(host)) return false
+        }
+
         val mode = if (force) SitePermissionActivity.PREF_VALUE_ASK else resolveOpenInAppMode(context, uri.host)
         if (mode == SitePermissionDatabase.STATE_STAY) return false
 
-        val pm = context.packageManager
-
-        val browserPackages = cachedBrowserPackages(pm)
-
-        val appMatches = queryActivities(pm, Intent(Intent.ACTION_VIEW, uri).apply {
-            addCategory(Intent.CATEGORY_BROWSABLE)
-            addCategory(Intent.CATEGORY_DEFAULT)
-        }).filter { ri ->
-            val pkg = ri.activityInfo.packageName
-            pkg != context.packageName && pkg !in browserPackages
-        }
-
-        if (appMatches.isEmpty()) return false
-
-        val activity = context as? org.modafox.browser.browser.MainActivity ?: return false
-
-        if (mode == SitePermissionDatabase.STATE_OPEN && appMatches.size == 1) {
+        val canAutoOpen = mode == SitePermissionDatabase.STATE_OPEN &&
+            appMatches.size == 1 &&
+            (hasUserGesture || isDirectNavigation)
+        if (canAutoOpen) {
+            val targetPkg = appMatches[0].activityInfo.packageName
             val directIntent = Intent(Intent.ACTION_VIEW, uri)
-                .setPackage(appMatches[0].activityInfo.packageName)
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+                .setPackage(targetPkg)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             activity.runOnUiThread {
-                try { context.startActivity(directIntent) } catch (_: ActivityNotFoundException) {}
+                launchExternalIntent(activity, directIntent, targetPkg, isCallingApp = false)
             }
             return true
         }
 
+        val pm = context.packageManager
         val canRemember = !force && !isIncognito() && mode == SitePermissionDatabase.STATE_ASK && !uri.host.isNullOrEmpty()
-
-        activity.runOnUiThread {
-            val matches = appMatches.map { ri ->
-                org.modafox.browser.browser.webview.OpenInAppMatch(
-                    label = ri.loadLabel(pm).toString(),
-                    icon = runCatching { ri.loadIcon(pm) }.getOrNull(),
-                    packageName = ri.activityInfo.packageName
-                )
-            }
-            activity.uiState.openInAppRequest?.onReplaced?.invoke()
-            activity.uiState.openInAppRequest = org.modafox.browser.browser.webview.OpenInAppRequest(
-                host = host,
-                matches = matches,
-                showRemember = canRemember,
-                onStayHere = { remember ->
-                    if (remember) rememberOpenInApp(context, uri.host, SitePermissionDatabase.STATE_STAY)
-                    startCooldown(host)
-                    view.loadUrlDeferred(uriStr)
-                },
-                onOpenApp = { packageName, remember ->
-                    if (remember) rememberOpenInApp(context, uri.host, SitePermissionDatabase.STATE_OPEN)
-                    val specificIntent = Intent(Intent.ACTION_VIEW, uri)
-                        .setPackage(packageName)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    try { context.startActivity(specificIntent) } catch (_: ActivityNotFoundException) {}
-                }
+        val hostActivity = activity as? OpenInAppHostActivity
+        val matches = appMatches.map { ri ->
+            OpenInAppMatch(
+                label = ri.loadLabel(pm).toString(),
+                icon = runCatching { ri.loadIcon(pm) }.getOrNull(),
+                packageName = ri.activityInfo.packageName
             )
         }
-        return true
+
+        if (hostActivity != null) {
+            activity.runOnUiThread {
+                hostActivity.openInAppRequest?.onReplaced?.invoke()
+                hostActivity.openInAppRequest = OpenInAppRequest(
+                    host = host,
+                    matches = matches,
+                    showRemember = canRemember,
+                    onStayHere = { remember ->
+                        if (remember) rememberOpenInApp(context, uri.host, SitePermissionDatabase.STATE_STAY)
+                        startCooldown(host)
+                        view.loadUrlDeferred(uriStr)
+                    },
+                    onOpenApp = { packageName, remember ->
+                        if (remember) rememberOpenInApp(context, uri.host, SitePermissionDatabase.STATE_OPEN)
+                        val specificIntent = Intent(Intent.ACTION_VIEW, uri)
+                            .addCategory(Intent.CATEGORY_BROWSABLE)
+                            .setPackage(packageName)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        launchExternalIntent(activity, specificIntent, packageName, isCallingApp = false)
+                    }
+                )
+            }
+            return true
+        }
+        return false
     }
 
     fun isMediaCaptureEnabled(): Boolean =

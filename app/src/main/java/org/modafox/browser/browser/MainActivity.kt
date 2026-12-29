@@ -62,7 +62,7 @@ import org.modafox.browser.ui.theme.ThemeMode
 import org.modafox.browser.update.UpdateChecker
 import org.modafox.browser.util.runQuietly
 
-class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
+class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, org.modafox.browser.browser.webview.OpenInAppHostActivity, DownloadFolderPickerHost {
 
     companion object {
         private const val TRIM_MEMORY_UI_HIDDEN_LEVEL = 20
@@ -92,6 +92,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         private const val SHARE_ACTION_COPY_REQUEST_CODE = 4101
         private const val SHARE_ACTION_QR_REQUEST_CODE = 4102
         const val EXTRA_INTERNAL_TOKEN = "org.modafox.browser.EXTRA_INTERNAL_TOKEN"
+        const val EXTRA_CALLING_PACKAGE = "org.modafox.browser.EXTRA_CALLING_PACKAGE"
         internal val INTERNAL_LAUNCH_TOKEN: String = java.util.UUID.randomUUID().toString()
         internal fun isTrustedInternalIntent(intent: android.content.Intent?): Boolean =
             intent?.getStringExtra(EXTRA_INTERNAL_TOKEN) == INTERNAL_LAUNCH_TOKEN
@@ -136,6 +137,10 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     override var confirmDialogConfig: org.modafox.browser.ui.listscreen.ConfirmDialogConfig?
         get() = uiState.confirmDialogConfig
         set(value) { uiState.confirmDialogConfig = value }
+
+    override var openInAppRequest: org.modafox.browser.browser.webview.OpenInAppRequest?
+        get() = uiState.openInAppRequest
+        set(value) { uiState.openInAppRequest = value }
 
     override var overlayContent by mutableStateOf<(@Composable () -> Unit)?>(null)
 
@@ -424,6 +429,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             }
             "scroll_hide_mode", "address_bar_position" -> animateBottomBarTo(0f, animated = false)
         }
+        if (org.modafox.browser.passwords.PasswordPrefs.isPasswordPrefKey(key)) applyAutofillSettings()
         if (org.modafox.browser.browser.toolbar.ToolbarCustomizationStore.isLayoutKey(key)) updateToolbarLayout()
         onTranslationPrefChanged(key)
         org.modafox.browser.browser.webview.ModaFoxGecko.pushConfig()
@@ -593,6 +599,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             } else {
                 val searchOrAssist = extractSearchOrAssistIntent(intent)
                 val isIncognitoShare = isIncognitoShareIntent(intent)
+                val callerPackage = if (trustedInternal) intent.getStringExtra(EXTRA_CALLING_PACKAGE)?.takeIf { it.isNotBlank() } else null
                 val intentUrl = if (searchOrAssist == null) getUrlFromIntent(intent) else null
                 setIntent(android.content.Intent())
                 when (searchOrAssist) {
@@ -617,7 +624,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                         launchVoiceSearchShortcut()
                     }
                     null -> if (!intentUrl.isNullOrEmpty()) {
-                        openIncognitoOrDirectTab(isIncognitoShare, intentUrl)
+                        openIncognitoOrDirectTab(isIncognitoShare, intentUrl, callerPackage)
                         restoreTabs(deferAll = true)
                     } else {
                         val restored = restoreTabs()
@@ -741,6 +748,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
         val searchOrAssist = extractSearchOrAssistIntent(intent)
         val isIncognitoShare = isIncognitoShareIntent(intent)
+        val callerPackage = if (trustedInternal) intent.getStringExtra(EXTRA_CALLING_PACKAGE)?.takeIf { it.isNotBlank() } else null
         val url = if (searchOrAssist == null) getUrlFromIntent(intent) else null
         setIntent(android.content.Intent())
         if (wasShortcutFrameless) {
@@ -757,7 +765,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             SearchOrAssistIntent.VoiceSearch -> launchVoiceSearchShortcut()
             null -> if (!url.isNullOrEmpty()) {
                 clearTransientBrowserUi()
-                openIncognitoOrDirectTab(isIncognitoShare, url)
+                openIncognitoOrDirectTab(isIncognitoShare, url, callerPackage)
             }
         }
     }
@@ -771,6 +779,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (initialResumePending) {
             initialResumePending = false
         } else {
+            applyAutofillSettings()
             lifecycleScope.launch(Dispatchers.IO) {
                 addBackgroundPlaybackScript()
                 addVideoTakeoverScript()
@@ -1292,6 +1301,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     fun onMenuDownloads() { startActivity(android.content.Intent(this, org.modafox.browser.downloads.DownloadsActivity::class.java)) }
     fun onMenuBookmarks() { startActivity(android.content.Intent(this, org.modafox.browser.bookmarks.BookmarksActivity::class.java)) }
     fun onMenuHistory() { startActivity(android.content.Intent(this, org.modafox.browser.history.HistoryActivity::class.java)) }
+    fun onMenuPasswords() { startActivity(android.content.Intent(this, org.modafox.browser.passwords.PasswordsActivity::class.java)) }
     fun onMenuDesktopMode() {
         val activeTab = tabManager.activeTab ?: return
         val wv = activeTab.webView
@@ -1777,6 +1787,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 }
                 val active = tabManager.activeTab
                 if (active != null && !tabManager.isGhostTab(active) && !uiState.isShortcutFrameless) {
+                    active.webView.webViewClient?.clearExternalCaller()
                     active.webView.webViewClient?.suppressInitialOpenInApp(firstUrl)
                     loadUrl(firstUrl)
                 } else {
@@ -1787,13 +1798,13 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         }
     }
 
-    private fun openIncognitoOrDirectTab(isIncognito: Boolean, url: String) {
+    private fun openIncognitoOrDirectTab(isIncognito: Boolean, url: String, callingPackage: String? = null) {
         if (isIncognito) {
             runAfterIncognitoUnlock {
-                openNewTab(isIncognito = true, url = url, skipInitialAppPrompt = true)
+                openNewTab(isIncognito = true, url = url, skipInitialAppPrompt = true, callingPackage = callingPackage)
             }
         } else {
-            openNewTab(isIncognito = false, url = url, skipInitialAppPrompt = true)
+            openNewTab(isIncognito = false, url = url, skipInitialAppPrompt = true, callingPackage = callingPackage)
         }
     }
 

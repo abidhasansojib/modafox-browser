@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FindInPage
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
@@ -43,6 +44,7 @@ enum class CustomizableMenuItem(val id: String, val defaultSection: MenuSection)
     EXTENSIONS("extensions", MenuSection.LIST),
     BOOKMARKS("bookmarks", MenuSection.GRID),
     HISTORY("history", MenuSection.GRID),
+    PASSWORDS("passwords", MenuSection.LIST),
     READER_MODE("reader_mode", MenuSection.LIST),
     BOOKMARK_PAGE("bookmark_page", MenuSection.LIST),
     FIND_IN_PAGE("find_in_page", MenuSection.LIST),
@@ -142,6 +144,7 @@ fun CustomizableMenuItem.icon(): ImageVector = when (this) {
     CustomizableMenuItem.EXTENSIONS -> Icons.Filled.Extension
     CustomizableMenuItem.BOOKMARKS -> Icons.Filled.BookmarkBorder
     CustomizableMenuItem.HISTORY -> Icons.Filled.History
+    CustomizableMenuItem.PASSWORDS -> Icons.Filled.Password
     CustomizableMenuItem.READER_MODE -> Icons.AutoMirrored.Filled.ChromeReaderMode
     CustomizableMenuItem.BOOKMARK_PAGE -> Icons.Filled.BookmarkBorder
     CustomizableMenuItem.FIND_IN_PAGE -> Icons.Filled.FindInPage
@@ -166,6 +169,7 @@ fun CustomizableMenuItem.titleRes(): Int = when (this) {
     CustomizableMenuItem.EXTENSIONS -> R.string.ext_title
     CustomizableMenuItem.BOOKMARKS -> R.string.menu_bookmarks
     CustomizableMenuItem.HISTORY -> R.string.menu_history
+    CustomizableMenuItem.PASSWORDS -> R.string.passwords_title
     CustomizableMenuItem.READER_MODE -> R.string.reader_mode
     CustomizableMenuItem.BOOKMARK_PAGE -> R.string.menu_bookmark_page
     CustomizableMenuItem.FIND_IN_PAGE -> R.string.menu_find_in_page

@@ -11,18 +11,42 @@ class SyncModelsTest {
 
     @Test
     fun syncPreferences_enabledEngines_reflectsToggles() {
-        assertEquals(listOf("bookmarks", "history", "tabs"), SyncPreferences().enabledEngines())
         assertEquals(
-            listOf("bookmarks"),
-            SyncPreferences(bookmarksEnabled = true, historyEnabled = false, tabsEnabled = false).enabledEngines()
+            listOf("bookmarks", "history", "tabs", "passwords", "creditcards", "addresses"),
+            SyncPreferences().enabledEngines()
         )
         assertEquals(
-            listOf("history", "tabs"),
-            SyncPreferences(bookmarksEnabled = false, historyEnabled = true, tabsEnabled = true).enabledEngines()
+            listOf("bookmarks"),
+            SyncPreferences(
+                bookmarksEnabled = true,
+                historyEnabled = false,
+                tabsEnabled = false,
+                passwordsEnabled = false,
+                creditCardsEnabled = false,
+                addressesEnabled = false
+            ).enabledEngines()
+        )
+        assertEquals(
+            listOf("history", "tabs", "passwords", "creditcards", "addresses"),
+            SyncPreferences(
+                bookmarksEnabled = false,
+                historyEnabled = true,
+                tabsEnabled = true,
+                passwordsEnabled = true,
+                creditCardsEnabled = true,
+                addressesEnabled = true
+            ).enabledEngines()
         )
         assertEquals(
             emptyList<String>(),
-            SyncPreferences(bookmarksEnabled = false, historyEnabled = false, tabsEnabled = false).enabledEngines()
+            SyncPreferences(
+                bookmarksEnabled = false,
+                historyEnabled = false,
+                tabsEnabled = false,
+                passwordsEnabled = false,
+                creditCardsEnabled = false,
+                addressesEnabled = false
+            ).enabledEngines()
         )
     }
 

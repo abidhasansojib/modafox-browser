@@ -42,8 +42,7 @@ import java.util.zip.ZipFile
 
 object UpdateChecker {
 
-    private val MANIFEST_URL: String
-        get() = if (BuildConfig.UPDATE_CHANNEL == "beta") BrandConfig.UPDATE_BETA_URL else BrandConfig.UPDATE_STABLE_URL
+    private const val MANIFEST_URL = BrandConfig.UPDATE_STABLE_URL
 
     private const val PREFS_NAME = "update_prefs"
     private const val KEY_SKIPPED_VERSION_CODE = "skipped_version_code"

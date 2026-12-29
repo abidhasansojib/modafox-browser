@@ -83,8 +83,13 @@ object SyncEngine {
             val syncBookmarks = "bookmarks" in requestedEngines
             val syncHistory = "history" in requestedEngines
             val syncTabs = "tabs" in requestedEngines
+            val syncPasswords = "passwords" in requestedEngines
+            val syncCreditCards = "creditcards" in requestedEngines
+            val syncAddresses = "addresses" in requestedEngines
             SyncAccountManager.setSyncingState(profileId, isSyncing = true, errorMessage = null)
             if (syncTabs) SyncAccountManager.setTabsSyncing(true)
+            var pinnedPasswordSync = false
+            var pinnedAutofillSync = false
             try {
                 SyncViaductClient.ensureInitialized()
                 val places = if (syncBookmarks || syncHistory) {
@@ -93,6 +98,25 @@ object SyncEngine {
                 val tabs = if (syncTabs) {
                     ensureTabsLocked(app, profileId).also { it.registerWithSyncManager() }
                 } else null
+                val passwordsReady = if (syncPasswords) {
+                    org.modafox.browser.passwords.PasswordRepository.beginSync(app, profileId)
+                        .also { pinnedPasswordSync = it }
+                } else false
+                val autofillReady = if (syncCreditCards || syncAddresses) {
+                    org.modafox.browser.autofill.AutofillRepository.beginSync(app, profileId)
+                        .also { pinnedAutofillSync = it }
+                } else false
+                val effectiveRequested = requestedEngines.filter { engine ->
+                    when (engine) {
+                        "passwords" -> passwordsReady
+                        "creditcards", "addresses" -> autofillReady
+                        else -> true
+                    }
+                }
+                if (effectiveRequested.isEmpty()) {
+                    SyncAccountManager.setSyncingState(profileId, isSyncing = false, errorMessage = null)
+                    return@withLock SyncRunOutcome(succeeded = true, syncedEngines = emptyList())
+                }
                 val manager = ensureSyncManagerLocked()
 
                 // Phase A: Push local ModaFox edits into Places & Tabs SQLite before running Sync 1.5.
@@ -111,9 +135,9 @@ object SyncEngine {
 
                 // Phase B: Execute Mozilla SyncManager against Firefox Sync 1.5 server.
                 val allEnabledEngines = prefs.enabledEngines()
-                var result = runSyncAttempt(app, profileId, manager, requestedEngines, allEnabledEngines, reason, clearTokenCache = false)
+                var result = runSyncAttempt(app, profileId, manager, effectiveRequested, allEnabledEngines, reason, clearTokenCache = false)
                 if (result?.status == ServiceStatus.AUTH_ERROR) {
-                    result = runSyncAttempt(app, profileId, manager, requestedEngines, allEnabledEngines, reason, clearTokenCache = true)
+                    result = runSyncAttempt(app, profileId, manager, effectiveRequested, allEnabledEngines, reason, clearTokenCache = true)
                 }
 
                 if (result == null) {
@@ -154,6 +178,17 @@ object SyncEngine {
                     val deviceId = SyncAccountManager.currentDeviceIdOrNull(profileId)
                     TabsSyncBridge.pullRemoteTabs(app, profileId, deviceId, tabs)
                 }
+                if (syncPasswords && "passwords" in result.successful) {
+                    org.modafox.browser.passwords.PasswordRepository.notifyChanged()
+                }
+                val syncedCards = syncCreditCards && "creditcards" in result.successful
+                val syncedAddresses = syncAddresses && "addresses" in result.successful
+                if (syncedCards || syncedAddresses) {
+                    org.modafox.browser.autofill.AutofillRepository.notifySynced(
+                        syncedCards = syncedCards,
+                        syncedAddresses = syncedAddresses
+                    )
+                }
 
                 val now = System.currentTimeMillis()
                 val failureMessage = when {
@@ -185,6 +220,12 @@ object SyncEngine {
                 SyncAccountManager.setSyncingState(profileId, isSyncing = false, errorMessage = msg)
                 SyncRunOutcome(succeeded = false, errorMessage = msg)
             } finally {
+                if (pinnedPasswordSync) {
+                    org.modafox.browser.passwords.PasswordRepository.endSync(profileId)
+                }
+                if (pinnedAutofillSync) {
+                    org.modafox.browser.autofill.AutofillRepository.endSync(profileId)
+                }
                 if (syncTabs) SyncAccountManager.setTabsSyncing(false)
             }
         }
@@ -242,6 +283,7 @@ object SyncEngine {
             SyncStorage.deletePlacesDbFiles(app, profileId)
             SyncStorage.deleteTabsDbFiles(app, profileId)
             BookmarkManager.clearSyncMetadataForProfile(app, profileId)
+            org.modafox.browser.passwords.PasswordRepository.resetSyncState(app, profileId)
         }
     }
 

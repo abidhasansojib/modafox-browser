@@ -412,7 +412,8 @@ internal fun MainActivity.openNewTabInBackground(
     val inheritedGroupId = sourceTab?.groupId
     val tab = BrowserTab(url = url, isIncognito = isIncognito, openerTabId = openerTabId, profileId = WebProfiles.profileOf(webView), groupId = inheritedGroupId, webView = webView)
     tabManager.addInBackground(tab)
-    webView.webViewClient = ModaFoxWebViewClient(
+    val inheritedCaller = openerTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id }?.webView?.webViewClient?.externalCallerPackage }
+    val webClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
         onPageStartedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageStarted(url) },
@@ -426,6 +427,8 @@ internal fun MainActivity.openNewTabInBackground(
         onSslWarning = { request -> onSslWarningRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) }
     )
+    if (inheritedCaller != null) webClient.setExternalCaller(inheritedCaller, initialUrl = null)
+    webView.webViewClient = webClient
     webView.webChromeClient = ModaFoxWebChromeClient(
         isActive = { tabManager.activeTab?.id == tab.id },
         onTitleChanged = { title ->
@@ -510,7 +513,7 @@ internal fun MainActivity.wipeTemporaryIfUnused(profileId: String) {
     org.modafox.browser.profiles.ProfileWiper.eraseData(this, profileId, keepDownloads = false)
 }
 
-internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ModaFoxPopupWindow? = null, localFile: LocalFilePayload? = null, pendingLocalFileName: String? = null, skipInitialAppPrompt: Boolean = false): BrowserTab {
+internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHomepageUrl(isIncognito), openerTabId: String? = null, shortcutId: String? = null, previousTabId: String? = null, profileId: String? = null, groupId: String? = null, popupWindow: ModaFoxPopupWindow? = null, localFile: LocalFilePayload? = null, pendingLocalFileName: String? = null, skipInitialAppPrompt: Boolean = false, callingPackage: String? = null): BrowserTab {
     captureActiveTabThumbnail()
     val resolvedGroupId = groupId ?: openerTabId
         ?.let { id -> tabManager.tabs.firstOrNull { it.id == id } }
@@ -547,7 +550,9 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         webView = webView
     )
     val index = tabManager.add(tab)
-    webView.webViewClient = ModaFoxWebViewClient(
+    val inheritedCaller = callingPackage
+        ?: openerTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id }?.webView?.webViewClient?.externalCallerPackage }
+    val webClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
         onPageStartedCallback = { url -> if (tabManager.activeTab?.id == tab.id) onPageStarted(url) },
@@ -561,6 +566,10 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         onSslWarning = { request -> onSslWarningRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) }
     )
+    if (inheritedCaller != null) {
+        webClient.setExternalCaller(inheritedCaller, if (callingPackage != null) url else null)
+    }
+    webView.webViewClient = webClient
     webView.webChromeClient = ModaFoxWebChromeClient(
         isActive = { tabManager.activeTab?.id == tab.id },
         onTitleChanged = { title ->
@@ -693,6 +702,7 @@ internal fun MainActivity.switchToTabMode(incognito: Boolean) {
 
 internal fun MainActivity.detachEmptyWebViewState() {
     dismissWebPermissionsForTab(exceptTabId = null)
+    dismissPendingLoginPrompts()
     ModaFoxAutofill.cancel(this)
     webContainer.removeAllViews()
     org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(null)
@@ -714,6 +724,7 @@ internal fun MainActivity.detachEmptyWebViewState() {
 internal fun MainActivity.attachActiveWebView() {
     val tab = tabManager.activeTab ?: return
     dismissWebPermissionsForTab(exceptTabId = tab.id)
+    dismissPendingLoginPrompts()
     closeFindForTab(tab.webView)
     val fullscreenWebView = fullscreenView as? ModaFoxWebView
     if (fullscreenWebView != null && fullscreenWebView !== tab.webView) {

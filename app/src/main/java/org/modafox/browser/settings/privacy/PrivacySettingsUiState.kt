@@ -26,9 +26,6 @@ class PrivacySettingsUiState(
     initialIncognitoKeyboard: Boolean,
     initialIncognitoShareTarget: Boolean,
     initialClipboardClearSeconds: Int,
-    initialAutofillEnabled: Boolean,
-    initialAutofillServiceActive: Boolean,
-    val autofillSupported: Boolean,
     initialSecureDnsMode: String,
     initialSecureDnsProvider: String,
     initialSecureDnsCustomUrl: String,
@@ -62,8 +59,6 @@ class PrivacySettingsUiState(
     var clearOnExitDialogOpen by mutableStateOf(false)
     var appLockTimeoutDialogOpen by mutableStateOf(false)
     var clipboardDialogOpen by mutableStateOf(false)
-    var autofillEnabled by mutableStateOf(initialAutofillEnabled)
-    var autofillServiceActive by mutableStateOf(initialAutofillServiceActive)
     var secureDnsMode by mutableStateOf(initialSecureDnsMode)
     var secureDnsProvider by mutableStateOf(initialSecureDnsProvider)
     var secureDnsCustomUrl by mutableStateOf(initialSecureDnsCustomUrl)

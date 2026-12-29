@@ -25,12 +25,15 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.SendToMobile
 import androidx.compose.material.icons.rounded.Bookmarks
 import androidx.compose.material.icons.rounded.Computer
+import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Smartphone
@@ -256,6 +259,15 @@ internal fun SyncSettingsScreen(
                 },
                 onToggleTabs = { enabled ->
                     onUpdateSyncPreferences(state.syncPreferences.copy(tabsEnabled = enabled))
+                },
+                onTogglePasswords = { enabled ->
+                    onUpdateSyncPreferences(state.syncPreferences.copy(passwordsEnabled = enabled))
+                },
+                onToggleCreditCards = { enabled ->
+                    onUpdateSyncPreferences(state.syncPreferences.copy(creditCardsEnabled = enabled))
+                },
+                onToggleAddresses = { enabled ->
+                    onUpdateSyncPreferences(state.syncPreferences.copy(addressesEnabled = enabled))
                 },
                 onToggleSendTab = { enabled ->
                     onUpdateSyncPreferences(state.syncPreferences.copy(sendTabEnabled = enabled))
@@ -562,6 +574,9 @@ private fun SyncSignedInContent(
     onToggleBookmarks: (Boolean) -> Unit,
     onToggleHistory: (Boolean) -> Unit,
     onToggleTabs: (Boolean) -> Unit,
+    onTogglePasswords: (Boolean) -> Unit,
+    onToggleCreditCards: (Boolean) -> Unit,
+    onToggleAddresses: (Boolean) -> Unit,
     onToggleSendTab: (Boolean) -> Unit,
     onFrequencyClick: () -> Unit,
     onToggleWifiOnly: (Boolean) -> Unit,
@@ -747,6 +762,33 @@ private fun SyncSignedInContent(
             colors = colors,
             trailing = { ModaFoxSwitch(checked = state.syncPreferences.tabsEnabled) },
             onClick = { onToggleTabs(!state.syncPreferences.tabsEnabled) }
+        )
+        RowDivider(colors.divider)
+        SettingsRow(
+            icon = Icons.Rounded.Password,
+            title = stringResource(R.string.sync_toggle_passwords_title),
+            summary = stringResource(R.string.sync_toggle_passwords_summary),
+            colors = colors,
+            trailing = { ModaFoxSwitch(checked = state.syncPreferences.passwordsEnabled) },
+            onClick = { onTogglePasswords(!state.syncPreferences.passwordsEnabled) }
+        )
+        RowDivider(colors.divider)
+        SettingsRow(
+            icon = Icons.Rounded.CreditCard,
+            title = stringResource(R.string.sync_toggle_credit_cards_title),
+            summary = stringResource(R.string.sync_toggle_credit_cards_summary),
+            colors = colors,
+            trailing = { ModaFoxSwitch(checked = state.syncPreferences.creditCardsEnabled) },
+            onClick = { onToggleCreditCards(!state.syncPreferences.creditCardsEnabled) }
+        )
+        RowDivider(colors.divider)
+        SettingsRow(
+            icon = Icons.Rounded.Home,
+            title = stringResource(R.string.sync_toggle_addresses_title),
+            summary = stringResource(R.string.sync_toggle_addresses_summary),
+            colors = colors,
+            trailing = { ModaFoxSwitch(checked = state.syncPreferences.addressesEnabled) },
+            onClick = { onToggleAddresses(!state.syncPreferences.addressesEnabled) }
         )
         RowDivider(colors.divider)
         SettingsRow(

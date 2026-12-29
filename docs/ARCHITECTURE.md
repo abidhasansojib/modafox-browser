@@ -9,13 +9,13 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | Language & Build | Kotlin `2.5.0`, JDK `17`, AGP `9.5.3`, `compileSdk 37.2`, `targetSdk 37`, `minSdk 26` |
 | UI | Jetpack Compose BOM `2026.12.00` + Material 3 (`0` XML layouts) |
 | Browser Engine | Mozilla GeckoView `162.0.20261214154921` (telemetry, studies, and captive portal checks disabled) |
-| Key Libraries | Mozilla Application Services `162.0` (`fxaclient`, `syncmanager`, `places`, `tabs`, `viaduct`, Glean excluded), Media3 `1.11.2`, OkHttp `5.5.1`, Coroutines `1.11.0`, WorkManager `2.12.0`, ProfileInstaller `1.4.1`, Biometric `1.4.0`, Markwon `4.6.2`, AndroidSVG `1.4`, ZXing Core `3.6.0`, CameraX `1.7.0` |
+| Key Libraries | Mozilla Application Services `162.0` (`fxaclient`, `syncmanager`, `places`, `tabs`, `logins`, `viaduct`, Glean excluded), Media3 `1.11.2`, OkHttp `5.5.1`, Coroutines `1.11.0`, WorkManager `2.12.0`, ProfileInstaller `1.4.1`, Biometric `1.4.0`, Markwon `4.6.2`, AndroidSVG `1.4`, ZXing Core `3.6.0`, CameraX `1.7.0` |
 | Native Code | None — pure Kotlin/Java + GeckoView + JS assets (no NDK/CMake) |
 
 ### Build Variants (`app/build.gradle.kts`)
 
 - **Flavors (`distribution`):** `github` (`IS_FOSS = false`, includes GitHub update checker) and `foss` (`IS_FOSS = true`, no self-updater).
-- **Build types:** `debug` (`.debug` suffix, debuggable, silent startup update checks skipped), `dev` (`.dev` suffix, `ModaFox Dev` label, non-debuggable, R8 minification + resource shrinking, release keystore signing, `UPDATE_CHANNEL = "beta"`), and `release` (R8 minification + resource shrinking, `UPDATE_CHANNEL = "stable"`; bypass R8 with `-PskipMinify`).
+- **Build types:** `debug` (`.debug` suffix, debuggable, silent startup update checks skipped) and `release` (R8 minification + resource shrinking; bypass R8 with `-PskipMinify`).
 - **ABI splits:** `arm64-v8a`, `armeabi-v7a`, `x86_64`, plus universal APK. Pass `-PonlyAbi=arm64-v8a` for fast single-ABI dev builds.
 - **Generated resources:** `GenerateShortcutsXmlTask` substitutes `@APPLICATION_ID@` in `src/main/res-templates/xml/shortcuts.xml` per variant so static launcher shortcuts target the concrete package (`org.modafox.browser`, `.dev`, or `.debug`).
 - **Baseline profile:** `app/src/main/baseline-prof.txt` covers cold start, UI overlays, DevTools, and library screens (packaged via `ProfileInstaller` in release builds).
@@ -23,7 +23,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 ## Runtime Layers
 
 1. **GeckoView & Delegates (`browser/webview/`, `browser/delegates/`):**
-   - `ModaFoxGecko` manages the shared `GeckoRuntime`, privacy preferences, `SecureDns`, `ModaFoxWebCompat`, `ModaFoxAutofill` (Credential Manager passkeys + autofill), and `GeckoWebNotifications`.
+   - `ModaFoxGecko` manages the shared `GeckoRuntime`, privacy preferences, `SecureDns`, `ModaFoxWebCompat`, `ModaFoxAutofill` (Credential Manager passkeys + external autofill), `GeckoLoginBridge` (`Autocomplete.StorageDelegate`), and `GeckoWebNotifications`.
    - `ModaFoxWebView` wraps `GeckoView`/`GeckoSession` and pushes state updates to `MainUiState` and `MainActivity`.
 2. **Built-in WebExtension (`app/src/main/assets/modafox-ext/`):**
    - ID: `modafox@modafox.org` (`ModaFox Engine Bridge`).
@@ -46,9 +46,9 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | `downloads` | Multi-part `ParallelDownloader`, `ModaFoxDownloadManager`, auto-tuning, background workers/services, unified `DownloadsScreen`, scheduler, limiters, `mega/` |
 | `mediacapture`, `media` | Stream detection, HLS/DASH parsing, Media3 muxing, previews, `MediaPlaybackService` background playback |
 | `translation` | On-device GeckoView translations (`ModaFoxTranslations`, `TranslateBar`) |
-| `privacy`, `profiles`, `sync` | `AppLockActivity`, `DeviceAuthGate`, `IncognitoLockOverlay`, `IncognitoShareTarget`, `BrowsingDataCleaner`, `TrackingParams`, `PrivacyGuard`, incognito helpers, isolated multi-profile support, per-profile Mozilla Account & Firefox Sync (`SyncAccountManager`, `SyncEngine`, `BookmarksSyncBridge`, `HistorySyncBridge`, `TabsSyncBridge`, `SendTabSheet`, `SendTabNotifications`, `SyncedTabsPanel`, `SyncWorker`, `FxaAuthActivity`, `SyncViaductClient`, `SyncStorage`, `SyncSettingsPane`) |
+| `privacy`, `passwords`, `autofill`, `profiles`, `sync` | `AppLockActivity`, `DeviceAuthGate`, `IncognitoLockOverlay`, `IncognitoShareTarget`, `BrowsingDataCleaner`, `TrackingParams`, `PrivacyGuard`, incognito helpers, encrypted per-profile password vault & smart autofill (`PasswordPrefs`, `PasswordVaultStorage`, `PasswordRepository`, `GeckoLoginBridge`, `PasswordGenerator`, `PasswordCsvCodec`, `PasswordPromptSheets`, `PasswordsActivity`, `PasswordsScreen`, `PasswordsSettingsPane`), encrypted per-profile payment cards & addresses (`AutofillPrefs`, `AutofillVaultStorage`, `AutofillRepository`, `AutofillPromptSheets`, `PaymentMethodsActivity`, `PaymentMethodsScreen`, `AddressesActivity`, `AddressesScreen`), isolated multi-profile support, per-profile Mozilla Account & Firefox Sync (`SyncAccountManager`, `SyncEngine`, `BookmarksSyncBridge`, `HistorySyncBridge`, `TabsSyncBridge`, `SendTabSheet`, `SendTabNotifications`, `SyncedTabsPanel`, `SyncWorker`, `FxaAuthActivity`, `SyncViaductClient`, `SyncStorage`, `SyncSettingsPane`) |
 | `bookmarks`, `history`, `shortcuts` | Nested bookmarks with import/export, browsing history, customizable home shortcuts |
-| `customtab`, `setup`, `backup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, SAF `.modafox` AES-256-GCM backup & restore, local crash logs, dual-channel (`Stable`/`Beta`) SHA-256 update checker, modular adaptive list-detail Compose settings, shared theme & components |
+| `customtab`, `setup`, `backup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, SAF `.modafox` AES-256-GCM backup & restore, local crash logs, SHA-256 verified update checker (`Update/Stable.json`), modular adaptive list-detail Compose settings, shared theme & components |
 
 ## Runtime & R8 Invariants
 

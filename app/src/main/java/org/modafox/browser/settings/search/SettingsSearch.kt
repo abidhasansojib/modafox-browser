@@ -64,6 +64,8 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Cookie
+import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -164,6 +166,7 @@ import org.modafox.browser.settings.DEST_SYNC
 import org.modafox.browser.settings.DEST_SUGGESTIONS
 import org.modafox.browser.settings.DEST_TABS_NAV
 import org.modafox.browser.settings.DEST_APPEARANCE
+import org.modafox.browser.settings.DEST_PASSWORDS
 import org.modafox.browser.settings.DEST_PRIVACY
 import org.modafox.browser.settings.DEST_SITE_SETTINGS
 import org.modafox.browser.settings.DEST_TRANSLATIONS
@@ -256,6 +259,7 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
     category(DEST_APPEARANCE, R.string.pref_category_appearance, R.string.settings_appearance_summary, Icons.Filled.Palette)
     category(DEST_ACCESSIBILITY, R.string.accessibility_title, R.string.accessibility_summary, Icons.Filled.Accessibility)
     category(DEST_PRIVACY, R.string.privacy_settings, R.string.privacy_settings_summary, Icons.Filled.Lock)
+    category(DEST_PASSWORDS, R.string.privacy_section_passwords_autofill, R.string.passwords_settings_summary, Icons.Filled.Key)
     category(DEST_SITE_SETTINGS, R.string.site_settings, R.string.site_settings_summary, Icons.Filled.WebAsset)
     category(DEST_DOWNLOADS, R.string.download_settings_title, R.string.download_settings_summary, Icons.Filled.Download)
     category(DEST_DOWNLOAD_ENGINE, R.string.download_engine_title, R.string.download_engine_summary, Icons.Filled.Tune)
@@ -269,6 +273,9 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.sync_toggle_bookmarks_title, R.string.sync_toggle_bookmarks_summary, R.string.sync_section_data, icon = Icons.Filled.Bookmarks)
         item(R.string.sync_toggle_history_title, R.string.sync_toggle_history_summary, R.string.sync_section_data, icon = Icons.Filled.History)
         item(R.string.sync_toggle_tabs_title, R.string.sync_toggle_tabs_summary, R.string.sync_section_data, icon = Icons.Filled.Tab)
+        item(R.string.sync_toggle_passwords_title, R.string.sync_toggle_passwords_summary, R.string.sync_section_data, icon = Icons.Filled.Password)
+        item(R.string.sync_toggle_credit_cards_title, R.string.sync_toggle_credit_cards_summary, R.string.sync_section_data, icon = Icons.Filled.CreditCard)
+        item(R.string.sync_toggle_addresses_title, R.string.sync_toggle_addresses_summary, R.string.sync_section_data, icon = Icons.Filled.Home)
         item(R.string.sync_toggle_send_tab_title, R.string.sync_toggle_send_tab_summary, R.string.sync_section_data, icon = Icons.Filled.DesktopWindows)
         item(R.string.sync_frequency_title, R.string.sync_section_device_account, icon = Icons.Filled.Timer)
         item(R.string.sync_wifi_only_title, R.string.sync_wifi_only_summary, icon = Icons.Filled.Wifi)
@@ -442,12 +449,32 @@ internal fun buildSettingsSearchEntries(context: Context): List<SettingsSearchEn
         item(R.string.incognito_share_target_title, R.string.incognito_share_target_summary, R.string.privacy_section_device, icon = Icons.Filled.VisibilityOff)
         item(R.string.clipboard_clear_title, section = R.string.privacy_section_device, icon = Icons.Filled.ContentPasteOff)
         item(R.string.clear_on_exit_title, R.string.clear_on_exit_summary, R.string.privacy_section_device, icon = Icons.Filled.DeleteSweep)
+        item(R.string.delete_data_title, R.string.delete_data_settings_summary, R.string.privacy_section_device, icon = Icons.Filled.DeleteSweep)
+    }
+
+    page(DEST_PASSWORDS, R.string.privacy_section_passwords_autofill, Icons.Filled.Key) {
+        item(R.string.passwords_title, R.string.passwords_settings_summary, R.string.passwords_title, icon = Icons.Filled.Key)
+        item(R.string.autofill_cards_title, R.string.autofill_cards_settings_summary, R.string.passwords_title, icon = Icons.Filled.CreditCard)
+        item(R.string.autofill_addresses_title, R.string.autofill_addresses_settings_summary, R.string.passwords_title, icon = Icons.Filled.Home)
+        item(
+            R.string.password_autofill_mode_title,
+            section = R.string.password_autofill_mode_title,
+            icon = Icons.Filled.Password,
+            extras = listOf(
+                R.string.password_autofill_mode_auto,
+                R.string.password_autofill_mode_builtin,
+                R.string.password_autofill_mode_external,
+                R.string.password_autofill_mode_both
+            )
+        )
+        item(R.string.passwords_save_toggle_title, R.string.passwords_save_toggle_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.Lock)
+        item(R.string.passwords_autofill_toggle_title, R.string.passwords_autofill_toggle_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.VerifiedUser)
+        item(R.string.passwords_require_auth_title, R.string.passwords_require_auth_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.Fingerprint)
+        item(R.string.autofill_cards_toggle_title, R.string.autofill_cards_toggle_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.CreditCard)
+        item(R.string.autofill_addresses_toggle_title, R.string.autofill_addresses_toggle_summary, R.string.password_autofill_mode_title, icon = Icons.Filled.Home)
         if (ModaFoxAutofill.isSupported(context)) {
-            item(R.string.autofill_title, R.string.autofill_summary, R.string.privacy_section_autofill, icon = Icons.Filled.Password)
-            item(R.string.autofill_service_title, section = R.string.privacy_section_autofill, icon = Icons.Filled.ManageAccounts)
+            item(R.string.autofill_service_title, section = R.string.password_autofill_mode_title, icon = Icons.Filled.ManageAccounts)
         }
-        item(R.string.history_title, R.string.history_summary, R.string.privacy_section_history, icon = Icons.Filled.History)
-        item(R.string.delete_data_title, R.string.delete_data_settings_summary, R.string.privacy_section_history, icon = Icons.Filled.DeleteSweep)
     }
 
     page(DEST_BACKUP, R.string.backup_title, Icons.Filled.Backup) {
