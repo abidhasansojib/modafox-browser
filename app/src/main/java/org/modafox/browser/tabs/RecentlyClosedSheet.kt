@@ -166,7 +166,15 @@ private fun RecentlyClosedRow(entry: ClosedTab, onClick: () -> Unit, onRemove: (
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (favicon != null) {
+        val libraryKind = org.modafox.browser.browser.internal.internalPageKindFor(entry.url)?.takeIf { it.isLibrary }
+        if (libraryKind != null) {
+            Icon(
+                org.modafox.browser.browser.internal.internalPageIcon(libraryKind),
+                contentDescription = null,
+                tint = colors.iconTint,
+                modifier = Modifier.size(20.dp)
+            )
+        } else if (favicon != null) {
             val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
             Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(20.dp).clip(CircleShape))
         } else {

@@ -1,5 +1,8 @@
 package org.modafox.browser.browser
 import org.modafox.browser.browser.home.isModaFoxHomeUrl
+import org.modafox.browser.browser.internal.ModaFoxInternalPageKind
+import org.modafox.browser.browser.internal.isModaFoxInternalUrl
+import org.modafox.browser.browser.internal.opensLibraryPagesInTabs
 import org.modafox.browser.browser.delegates.*
 import org.modafox.browser.browser.find.*
 import org.modafox.browser.browser.reader.ReaderArticle
@@ -1242,14 +1245,14 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     fun onMenuSendTabToDevice() {
         val tab = tabManager.activeTab ?: return
         val shareUrl = tab.webView.url
-        if (shareUrl.isNullOrBlank() || isModaFoxHomeUrl(shareUrl) || tab.isIncognito) return
+        if (shareUrl.isNullOrBlank() || isModaFoxInternalUrl(shareUrl) || tab.isIncognito) return
         uiState.sendTabRequest = tab.title.trim() to shareUrl
     }
 
     fun onMenuShare() {
         val tab = tabManager.activeTab ?: return
         val shareUrl = tab.webView.url
-        if (shareUrl.isNullOrBlank() || isModaFoxHomeUrl(shareUrl)) return
+        if (shareUrl.isNullOrBlank() || isModaFoxInternalUrl(shareUrl)) return
         val title = tab.title.trim()
         val sendIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -1301,12 +1304,12 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     fun onMenuQrCode() {
         val tab = tabManager.activeTab ?: return
         val shareUrl = tab.webView.url
-        if (shareUrl.isNullOrBlank() || isModaFoxHomeUrl(shareUrl)) return
+        if (shareUrl.isNullOrBlank() || isModaFoxInternalUrl(shareUrl)) return
         if (uiState.searchOverlayOpen) closeSearchOverlay()
         uiState.qrCodeRequest = org.modafox.browser.browser.qr.QrCodeRequest(shareUrl, tab.title.trim())
     }
     fun onMenuOpenInApp() {
-        val currentUrl = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: return
+        val currentUrl = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxInternalUrl(it) } ?: return
         val currentUri = runCatching { android.net.Uri.parse(currentUrl) }.getOrNull() ?: return
         val webClient = tabManager.activeTab?.webView?.webViewClient ?: return
         val appMatches = webClient.resolveAppMatches(currentUri, this)
@@ -1322,16 +1325,25 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     fun onMenuCreateShortcut() {
         val tab = tabManager.activeTab ?: return
         val url = tab.webView.url
-        if (url.isNullOrEmpty() || isModaFoxHomeUrl(url)) return
+        if (url.isNullOrEmpty() || isModaFoxInternalUrl(url)) return
         uiState.createShortcutRequest = org.modafox.browser.browser.dialogs.CreateShortcutRequest(
             pageUrl = url,
             initialName = tab.title.ifBlank { url }
         )
     }
     fun onMenuCreateFavorite() { openCreateFavorite() }
-    fun onMenuDownloads() { startActivity(android.content.Intent(this, org.modafox.browser.downloads.DownloadsActivity::class.java)) }
-    fun onMenuBookmarks() { startActivity(android.content.Intent(this, org.modafox.browser.bookmarks.BookmarksActivity::class.java)) }
-    fun onMenuHistory() { startActivity(android.content.Intent(this, org.modafox.browser.history.HistoryActivity::class.java)) }
+    fun onMenuDownloads() {
+        if (opensLibraryPagesInTabs(this)) openInternalLibraryTab(ModaFoxInternalPageKind.DOWNLOADS)
+        else startActivity(android.content.Intent(this, org.modafox.browser.downloads.DownloadsActivity::class.java))
+    }
+    fun onMenuBookmarks() {
+        if (opensLibraryPagesInTabs(this)) openInternalLibraryTab(ModaFoxInternalPageKind.BOOKMARKS)
+        else startActivity(android.content.Intent(this, org.modafox.browser.bookmarks.BookmarksActivity::class.java))
+    }
+    fun onMenuHistory() {
+        if (opensLibraryPagesInTabs(this)) openInternalLibraryTab(ModaFoxInternalPageKind.HISTORY)
+        else startActivity(android.content.Intent(this, org.modafox.browser.history.HistoryActivity::class.java))
+    }
     fun onMenuPasswords() { startActivity(android.content.Intent(this, org.modafox.browser.passwords.PasswordsActivity::class.java)) }
     fun onMenuDesktopMode() {
         val activeTab = tabManager.activeTab ?: return
@@ -1782,10 +1794,79 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     internal fun runBookmarkletOnActiveTab(url: String) {
         val active = tabManager.activeTab ?: return
         if (tabManager.isGhostTab(active)) return
-        active.webView.runBookmarklet(url)
+        val activeUrl = active.webView.url ?: active.url
+        if (!isModaFoxInternalUrl(activeUrl)) {
+            active.webView.runBookmarklet(url)
+            return
+        }
+        val opener = active.openerTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id } }
+            ?.takeIf { !tabManager.isGhostTab(it) && !isModaFoxInternalUrl(it.webView.url ?: it.url) }
+        val fallbackWebTab = opener ?: tabManager.tabs
+            .filter {
+                it.id != active.id &&
+                    it.isIncognito == active.isIncognito &&
+                    !it.isRefreshLinkTab &&
+                    !tabManager.isGhostTab(it) &&
+                    !isModaFoxInternalUrl(it.webView.url ?: it.url) &&
+                    (it.webView.url ?: it.url).isNotBlank()
+            }
+            .maxByOrNull { it.lastActiveAt }
+        if (fallbackWebTab != null) {
+            val idx = tabManager.tabs.indexOfFirst { it.id == fallbackWebTab.id }
+            if (idx >= 0) {
+                captureActiveTabThumbnail()
+                tabManager.switchTo(idx)
+                attachActiveWebView()
+                fallbackWebTab.webView.runBookmarklet(url)
+            }
+        }
     }
 
-    private fun openUrlsFromLibrary(urls: List<String>, target: String) {
+    internal fun openUrlsFromInternalPage(urls: List<String>, target: String, background: Boolean = false) {
+        val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (clean.isEmpty()) return
+        val active = tabManager.activeTab
+        when (target) {
+            OPEN_TARGET_INCOGNITO -> {
+                val webUrls = clean.filterNot { org.modafox.browser.bookmarks.isBookmarkletUrl(it) }
+                if (webUrls.isEmpty()) return
+                runAfterIncognitoUnlock {
+                    clearTransientBrowserUi()
+                    if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
+                    if (background) {
+                        webUrls.forEach { nextUrl ->
+                            openNewTabInBackground(url = nextUrl, isIncognitoOverride = true, discarded = false)
+                        }
+                    } else {
+                        openNewTab(isIncognito = true, url = webUrls.first(), openerTabId = active?.id, skipInitialAppPrompt = true)
+                        webUrls.drop(1).forEach { nextUrl ->
+                            openNewTabInBackground(url = nextUrl, isIncognitoOverride = true, discarded = true)
+                        }
+                    }
+                }
+            }
+            OPEN_TARGET_NEW_TAB -> {
+                val webUrls = clean.filterNot { org.modafox.browser.bookmarks.isBookmarkletUrl(it) }
+                if (webUrls.isEmpty()) return
+                val inIncognito = active?.isIncognito == true
+                clearTransientBrowserUi()
+                if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
+                if (background) {
+                    webUrls.forEach { nextUrl ->
+                        openNewTabInBackground(url = nextUrl, isIncognitoOverride = inIncognito, discarded = false)
+                    }
+                } else {
+                    openNewTab(isIncognito = inIncognito, url = webUrls.first(), openerTabId = active?.id, skipInitialAppPrompt = true)
+                    webUrls.drop(1).forEach { nextUrl ->
+                        openNewTabInBackground(url = nextUrl, isIncognitoOverride = inIncognito, discarded = true)
+                    }
+                }
+            }
+            else -> openUrlsFromLibrary(clean, OPEN_TARGET_CURRENT)
+        }
+    }
+
+    internal fun openUrlsFromLibrary(urls: List<String>, target: String) {
         when (target) {
             OPEN_TARGET_INCOGNITO -> {
                 val webUrls = urls.filterNot { org.modafox.browser.bookmarks.isBookmarkletUrl(it) }

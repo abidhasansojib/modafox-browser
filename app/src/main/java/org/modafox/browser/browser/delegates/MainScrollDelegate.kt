@@ -10,7 +10,7 @@ import android.view.animation.DecelerateInterpolator
 
 internal fun MainActivity.setupSwipeRefresh() {
     swipeRefreshView.canChildScrollUpCallback = {
-        swipeGuardBlocked || isShortVideoFeed() || canvasTouchActive || run {
+        uiState.activeInternalPage != null || swipeGuardBlocked || isShortVideoFeed() || canvasTouchActive || run {
             val wv = tabManager.activeTab?.webView
             val mode = prefs.getString("scroll_hide_mode", "off") ?: "off"
             val barsHiddenByScrolling = !hasWebBottomNav && mode != "off" && uiState.topBarFraction >= 1f

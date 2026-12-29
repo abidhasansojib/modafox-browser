@@ -4,6 +4,9 @@ import org.modafox.browser.browser.find.findSuggestionFor
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.browser.home.isModaFoxHomeUrl
+import org.modafox.browser.browser.internal.internalPageKindFor
+import org.modafox.browser.browser.internal.isModaFoxInternalUrl
+import org.modafox.browser.browser.internal.normalizeModaFoxInternalUrl
 import org.modafox.browser.ui.theme.ThemeMode
 import org.modafox.browser.browser.*
 import org.modafox.browser.browser.suggestions.PREF_SUGGESTIONS_SHOW_BOOKMARKS
@@ -364,7 +367,8 @@ internal fun MainActivity.onSuggestionChosen(query: String) {
     }
 }
 
-private fun isSecureAddress(url: String): Boolean = url.startsWith("https://")
+private fun isSecureAddress(url: String): Boolean =
+    url.startsWith("https://") || isModaFoxInternalUrl(url)
 
 private fun MainActivity.setAddressBarText(formatted: String, isBottom: Boolean) {
     val secure = isSecureAddress(formatted)
@@ -432,9 +436,12 @@ internal fun MainActivity.loadUrl(input: String) {
     val tab = tabManager.activeTab ?: return
     val url = prepareTabUrlForDesktopMode(tab, formatUrl(input))
     val wv = tab.webView
-    if (isModaFoxHomeUrl(url)) {
+    val internalKind = internalPageKindFor(url)
+    if (internalKind != null) {
         tab.url = url
-        uiState.isHomePage = true
+        uiState.activeInternalPage = internalKind
+        uiState.activeInternalUrl = url
+        uiState.isHomePage = internalKind == org.modafox.browser.browser.internal.ModaFoxInternalPageKind.HOME
     } else if (!uiState.isHomePage) {
         tab.url = url
     }
@@ -448,12 +455,14 @@ internal fun MainActivity.formatUrl(input: String): String {
     if (t.equals("about:config", ignoreCase = true) && prefs.getBoolean("about_config_enabled", false)) {
         return "about:config"
     }
+    normalizeModaFoxInternalUrl(t)?.let { return it }
     return classifyNavigableAddress(t) ?: getSearchQueryUrl(t)
 }
 
 /** Resolves explicit URLs, hosts/ports, and known public domains; returns null for search queries. */
 internal fun classifyNavigableAddress(t: String): String? {
     if (t.isEmpty() || t.any { it.isWhitespace() }) return null
+    normalizeModaFoxInternalUrl(t)?.let { return it }
     val lower = t.lowercase()
     if (lower.startsWith("moz-extension://")) {
         return if (t.length > "moz-extension://".length) {
@@ -543,7 +552,10 @@ private fun isValidIpv4Host(host: String): Boolean {
 }
 
 internal fun MainActivity.updateAddressBar(url: String) {
-    val isHome = isModaFoxHomeUrl(url)
+    val internalKind = internalPageKindFor(url)
+    val isHome = internalKind == org.modafox.browser.browser.internal.ModaFoxInternalPageKind.HOME
+    uiState.activeInternalPage = internalKind
+    uiState.activeInternalUrl = if (internalKind != null) url else ""
     uiState.isHomePage = isHome
     if (uiState.searchOverlayOpen) return
     val shown = if (isHome) "" else url
@@ -572,7 +584,7 @@ internal fun MainActivity.onPageStarted(url: String) {
     swipeRefreshView.isRefreshing = false
     uiState.video.candidate = null
     updateAddressBar(url)
-    if (isModaFoxHomeUrl(url)) {
+    if (isModaFoxInternalUrl(url)) {
         uiState.isPageLoading = false
         uiState.pageLoadProgress = 100
     } else {
@@ -634,7 +646,7 @@ internal fun MainActivity.onPageFinished(url: String) {
     updateBookmarkIcon()
 
     tabManager.activeTab?.let { tab ->
-        if (isModaFoxHomeUrl(url)) {
+        if (isModaFoxInternalUrl(url)) {
             org.modafox.browser.tabs.TabThumbnailCache.evict(this, tab.id)
         } else {
             org.modafox.browser.tabs.TabThumbnailCache.capture(tab.id, tab.webView, tab.isIncognito)
@@ -646,7 +658,7 @@ internal fun MainActivity.onPageFinished(url: String) {
     }
 
     val activeTab = tabManager.activeTab
-    if (activeTab?.isIncognito != true && url.startsWith("http") && !isModaFoxHomeUrl(url) && !SearchHistoryManager.isSearchEngineUrl(applicationContext, url)) {
+    if (activeTab?.isIncognito != true && url.startsWith("http") && !isModaFoxInternalUrl(url) && !SearchHistoryManager.isSearchEngineUrl(applicationContext, url)) {
         val title = activeTab?.webView?.title ?: ""
         val appContext = applicationContext
         ModaFoxGecko.io.execute {
@@ -670,7 +682,7 @@ internal fun MainActivity.resetProgressBar() {
 
 internal fun MainActivity.updateBookmarkIcon() {
     val url = tabManager.activeTab?.webView?.url
-        ?.takeIf { !isModaFoxHomeUrl(it) && (it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)) }
+        ?.takeIf { !isModaFoxInternalUrl(it) && (it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)) }
         ?: ""
     uiState.hasActiveUrl = url.isNotEmpty()
     if (url.isEmpty()) {

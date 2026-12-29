@@ -222,7 +222,15 @@ private fun TabGroupBarItem(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
-            if (favicon != null && !tab.isIncognito) {
+            val libraryKind = org.modafox.browser.browser.internal.internalPageKindFor(tab.url)?.takeIf { it.isLibrary }
+            if (libraryKind != null) {
+                Icon(
+                    org.modafox.browser.browser.internal.internalPageIcon(libraryKind),
+                    contentDescription = tab.title,
+                    tint = if (active) colors.primary else colors.secondaryText,
+                    modifier = Modifier.size(18.dp)
+                )
+            } else if (favicon != null && !tab.isIncognito) {
                 val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
                 Image(faviconBitmap, contentDescription = tab.title, modifier = Modifier.size(18.dp))
             } else {
@@ -417,7 +425,15 @@ private fun TabGroupFaviconStack(tabs: List<TabPreview>, modifier: Modifier = Mo
                     .padding(4.dp),
                 contentAlignment = Alignment.Center
             ) {
-                if (favicon != null && !tab.isIncognito) {
+                val libraryKind = org.modafox.browser.browser.internal.internalPageKindFor(tab.url)?.takeIf { it.isLibrary }
+                if (libraryKind != null) {
+                    Icon(
+                        org.modafox.browser.browser.internal.internalPageIcon(libraryKind),
+                        contentDescription = null,
+                        tint = colors.secondaryText,
+                        modifier = Modifier.size(14.dp)
+                    )
+                } else if (favicon != null && !tab.isIncognito) {
                     val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
                     Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(16.dp))
                 } else {

@@ -1,12 +1,9 @@
 package org.modafox.browser.downloads
 
-import android.net.Uri
-import androidx.documentfile.provider.DocumentFile
+import android.content.Context
 import org.modafox.browser.R
 import org.modafox.browser.mediacapture.download.StreamContainerFormat
 import org.modafox.browser.mediacapture.download.StreamDownloadRequest
-import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import java.io.File
 
 internal fun resolveFilename(url: String, contentDisposition: String, contentType: String): String =
     DownloadFilenameResolver.resolve(url, contentDisposition, contentType)
@@ -16,47 +13,62 @@ internal fun DownloadsActivity.performManualDownload(
     userAgent: String,
     onDismiss: () -> Unit,
     onRename: () -> Unit
+) = performManualDownload(this, uiState, submission, userAgent, onDismiss, onRename)
+
+internal fun performManualDownload(
+    context: Context,
+    uiState: DownloadsUiState,
+    submission: ManualDownloadSubmission,
+    userAgent: String,
+    onDismiss: () -> Unit,
+    onRename: () -> Unit
 ) {
     if (submission.startPaused) {
-        checkConflictAndEnqueueManual(submission, userAgent, onDismiss, onRename)
+        checkConflictAndEnqueueManual(context, uiState, submission, userAgent, onDismiss, onRename)
         return
     }
-    continueManualDownload(submission, userAgent, onDismiss, onRename)
+    continueManualDownload(context, uiState, submission, userAgent, onDismiss, onRename)
 }
 
-internal fun DownloadsActivity.confirmMeteredWarningThenProceed(
+internal fun confirmMeteredWarningThenProceed(
+    context: Context,
+    uiState: DownloadsUiState,
     unmeteredOnly: Boolean,
     onDecided: (effectiveUnmeteredOnly: Boolean) -> Unit
 ) {
-    val cm = getSystemService(android.net.ConnectivityManager::class.java)
+    val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
     val isMetered = cm?.isActiveNetworkMetered ?: false
     if (unmeteredOnly && isMetered) {
         uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.download_metered_warning_title),
-            message = getString(R.string.download_metered_warning_message),
-            positiveLabel = getString(R.string.action_yes),
+            title = context.getString(R.string.download_metered_warning_title),
+            message = context.getString(R.string.download_metered_warning_message),
+            positiveLabel = context.getString(R.string.action_yes),
             onPositive = { onDecided(false) },
-            negativeLabel = getString(R.string.action_no),
+            negativeLabel = context.getString(R.string.action_no),
             onNegative = { onDecided(true) },
-            neutralLabel = getString(R.string.action_cancel)
+            neutralLabel = context.getString(R.string.action_cancel)
         )
         return
     }
     onDecided(unmeteredOnly)
 }
 
-private fun DownloadsActivity.continueManualDownload(
+private fun continueManualDownload(
+    context: Context,
+    uiState: DownloadsUiState,
     submission: ManualDownloadSubmission,
     userAgent: String,
     onDismiss: () -> Unit,
     onRename: () -> Unit
 ) {
-    confirmMeteredWarningThenProceed(submission.unmeteredOnly) { effectiveUnmeteredOnly ->
-        checkConflictAndEnqueueManual(submission.copy(unmeteredOnly = effectiveUnmeteredOnly), userAgent, onDismiss, onRename)
+    confirmMeteredWarningThenProceed(context, uiState, submission.unmeteredOnly) { effectiveUnmeteredOnly ->
+        checkConflictAndEnqueueManual(context, uiState, submission.copy(unmeteredOnly = effectiveUnmeteredOnly), userAgent, onDismiss, onRename)
     }
 }
 
-private fun DownloadsActivity.checkConflictAndEnqueueManual(
+private fun checkConflictAndEnqueueManual(
+    context: Context,
+    uiState: DownloadsUiState,
     submission: ManualDownloadSubmission,
     userAgent: String,
     onDismiss: () -> Unit,
@@ -65,25 +77,26 @@ private fun DownloadsActivity.checkConflictAndEnqueueManual(
     val existing = ModaFoxDownloadManager.findActiveDownloadForUrl(submission.url)
     if (existing != null) {
         uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.download_already_active_title),
-            message = getString(R.string.download_already_active_message, existing.filename),
-            positiveLabel = getString(R.string.action_download_anyway),
+            title = context.getString(R.string.download_already_active_title),
+            message = context.getString(R.string.download_already_active_message, existing.filename),
+            positiveLabel = context.getString(R.string.action_download_anyway),
             onPositive = {
-                checkFilenameConflictAndEnqueueManual(submission, userAgent, onDismiss, onRename)
+                checkFilenameConflictAndEnqueueManual(context, uiState, submission, userAgent, onDismiss, onRename)
             },
-            negativeLabel = getString(R.string.action_cancel)
+            negativeLabel = context.getString(R.string.action_cancel)
         )
         return
     }
-    checkFilenameConflictAndEnqueueManual(submission, userAgent, onDismiss, onRename)
+    checkFilenameConflictAndEnqueueManual(context, uiState, submission, userAgent, onDismiss, onRename)
 }
 
-private fun DownloadsActivity.enqueueManualDownload(
+private fun enqueueManualDownload(
+    context: Context,
     submission: ManualDownloadSubmission,
     userAgent: String,
     onDismiss: () -> Unit
 ) {
-    if (DownloadFileHelper.isCustomLocationAccessible(this, submission.locationMode, submission.customLocationUri)) onDismiss()
+    if (DownloadFileHelper.isCustomLocationAccessible(context, submission.locationMode, submission.customLocationUri)) onDismiss()
     if (submission.isStream) {
         val request = StreamDownloadRequest(
             format = submission.streamFormat ?: StreamContainerFormat.HLS,
@@ -100,7 +113,7 @@ private fun DownloadsActivity.enqueueManualDownload(
             convertTsToMp4 = submission.convertTsToMp4
         )
         ModaFoxDownloadManager.enqueueStream(
-            context = this,
+            context = context,
             request = request,
             videoWidth = submission.streamVideoWidth,
             videoHeight = submission.streamVideoHeight,
@@ -115,45 +128,48 @@ private fun DownloadsActivity.enqueueManualDownload(
         return
     }
     ModaFoxDownloadManager.enqueue(
-        this, submission.url, submission.filename, userAgent, submission.referer, submission.cookies,
+        context, submission.url, submission.filename, userAgent, submission.referer, submission.cookies,
         submission.retryEnabled, submission.unmeteredOnly, DownloadAutoTuner.AUTO, DownloadAutoTuner.AUTO,
         submission.speedLimitBytesPerSec, submission.locationMode, submission.customLocationUri, submission.scheduledStartAtMillis,
         submission.categorizeEnabled, startPaused = submission.startPaused
     )
 }
 
-private fun DownloadsActivity.checkFilenameConflictAndEnqueueManual(
+private fun checkFilenameConflictAndEnqueueManual(
+    context: Context,
+    uiState: DownloadsUiState,
     submission: ManualDownloadSubmission,
     userAgent: String,
     onDismiss: () -> Unit,
     onRename: () -> Unit
 ) {
     val fileExists = DownloadFileHelper.targetExists(
-        this, submission.filename, submission.locationMode, submission.customLocationUri, submission.categorizeEnabled
+        context, submission.filename, submission.locationMode, submission.customLocationUri, submission.categorizeEnabled
     )
     if (!fileExists) {
-        enqueueManualDownload(submission, userAgent, onDismiss)
+        enqueueManualDownload(context, submission, userAgent, onDismiss)
         return
     }
-    uiState.conflictDialogRequest = resolveDownloadConflict(this, !hasUnfinishedDownloadNamed(submission.filename), DownloadConflictDialogRequest(
+    uiState.conflictDialogRequest = resolveDownloadConflict(context, !hasUnfinishedDownloadNamed(submission.filename), DownloadConflictDialogRequest(
         onAddDuplicate = {
-            enqueueManualDownload(submission, userAgent, onDismiss)
+            enqueueManualDownload(context, submission, userAgent, onDismiss)
         },
         onOverride = {
-            deleteExistingManual(submission.filename, submission.locationMode, submission.customLocationUri, submission.categorizeEnabled)
-            enqueueManualDownload(submission, userAgent, onDismiss)
+            deleteExistingManual(context, submission.filename, submission.locationMode, submission.customLocationUri, submission.categorizeEnabled)
+            enqueueManualDownload(context, submission, userAgent, onDismiss)
         },
         onRename = onRename
     ))
 }
 
-private fun DownloadsActivity.deleteExistingManual(
+private fun deleteExistingManual(
+    context: Context,
     filename: String,
     locationMode: String,
     customLocationUri: String?,
     categorizeEnabled: Boolean
 ) {
     val matchingIds = ModaFoxDownloadManager.downloadsFlow.value.filter { it.filename == filename }.map { it.id }
-    matchingIds.forEach { ModaFoxDownloadManager.remove(this, it, deleteFile = true) }
-    DownloadFileHelper.deleteTargetFile(this, filename, locationMode, customLocationUri, categorizeEnabled)
+    matchingIds.forEach { ModaFoxDownloadManager.remove(context, it, deleteFile = true) }
+    DownloadFileHelper.deleteTargetFile(context, filename, locationMode, customLocationUri, categorizeEnabled)
 }

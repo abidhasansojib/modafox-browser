@@ -9,7 +9,7 @@ import org.modafox.browser.browser.delegates.clipboardText
 import org.modafox.browser.browser.delegates.closeSearchOverlay
 import org.modafox.browser.browser.delegates.handleVoiceSearchTap
 import org.modafox.browser.browser.delegates.updateMainContentInsets
-import org.modafox.browser.browser.home.isModaFoxHomeUrl
+import org.modafox.browser.browser.internal.isModaFoxInternalUrl
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.json.JSONArray
 import org.json.JSONObject
@@ -24,7 +24,7 @@ private class FindScan(val count: Int, val hits: List<FindHit>, val ticks: List<
 
 internal fun MainActivity.canFindInPage(): Boolean {
     val url = tabManager.activeTab?.webView?.url
-    return !url.isNullOrEmpty() && url != "about:blank" && !isModaFoxHomeUrl(url)
+    return !url.isNullOrEmpty() && url != "about:blank" && !isModaFoxInternalUrl(url)
 }
 
 internal fun MainActivity.openFind(initialQuery: String? = null) {

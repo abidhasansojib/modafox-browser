@@ -330,13 +330,15 @@ internal fun AddressBarRow(
                     onDismiss = { forwardHistoryMenuItems = emptyList() }
                 )
             }
+            val isLibraryPage = org.modafox.browser.browser.internal.isModaFoxLibraryUrl(addressBarText)
+            val canReload = hasSiteInfo && !isLibraryPage
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(width = 36.dp, height = actionHeight)
                     .clip(pillButtonShape)
                     .clickable(
-                        enabled = hasSiteInfo,
+                        enabled = canReload,
                         onClickLabel = stringResource(R.string.refresh),
                         onClick = { activity.navRefreshOrStop() }
                     )
@@ -344,7 +346,7 @@ internal fun AddressBarRow(
                 Icon(
                     imageVector = if (isLoading) Icons.Filled.Close else Icons.Outlined.Refresh,
                     contentDescription = stringResource(R.string.refresh),
-                    tint = iconTint.copy(alpha = if (hasSiteInfo) 0.9f else 0.32f),
+                    tint = iconTint.copy(alpha = if (canReload) 0.9f else 0.32f),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -434,13 +436,15 @@ internal fun AddressBarRow(
                     }
                 } else {
                     val isLocalDoc = addressBarText.startsWith("file:///", ignoreCase = true)
+                    val libraryKind = org.modafox.browser.browser.internal.internalPageKindFor(addressBarText)?.takeIf { it.isLibrary }
+                    val isNonSitePage = isLocalDoc || libraryKind != null
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .size(width = 36.dp, height = 42.dp)
                             .clip(pillButtonShape)
                             .then(
-                                if (isLocalDoc) Modifier else Modifier.clickable(
+                                if (isNonSitePage) Modifier else Modifier.clickable(
                                     onClickLabel = stringResource(R.string.site_info_title),
                                     onClick = onSiteInfoClick
                                 )
@@ -448,12 +452,13 @@ internal fun AddressBarRow(
                     ) {
                         Icon(
                             imageVector = when {
+                                libraryKind != null -> org.modafox.browser.browser.internal.internalPageIcon(libraryKind)
                                 isLocalDoc -> Icons.Outlined.Description
                                 isSecure -> Icons.Outlined.VerifiedUser
                                 else -> Icons.Outlined.LockOpen
                             },
-                            contentDescription = if (isLocalDoc) null else stringResource(R.string.site_info_title),
-                            tint = if (isLocalDoc || isSecure) iconTint else colors.primary,
+                            contentDescription = if (isNonSitePage) null else stringResource(R.string.site_info_title),
+                            tint = if (isNonSitePage || isSecure) iconTint else colors.primary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -619,7 +624,15 @@ internal fun AddressBarRow(
                                         )
                                         Spacer(Modifier.width(4.dp))
                                     }
-                                    if (previewFavicon != null) {
+                                    val previewLibraryKind = org.modafox.browser.browser.internal.internalPageKindFor(previewTab.url)?.takeIf { it.isLibrary }
+                                    if (previewLibraryKind != null) {
+                                        Icon(
+                                            imageVector = org.modafox.browser.browser.internal.internalPageIcon(previewLibraryKind),
+                                            contentDescription = null,
+                                            tint = if (crossedSwipeThreshold) colors.primary else colors.secondaryText,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    } else if (previewFavicon != null) {
                                         Image(
                                             bitmap = previewFavicon.asImageBitmap(),
                                             contentDescription = null,
@@ -666,7 +679,7 @@ internal fun AddressBarRow(
                             modifier = Modifier.size(21.dp)
                         )
                     }
-                } else {
+                } else if (!org.modafox.browser.browser.internal.isModaFoxLibraryUrl(addressBarText)) {
                     if (showTranslateButton) {
                         val pulseScale = remember { Animatable(1f) }
                         LaunchedEffect(activeTabId, translationState.hasQuietOffer) {
@@ -1170,8 +1183,9 @@ private fun TabHistoryDropdownMenu(
         modifier = Modifier.widthIn(min = 200.dp, max = 300.dp)
     ) {
         items.forEach { entry ->
-            val isHome = org.modafox.browser.browser.home.isModaFoxHomeUrl(entry.url)
-            val favicon = if (isHome) null else rememberModaFoxFavicon(entry.url, isIncognito = isIncognito)
+            val internalKind = org.modafox.browser.browser.internal.internalPageKindFor(entry.url)
+            val isHome = internalKind == org.modafox.browser.browser.internal.ModaFoxInternalPageKind.HOME
+            val favicon = if (internalKind != null) null else rememberModaFoxFavicon(entry.url, isIncognito = isIncognito)
             val subtitle = if (isHome) null else entry.url
                 .removePrefix("https://")
                 .removePrefix("http://")
@@ -1199,9 +1213,9 @@ private fun TabHistoryDropdownMenu(
                     }
                 },
                 leadingIcon = {
-                    if (isHome) {
+                    if (internalKind != null) {
                         Icon(
-                            imageVector = Icons.Outlined.Home,
+                            imageVector = org.modafox.browser.browser.internal.internalPageIcon(internalKind),
                             contentDescription = null,
                             tint = colors.iconTint,
                             modifier = Modifier.size(18.dp)

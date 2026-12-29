@@ -40,7 +40,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | Package | Responsibility |
 | --- | --- |
 | `app`, `base`, `util` | `ModaFoxApplication`, shared Activity/lifecycle helpers, utilities |
-| `browser` | `MainActivity`, `MainScreen`, `MainUiState`, address bar, `SearchOverlay`, search engines/suggestions/keyword shortcuts (`SearchShortcutStore`, `SearchShortcutIcon`), `ShareActionReceiver`, plus subpackages (`cookiescontrol`, `delegates`, `devtools`, `dialogs`, `find`, `home`, `localfile`, `menu`, `qr`, `reader`, `sheets`, `siteinfo`, `suggestions`, `toolbar`, `video`, `webview`, `widget`) |
+| `browser` | `MainActivity`, `MainScreen`, `MainUiState`, address bar, `SearchOverlay`, search engines/suggestions/keyword shortcuts (`SearchShortcutStore`, `SearchShortcutIcon`), `ShareActionReceiver`, plus subpackages (`cookiescontrol`, `delegates`, `devtools`, `dialogs`, `find`, `home`, `internal`, `localfile`, `menu`, `qr`, `reader`, `sheets`, `siteinfo`, `suggestions`, `toolbar`, `video`, `webview`, `widget`) |
 | `tabs` | Tab lifecycle & persistence (`TabManager`, `TabDatabase`, `TabSessionManager`), inactive suspension (`InactiveTabsPolicy`), desktop `TabStrip`, tab groups, switcher UI, thumbnails, recently closed |
 | `extensions` | AMO & `.xpi` installs, isolated extension process + crash recovery, `ExtensionDelegates` (`DownloadDelegate`, `BrowsingDataDelegate`), `DebuggerDelegate`, `ExtensionHost` popup/options session parity, `ExtensionUpdateWorker`, per-profile & unsigned state persistence |
 | `downloads` | Multi-part `ParallelDownloader`, `ModaFoxDownloadManager`, auto-tuning, background workers/services, unified `DownloadsScreen`, scheduler, limiters, `mega/` |

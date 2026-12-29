@@ -249,6 +249,7 @@ internal fun MainActivity.captureActiveTabThumbnail() {
         uiState.homeThumbnailCapture?.invoke()
         return
     }
+    if (uiState.activeInternalPage != null) return
     val tab = tabManager.activeTab ?: return
     TabThumbnailCache.capture(tab.id, tab.webView, tab.isIncognito)
 }
@@ -711,6 +712,8 @@ internal fun MainActivity.detachEmptyWebViewState() {
     uiState.isDesktopMode = false
     org.modafox.browser.privacy.PrivacyGuard.refreshScreenGuard(this)
     uiState.isHomePage = true
+    uiState.activeInternalPage = org.modafox.browser.browser.internal.ModaFoxInternalPageKind.HOME
+    uiState.activeInternalUrl = org.modafox.browser.browser.home.MODAFOX_HOME_URL
     uiState.hasActiveUrl = false
     uiState.isBookmarked = false
     uiState.canGoBack = false
@@ -764,7 +767,7 @@ internal fun MainActivity.attachActiveWebView() {
     updateTabCount()
     val activeUrl = tab.webView.url ?: tab.url
     updateAddressBar(activeUrl)
-    if (org.modafox.browser.browser.home.isModaFoxHomeUrl(activeUrl)) {
+    if (org.modafox.browser.browser.internal.isModaFoxInternalUrl(activeUrl)) {
         uiState.pageLoadProgress = 100
         uiState.isPageLoading = false
     } else {
@@ -780,6 +783,40 @@ internal fun MainActivity.attachActiveWebView() {
     attachScrollListener(tab.webView)
     syncTabPlayback()
     refreshVideoCandidates(tab.webView)
+}
+
+internal fun MainActivity.openInternalLibraryTab(kind: org.modafox.browser.browser.internal.ModaFoxInternalPageKind) {
+    val targetUrl = org.modafox.browser.browser.internal.defaultUrlForInternalPage(kind)
+    clearTransientBrowserUi()
+    if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
+    val active = tabManager.activeTab
+    val incognito = active?.isIncognito ?: uiState.isIncognito
+    val profileId = if (incognito) WebProfiles.DEFAULT_ID else (active?.profileId ?: tabManager.activeProfileId)
+    val existingIndex = tabManager.tabs.indexOfFirst { tab ->
+        tab.isIncognito == incognito &&
+            !tab.isRefreshLinkTab &&
+            !tabManager.isGhostTab(tab) &&
+            (incognito || tab.profileId == profileId) &&
+            org.modafox.browser.browser.internal.internalPageKindFor(tab.pendingUrl ?: tab.webView.url ?: tab.url) == kind
+    }
+    if (existingIndex >= 0) {
+        if (existingIndex != tabManager.activeIndex) {
+            captureActiveTabThumbnail()
+            tabManager.switchTo(existingIndex)
+            attachActiveWebView()
+            saveTabs()
+        }
+        return
+    }
+    val canReuseActive = active != null &&
+        !active.isRefreshLinkTab &&
+        !tabManager.isGhostTab(active) &&
+        org.modafox.browser.browser.home.isModaFoxHomeUrl(active.webView.url ?: active.url)
+    if (canReuseActive) {
+        loadUrl(targetUrl)
+    } else {
+        openNewTab(isIncognito = incognito, url = targetUrl, openerTabId = active?.id, profileId = profileId)
+    }
 }
 
 internal fun MainActivity.syncTabPlayback() {

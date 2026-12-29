@@ -67,6 +67,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isTertiaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
@@ -148,7 +151,11 @@ fun BookmarksScreen(
     onImportSqlite: (android.net.Uri) -> Unit,
     onExportHtml: (android.net.Uri) -> Unit,
     onExportSqlite: (android.net.Uri) -> Unit,
-    onSyncNowClick: (() -> Unit)? = null
+    onSyncNowClick: (() -> Unit)? = null,
+    embeddedInTab: Boolean = false,
+    handleFolderBackLocally: Boolean = !embeddedInTab,
+    onFolderNavigate: ((Long?) -> Unit)? = null,
+    onMiddleClickItem: ((Bookmark) -> Unit)? = null
 ) {
     val colors = LocalModaFoxColors.current
 
@@ -278,18 +285,29 @@ fun BookmarksScreen(
     val fastScrollerInteractive = !state.isSearchMode && state.sortKey == BookmarksSortKey.TITLE
     val showDeleteFab = state.isInSelectionMode && state.selectedKeys.isNotEmpty()
 
+    fun navigateToFolder(folderId: Long?) {
+        if (onFolderNavigate != null) onFolderNavigate(folderId)
+        else state.currentFolderId = folderId
+    }
+
+    fun navigateUpFolder() {
+        val current = state.currentFolderId ?: return
+        val parentId = state.allFolders.find { it.id == current }?.parentId
+        navigateToFolder(parentId)
+    }
+
     fun handleBack() {
         when {
             state.isFabMenuOpen -> state.isFabMenuOpen = false
             state.isSearchMode -> { state.isSearchMode = false; state.searchQuery = "" }
             state.isInSelectionMode -> state.exitSelectionMode()
-            state.currentFolderId != null -> state.navigateUp()
+            state.currentFolderId != null -> navigateUpFolder()
             else -> onExit()
         }
     }
 
     BackHandler(
-        enabled = state.isFabMenuOpen || state.isSearchMode || state.isInSelectionMode || state.currentFolderId != null
+        enabled = state.isFabMenuOpen || state.isSearchMode || state.isInSelectionMode || (handleFolderBackLocally && state.currentFolderId != null)
     ) { handleBack() }
 
     fun openMoveDialog(singleKey: BookmarkEntryKey? = null) {
@@ -308,6 +326,7 @@ fun BookmarksScreen(
         Column(Modifier.fillMaxSize()) {
             BookmarksToolbar(
                 state = state,
+                embeddedInTab = embeddedInTab,
                 onBack = ::handleBack,
                 onSelectAll = { state.selectAll(displayedFolders, displayedBookmarks) },
                 onInvertSelection = { state.invertSelection(displayedFolders, displayedBookmarks) },
@@ -337,8 +356,8 @@ fun BookmarksScreen(
             if (!state.isSearchMode && breadcrumbPath.isNotEmpty()) {
                 BookmarksBreadcrumb(
                     path = breadcrumbPath,
-                    onRootClick = { state.currentFolderId = null },
-                    onFolderClick = { id -> state.currentFolderId = id }
+                    onRootClick = { navigateToFolder(null) },
+                    onFolderClick = { id -> navigateToFolder(id) }
                 )
                 HorizontalDivider(color = colors.divider, thickness = 1.dp)
             }
@@ -387,7 +406,7 @@ fun BookmarksScreen(
                                                             state.isSearchMode = false
                                                             state.searchQuery = ""
                                                         }
-                                                        state.currentFolderId = entry.folder.id
+                                                        navigateToFolder(entry.folder.id)
                                                     }
                                                 },
                                                 onLongClick = {
@@ -411,6 +430,9 @@ fun BookmarksScreen(
                                                 onClick = {
                                                     if (state.isInSelectionMode) state.toggleSelection(key) else onOpenItem(entry.bookmark)
                                                 },
+                                                onMiddleClick = if (!state.isInSelectionMode && onMiddleClickItem != null) {
+                                                    { onMiddleClickItem(entry.bookmark) }
+                                                } else null,
                                                 onLongClick = {
                                                     if (!state.isInSelectionMode) state.enterSelectionWith(key)
                                                     else if (key !in state.selectedKeys) state.selectedKeys = state.selectedKeys + key
@@ -443,6 +465,7 @@ fun BookmarksScreen(
                     isOpen = state.isFabMenuOpen,
                     showDeleteFab = showDeleteFab,
                     showPrimaryFab = !state.isInSelectionMode && !state.isSearchMode,
+                    embeddedInTab = embeddedInTab,
                     onScrimClick = { state.isFabMenuOpen = false },
                     onToggleMenu = { state.isFabMenuOpen = !state.isFabMenuOpen },
                     onDeleteClick = onDeleteSelectedClick,
@@ -642,6 +665,7 @@ private fun BookmarksBreadcrumb(
 @Composable
 private fun BookmarksToolbar(
     state: BookmarksUiState,
+    embeddedInTab: Boolean,
     onBack: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
@@ -666,14 +690,20 @@ private fun BookmarksToolbar(
         label = "bookmarksToolbarColor"
     )
 
-    Surface(color = toolbarColor, modifier = Modifier.statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    if (state.isInSelectionMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(if (state.isInSelectionMode) R.string.history_cancel_selection_desc else R.string.back),
-                    tint = colors.onSurface
-                )
+    val showBackButton = !embeddedInTab || state.isInSelectionMode || state.isSearchMode || state.currentFolderId != null
+    Surface(
+        color = toolbarColor,
+        modifier = if (embeddedInTab) Modifier else Modifier.statusBarsPadding()
+    ) {
+        Row(Modifier.fillMaxWidth().height(if (embeddedInTab) 56.dp else 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showBackButton) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        if (state.isInSelectionMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(if (state.isInSelectionMode) R.string.history_cancel_selection_desc else R.string.back),
+                        tint = colors.onSurface
+                    )
+                }
             }
 
             if (state.isSearchMode) {
@@ -691,7 +721,7 @@ private fun BookmarksToolbar(
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 4.dp)
+                    modifier = Modifier.weight(1f).padding(start = if (showBackButton) 4.dp else 14.dp)
                 )
             }
 
@@ -867,6 +897,7 @@ private fun BookmarkRow(
     isSelected: Boolean,
     isInSelectionMode: Boolean,
     onClick: () -> Unit,
+    onMiddleClick: (() -> Unit)? = null,
     onLongClick: () -> Unit,
     onOpenInNewTab: () -> Unit,
     onOpenInIncognito: () -> Unit,
@@ -892,12 +923,26 @@ private fun BookmarkRow(
         ).joinToString(" · ")
     }
 
+    val currentMiddleClick = androidx.compose.runtime.rememberUpdatedState(onMiddleClick)
     Row(
         modifier
             .fillMaxWidth()
             .padding(vertical = 1.dp)
             .clip(shape)
             .background(cardColor)
+            .pointerInput(item.url) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Press && event.buttons.isTertiaryPressed) {
+                            currentMiddleClick.value?.let { handler ->
+                                event.changes.forEach { it.consume() }
+                                handler()
+                            }
+                        }
+                    }
+                }
+            }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 64.dp)
             .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
@@ -995,6 +1040,7 @@ private fun BoxScope.BookmarksFabMenu(
     isOpen: Boolean,
     showDeleteFab: Boolean,
     showPrimaryFab: Boolean,
+    embeddedInTab: Boolean,
     onScrimClick: () -> Unit,
     onToggleMenu: () -> Unit,
     onDeleteClick: () -> Unit,
@@ -1004,6 +1050,7 @@ private fun BoxScope.BookmarksFabMenu(
     val colors = LocalModaFoxColors.current
     val menuOpen = isOpen && showPrimaryFab
     val rotation by animateFloatAsState(if (menuOpen) 45f else 0f, label = "bookmarksFabMenuRotation")
+    val navModifier = if (embeddedInTab) Modifier else Modifier.navigationBarsPadding()
 
     if (menuOpen) {
         Box(Modifier.fillMaxSize().background(colors.background.copy(alpha = 0.6f)).clickable(onClick = onScrimClick))
@@ -1016,14 +1063,14 @@ private fun BoxScope.BookmarksFabMenu(
             contentColor = colors.buttonIconTint,
             icon = { Icon(Icons.Filled.Delete, contentDescription = null) },
             text = { Text(stringResource(R.string.bookmarks_delete_selected), fontWeight = FontWeight.Medium) },
-            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 24.dp, end = 20.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).then(navModifier).padding(bottom = 24.dp, end = 20.dp)
         )
     }
 
     if (showPrimaryFab) {
         AnimatedVisibility(
             visible = menuOpen,
-            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 96.dp, end = 20.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).then(navModifier).padding(bottom = 96.dp, end = 20.dp),
             enter = fadeIn(), exit = fadeOut()
         ) {
             Column(horizontalAlignment = Alignment.End) {
@@ -1036,7 +1083,7 @@ private fun BoxScope.BookmarksFabMenu(
         FloatingActionButton(
             onClick = onToggleMenu,
             containerColor = colors.buttonBackground, contentColor = colors.buttonIconTint,
-            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 24.dp, end = 20.dp)
+            modifier = Modifier.align(Alignment.BottomEnd).then(navModifier).padding(bottom = 24.dp, end = 20.dp)
         ) {
             Icon(
                 Icons.Filled.Add,

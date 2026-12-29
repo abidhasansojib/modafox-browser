@@ -1,44 +1,27 @@
 package org.modafox.browser.downloads
 
-import org.modafox.browser.R
-
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
-import android.provider.Settings
-import android.view.WindowManager
-import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.core.content.FileProvider
-import androidx.documentfile.provider.DocumentFile
 import androidx.core.view.WindowCompat
-import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
+import org.modafox.browser.R
 import org.modafox.browser.base.ModaFoxActivity
-import org.modafox.browser.settings.downloads.DownloadSettingsKeys
-import org.modafox.browser.ui.ModaFoxSnackbarHost
 import org.modafox.browser.ui.ConfirmDialogHostActivity
+import org.modafox.browser.ui.ModaFoxSnackbarHost
 import org.modafox.browser.ui.OverlayHostActivity
 import org.modafox.browser.ui.SnackbarHostActivity
+import org.modafox.browser.ui.listscreen.ConfirmDialogHost
 import org.modafox.browser.ui.rememberMaxContentWidth
 import org.modafox.browser.ui.showModaFoxSnackbar
 import org.modafox.browser.ui.theme.ModaFoxComposeTheme
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity {
 
@@ -56,6 +39,12 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
         const val EXTRA_OPEN_ID = "open_download_id"
 
         fun open(context: android.content.Context) {
+            if (context is org.modafox.browser.browser.MainActivity &&
+                org.modafox.browser.browser.internal.opensLibraryPagesInTabs(context)
+            ) {
+                context.onMenuDownloads()
+                return
+            }
             context.startActivity(
                 Intent(context, DownloadsActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -65,49 +54,9 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
     }
 
     internal lateinit var uiState: DownloadsUiState
+    private var pendingOpenDownloadId by mutableStateOf<Int?>(null)
 
-    internal var lastRefreshMs = 0L
-    internal fun refresh() {}
-
-    internal var manualFolderPickerCallback: ((Uri) -> Unit)? = null
-    internal val manualFolderPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == android.app.Activity.RESULT_OK) {
-            val uri = result.data?.data ?: return@registerForActivityResult
-            manualFolderPickerCallback?.invoke(uri)
-        }
-        manualFolderPickerCallback = null
-    }
-
-    private var pendingApkItem: DownloadItem? = null
-    private val installPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        val item = pendingApkItem ?: return@registerForActivityResult
-        pendingApkItem = null
-        if (packageManager.canRequestPackageInstalls()) launchApkInstall(item)
-    }
-
-    fun launchManualFolderPicker(onPicked: (Uri) -> Unit) {
-        manualFolderPickerCallback = { uri ->
-            contentResolver.takePersistableUriPermission(
-                uri,
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-            )
-            onPicked(uri)
-        }
-        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
-            addFlags(
-                Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                    Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
-                    Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
-            )
-        }
-        manualFolderPickerLauncher.launch(intent)
-    }
-
-    private fun submitManualDownload(submission: ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) {
+    private fun submitReceiverManualDownload(submission: ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) {
         val ua = submission.userAgent.ifBlank { org.modafox.browser.browser.webview.ModaFoxGecko.defaultUserAgent() }
         performManualDownload(
             submission = submission,
@@ -127,9 +76,7 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
                     message = getString(
                         if (submission.startPaused) R.string.download_added_paused else R.string.toast_downloading,
                         submission.filename
-                    ),
-                    actionLabel = getString(R.string.download_started_view_action),
-                    onAction = { DownloadsActivity.open(this) }
+                    )
                 )
                 onDismiss()
             },
@@ -143,12 +90,6 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
 
         uiState = DownloadsUiState()
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
-        uiState.libraryViewMode = LibraryViewModeStore.load(prefs)
-        DownloadAppearance.read(prefs).let {
-            uiState.appearance = it
-            uiState.sortKey = it.sortKey
-            uiState.sortOrder = it.sortOrder
-        }
         if (!isDownloadReceiver) handleOpenIntent(intent)
         handleDownloaderIntent(intent)
 
@@ -168,11 +109,11 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
                                     session = uiState.manualDownloadSession,
                                     autoFetch = false,
                                     onDismiss = { finish() },
-                                    onSubmit = { submission, onDismiss, onRename -> submitManualDownload(submission, onDismiss, onRename) }
+                                    onSubmit = { submission, onDismiss, onRename -> submitReceiverManualDownload(submission, onDismiss, onRename) }
                                 )
                             }
                         }
-                        org.modafox.browser.ui.listscreen.ConfirmDialogHost(uiState.confirmDialogConfig, hideStatusBar, hideSystemNavigation) { uiState.confirmDialogConfig = null }
+                        ConfirmDialogHost(uiState.confirmDialogConfig, hideStatusBar, hideSystemNavigation) { uiState.confirmDialogConfig = null }
                         uiState.conflictDialogRequest?.let { req ->
                             DownloadConflictDialog(req, hideStatusBar, hideSystemNavigation) { uiState.conflictDialogRequest = null }
                         }
@@ -186,76 +127,18 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
         setContent {
             ModaFoxComposeTheme(theme = theme) {
                 val maxContentWidth = rememberMaxContentWidth(this)
-                val everyItem by ModaFoxDownloadManager.downloadsFlow.collectAsState()
-                val activeProfileId = remember { org.modafox.browser.profiles.ActiveProfile.id(this@DownloadsActivity) }
-                val allItems = remember(everyItem) { everyItem.filter { it.isIncognito || it.profileId == activeProfileId } }
-
-                LaunchedEffect(allItems) {
-                    val keepScreenOnEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_KEEP_SCREEN_ON, DownloadSettingsKeys.DEFAULT_KEEP_SCREEN_ON)
-                    val hasPendingDownloads = allItems.any { it.status in DownloadStatus.NOT_FINISHED }
-                    if (keepScreenOnEnabled && hasPendingDownloads) {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    } else {
-                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    }
-                }
-
-                val hasActiveDownloads = remember(allItems) { allItems.any { it.status in DownloadStatus.NOT_FINISHED } }
-                var tick by remember { mutableStateOf(0L) }
-                LaunchedEffect(hasActiveDownloads) {
-                    if (!hasActiveDownloads) return@LaunchedEffect
-                    while (true) {
-                        delay(1000)
-                        tick++
-                    }
-                }
-
                 Box {
-                    CompositionLocalProvider(LocalDownloadAppearance provides uiState.appearance) {
-                    DownloadsScreen(
-                        state = uiState,
-                        allItems = allItems,
-                        tick = tick,
+                    DownloadsPageContent(
+                        host = this@DownloadsActivity,
+                        uiState = uiState,
                         maxContentWidth = maxContentWidth,
-                        hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+                        hideStatusBar = hideStatusBar,
+                        hideSystemNavigation = hideSystemNavigation,
+                        embeddedInTab = false,
                         onExit = { finish() },
-                        onOpenItem = { item -> handleOpenItem(item) },
-                        onDownloadSettingsClick = {
-                            startActivity(Intent(this@DownloadsActivity, org.modafox.browser.settings.SettingsActivity::class.java)
-                                .putExtra(org.modafox.browser.settings.SettingsActivity.EXTRA_OPEN_FRAGMENT, "download_settings"))
-                        },
-                        onPause = { id -> ModaFoxDownloadManager.pauseByUser(this@DownloadsActivity, id) },
-                        onResume = { id -> ModaFoxDownloadManager.resume(this@DownloadsActivity, id) },
-                        onRetry = { id -> ModaFoxDownloadManager.retryFailed(this@DownloadsActivity, id) },
-                        itemActions = DownloadItemActions(
-                            onOpen = { item -> handleOpenItem(item) },
-                            onShare = { item -> shareFile(item) },
-                            onOpenFolder = { item -> openFolder(item) },
-                            onRename = { item -> uiState.renameItem = item },
-                            onRedownload = { item -> redownload(item) },
-                            onChangeSettings = { item -> uiState.changeSettingsItem = item },
-                            onUpdateLink = { item -> uiState.updateLinkItem = item },
-                            onUpdateLinkInBrowser = { item -> openBrowserForRefreshLink(item) },
-                            onRemove = { item -> uiState.deleteConfirmItems = listOf(item) },
-                            onCopyLink = { item -> copyDownloadLink(item) },
-                            onCopyFilename = { item -> copyFileName(item) },
-                            onCopyPath = { item -> copyFilePath(item) },
-                            onProperties = { item -> uiState.propertiesItem = item }
-                        ),
-                        onAddClick = { uiState.manualDownloadDialogOpen = true },
-                        onDeleteSelectedClick = { items -> uiState.deleteConfirmItems = items },
-                        onDeleteConfirmed = { items, deleteFromStorage -> executeDelete(items, deleteFromStorage) },
-                        onMultiRedownload = { items -> multiRedownload(items) },
-                        onMultiCopyLink = { items -> multiCopyToClipboard(items.joinToString("\n") { it.url }, getString(R.string.download_menu_link_copied)) },
-                        onMultiCopyFilename = { items -> multiCopyToClipboard(items.joinToString("\n") { it.filename }, getString(R.string.download_menu_filename_copied)) },
-                        onMultiCopyPath = { items -> multiCopyToClipboard(items.joinToString("\n") { pathFor(it) }, getString(R.string.download_menu_path_copied)) },
-                        onSubmitManualDownload = { submission, onDismiss, onRename -> submitManualDownload(submission, onDismiss, onRename) }
+                        pendingOpenDownloadId = pendingOpenDownloadId,
+                        onPendingOpenDownloadConsumed = { pendingOpenDownloadId = null }
                     )
-                    }
-                    org.modafox.browser.ui.listscreen.ConfirmDialogHost(uiState.confirmDialogConfig, hideStatusBar, hideSystemNavigation) { uiState.confirmDialogConfig = null }
-                    uiState.conflictDialogRequest?.let { req ->
-                        DownloadConflictDialog(req, hideStatusBar, hideSystemNavigation) { uiState.conflictDialogRequest = null }
-                    }
                     overlayContent?.invoke()
                     ModaFoxSnackbarHost(hostState = snackbarHostState)
                 }
@@ -270,44 +153,6 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
         handleDownloaderIntent(intent)
     }
 
-    override fun onResume() {
-        super.onResume()
-        uiState.appearance = DownloadAppearance.read(PreferenceManager.getDefaultSharedPreferences(this))
-        ModaFoxDownloadManager.resumeTimeoutPaused(this)
-    }
-
-    private fun pathFor(item: DownloadItem): String = when {
-        item.file != null -> item.file.absolutePath
-        item.contentUri != null -> {
-            val uri = Uri.parse(item.contentUri)
-            val seg = uri.lastPathSegment ?: item.contentUri
-            when {
-                seg.startsWith("primary:") -> "/storage/emulated/0/${seg.removePrefix("primary:")}"
-                seg.contains(":") -> { val p = seg.split(":", limit = 2); "/storage/${p[0]}/${p[1]}" }
-                else -> item.contentUri
-            }
-        }
-        else -> item.filename
-    }
-
-    private fun executeDelete(toRemove: List<DownloadItem>, deleteFromStorage: Boolean) {
-        val count = toRemove.size
-        if (count == 0) return
-        uiState.deleteProgress = DeleteProgress(0, count)
-        lifecycleScope.launch {
-            withContext(Dispatchers.Default) {
-                toRemove.forEachIndexed { index, item ->
-                    ModaFoxDownloadManager.remove(this@DownloadsActivity, item.id, deleteFromStorage)
-                    val done = index + 1
-                    withContext(Dispatchers.Main) { uiState.deleteProgress = DeleteProgress(done, count) }
-                }
-            }
-            uiState.deleteProgress = null
-            uiState.exitSelectionMode()
-            Toast.makeText(this@DownloadsActivity, getString(R.string.downloads_items_removed), Toast.LENGTH_SHORT).show()
-        }
-    }
-
     private fun handleDownloaderIntent(intent: Intent?) {
         val incoming = parseIncomingDownload(intent) ?: return
         uiState.manualDownloadPrefillUrl = incoming.url
@@ -317,247 +162,6 @@ open class DownloadsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarH
 
     private fun handleOpenIntent(intent: Intent?) {
         val id = intent?.getIntExtra(EXTRA_OPEN_ID, -1) ?: return
-        if (id == -1) return
-        val item = ModaFoxDownloadManager.findItem(id) ?: return
-        handleOpenItem(item)
+        if (id != -1) pendingOpenDownloadId = id
     }
-
-    internal fun handleOpenItem(item: DownloadItem) {
-        if (item.status != DownloadStatus.COMPLETE) return
-        if (!fileStillExists(item)) {
-            Toast.makeText(this, getString(R.string.download_file_missing), Toast.LENGTH_SHORT).show()
-            return
-        }
-        val ext = when {
-            item.file != null -> item.file.extension.lowercase()
-            item.contentUri != null -> item.filename.substringAfterLast('.').lowercase()
-            else -> return
-        }
-        if (ext == "apk") handleApkOpen(item) else openFile(item)
-    }
-
-    private fun fileStillExists(item: DownloadItem): Boolean = when {
-        item.file != null -> item.file.exists()
-        item.contentUri != null -> runCatching {
-            DocumentFile.fromSingleUri(this, Uri.parse(item.contentUri))?.exists() == true
-        }.getOrDefault(false)
-        else -> false
-    }
-
-    private fun handleApkOpen(item: DownloadItem) {
-        if (packageManager.canRequestPackageInstalls()) launchApkInstall(item)
-        else showInstallPermissionDialog(item)
-    }
-
-    private fun showInstallPermissionDialog(item: DownloadItem) {
-        uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.install_apk_permission_title),
-            message = getString(R.string.install_apk_permission_message),
-            positiveLabel = getString(R.string.action_open_settings),
-            onPositive = {
-                pendingApkItem = item
-                installPermissionLauncher.launch(
-                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
-                )
-            },
-            negativeLabel = getString(R.string.action_cancel)
-        )
-    }
-
-    private fun launchApkInstall(item: DownloadItem) {
-        val uri = when {
-            item.file != null -> FileProvider.getUriForFile(this, "$packageName.fileprovider", item.file)
-            item.contentUri != null -> Uri.parse(item.contentUri)
-            else -> return
-        }
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            })
-        } catch (_: Exception) {}
-    }
-
-    private fun multiRedownload(items: List<DownloadItem>) {
-        val targets = items.filter { it.status in DownloadStatus.REDOWNLOADABLE }
-        if (targets.isEmpty()) return
-        targets.forEach { item ->
-            ModaFoxDownloadManager.redownloadItem(this, item)
-        }
-        lastRefreshMs = 0L
-        uiState.exitSelectionMode()
-        if (targets.size == 1) {
-            showModaFoxSnackbar(getString(R.string.toast_downloading, targets.first().filename))
-        }
-    }
-
-    private fun multiCopyToClipboard(text: String, toastMessage: String) {
-        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("", text))
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, toastMessage, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun shareFile(item: DownloadItem) {
-        val uri = when {
-            item.file != null -> FileProvider.getUriForFile(this, "$packageName.fileprovider", item.file)
-            item.contentUri != null -> Uri.parse(item.contentUri)
-            else -> return
-        }
-        val ext = item.filename.substringAfterLast('.').lowercase()
-        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
-        try {
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
-                type = mime
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }, item.filename))
-        } catch (_: Exception) {}
-    }
-
-    private fun openFolder(item: DownloadItem) {
-        when {
-            item.file != null -> {
-                val parent = item.file.parentFile ?: return
-                val standardDownloads = android.os.Environment
-                    .getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS)
-                val isStandardDownloads = try {
-                    parent.canonicalPath == standardDownloads.canonicalPath
-                } catch (_: Exception) { false }
-
-                if (isStandardDownloads) {
-                    try {
-                        startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
-                        return
-                    } catch (_: Exception) {}
-                }
-
-                val externalRoot = android.os.Environment.getExternalStorageDirectory().absolutePath
-                val relative = parent.absolutePath.removePrefix(externalRoot).trimStart('/')
-                val docUri = Uri.parse(
-                    "content://com.android.externalstorage.documents/document/primary:" +
-                        Uri.encode(relative, "/")
-                )
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(docUri, "vnd.android.document/directory")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    })
-                } catch (_: Exception) {
-                    try {
-                        startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
-                    } catch (_: Exception) {
-                        showOpenFolderError(parent.absolutePath)
-                    }
-                }
-            }
-            item.contentUri != null -> {
-                val treeUri = Uri.parse(item.contentUri)
-                try {
-                    val docUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(
-                        treeUri,
-                        android.provider.DocumentsContract.getTreeDocumentId(treeUri)
-                    )
-                    startActivity(Intent(Intent.ACTION_VIEW).apply {
-                        setDataAndType(docUri, "vnd.android.document/directory")
-                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    })
-                } catch (_: Exception) {
-                    try {
-                        startActivity(Intent(android.app.DownloadManager.ACTION_VIEW_DOWNLOADS))
-                    } catch (_: Exception) {
-                        showOpenFolderError(treeUri.path ?: treeUri.toString())
-                    }
-                }
-            }
-            else -> return
-        }
-    }
-
-    private fun showOpenFolderError(path: String) {
-        uiState.confirmDialogConfig = org.modafox.browser.ui.listscreen.ConfirmDialogConfig(
-            title = getString(R.string.open_folder_error_title),
-            message = getString(R.string.open_folder_error_message, path),
-            positiveLabel = getString(R.string.action_ok)
-        )
-    }
-
-    private fun redownload(item: DownloadItem) {
-        if (item.status !in DownloadStatus.REDOWNLOADABLE) return
-        ModaFoxDownloadManager.redownloadItem(this, item)
-        lastRefreshMs = 0L
-        showModaFoxSnackbar(getString(R.string.toast_downloading, item.filename))
-    }
-
-    private fun copyDownloadLink(item: DownloadItem) {
-        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.download_dialog_link_clip_label), item.mega?.link?.takeIf { it.isNotBlank() } ?: item.url))
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, getString(R.string.download_menu_link_copied), Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun copyFileName(item: DownloadItem) {
-        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.download_menu_copy_filename), item.filename))
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, getString(R.string.download_menu_filename_copied), Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun copyFilePath(item: DownloadItem) {
-        val path = when {
-            item.file != null -> item.file.absolutePath
-            item.contentUri != null -> {
-                val uri = Uri.parse(item.contentUri)
-                val segment = uri.lastPathSegment ?: item.contentUri
-                when {
-                    segment.startsWith("primary:") -> "/storage/emulated/0/${segment.removePrefix("primary:")}"
-                    segment.contains(":") -> {
-                        val parts = segment.split(":", limit = 2)
-                        "/storage/${parts[0]}/${parts[1]}"
-                    }
-                    else -> item.contentUri
-                }
-            }
-            else -> return
-        }
-        val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(getString(R.string.download_menu_copy_path), path))
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
-            Toast.makeText(this, getString(R.string.download_menu_path_copied), Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun openFile(item: DownloadItem) {
-        val ext = item.filename.substringAfterLast('.').lowercase()
-        val mime = MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "*/*"
-        val uri = when {
-            item.file != null -> FileProvider.getUriForFile(this, "$packageName.fileprovider", item.file)
-            item.contentUri != null -> Uri.parse(item.contentUri)
-            else -> return
-        }
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, mime)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            })
-        } catch (_: Exception) {}
-    }
-
-    private fun openBrowserForRefreshLink(item: DownloadItem) {
-        val intent = Intent(this, org.modafox.browser.browser.MainActivity::class.java).apply {
-            putExtra(org.modafox.browser.browser.MainActivity.EXTRA_INTERNAL_TOKEN, org.modafox.browser.browser.MainActivity.INTERNAL_LAUNCH_TOKEN)
-            putExtra(org.modafox.browser.browser.MainActivity.EXTRA_REFRESH_LINK_MODE, true)
-            putExtra(org.modafox.browser.browser.MainActivity.EXTRA_REFRESH_LINK_DOWNLOAD_ID, item.id)
-            putExtra(org.modafox.browser.browser.MainActivity.EXTRA_REFRESH_LINK_FILENAME, item.filename)
-            putExtra(org.modafox.browser.browser.MainActivity.EXTRA_REFRESH_LINK_ORIGINAL_URL, item.url)
-            putExtra(org.modafox.browser.browser.MainActivity.EXTRA_REFRESH_LINK_ORIGINAL_REFERER, item.referer)
-            putExtra(org.modafox.browser.browser.MainActivity.EXTRA_REFRESH_LINK_PAGE_URL, item.pageUrl.ifBlank { item.streamPageUrl })
-        }
-        startActivity(intent)
-    }
-
 }

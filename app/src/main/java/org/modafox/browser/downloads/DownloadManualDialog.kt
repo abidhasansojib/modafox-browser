@@ -281,10 +281,38 @@ fun DownloadManualDialog(
     onSubmit: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit
 ) {
     val context = LocalContext.current
-    val activity = context as DownloadsActivity
     val colors = LocalModaFoxColors.current
     val scope = rememberCoroutineScope()
     val prefs = remember { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
+    var pendingFolderPickerCallback by remember { mutableStateOf<((Uri) -> Unit)?>(null) }
+    val folderPickerLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            result.data?.data?.let { uri ->
+                try {
+                    context.contentResolver.takePersistableUriPermission(
+                        uri,
+                        android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                            android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                } catch (_: Exception) {}
+                pendingFolderPickerCallback?.invoke(uri)
+            }
+        }
+        pendingFolderPickerCallback = null
+    }
+    fun launchFolderPicker(onPicked: (Uri) -> Unit) {
+        pendingFolderPickerCallback = onPicked
+        val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE).apply {
+            addFlags(
+                android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                    android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+            )
+        }
+        folderPickerLauncher.launch(intent)
+    }
 
     var url by remember { mutableStateOf(prefillUrl ?: "") }
     var isFetching by remember { mutableStateOf(false) }
@@ -567,7 +595,7 @@ fun DownloadManualDialog(
                         DropdownMenuItem(text = { Text(stringResource(R.string.download_location_option_custom), color = colors.onSurface) }, onClick = {
                             locationMode = DownloadSettingsKeys.MODE_CUSTOM; locationMenuOpen = false
                             if (customUri == null) {
-                                activity.launchManualFolderPicker { uri ->
+                                launchFolderPicker { uri ->
                                     DownloadSavedLocations.add(context, uri)
                                     customUri = uri
                                 }
@@ -580,7 +608,7 @@ fun DownloadManualDialog(
                         customUri = customUri,
                         onSelect = { customUri = it },
                         onAddNew = {
-                            activity.launchManualFolderPicker { uri ->
+                            launchFolderPicker { uri ->
                                 DownloadSavedLocations.add(context, uri)
                                 customUri = uri
                             }

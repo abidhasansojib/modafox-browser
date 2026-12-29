@@ -339,7 +339,15 @@ private fun TabStripTab(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(19.dp)) {
-                if (favicon != null && !preview.isIncognito) {
+                val libraryKind = org.modafox.browser.browser.internal.internalPageKindFor(preview.url)?.takeIf { it.isLibrary }
+                if (libraryKind != null) {
+                    Icon(
+                        org.modafox.browser.browser.internal.internalPageIcon(libraryKind),
+                        contentDescription = null,
+                        tint = if (active) colors.primary else colors.secondaryText,
+                        modifier = Modifier.size(16.dp).align(Alignment.TopStart)
+                    )
+                } else if (favicon != null && !preview.isIncognito) {
                     val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
                     Image(faviconBitmap, contentDescription = null, modifier = Modifier.size(16.dp).align(Alignment.TopStart))
                 } else {
