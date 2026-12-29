@@ -107,7 +107,7 @@
     <string name="search_same_as_normal">Sama seperti mode biasa</string>
     <string name="search_same_as_normal_summary">Sama seperti mode biasa (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">Gunakan mesin telusur yang Anda pilih untuk penjelajahan biasa</string>
-    <string name="privacy_settings_summary">Perlindungan pelacakan, cookie, DNS aman, kunci aplikasi, dan isi otomatis</string>
+    <string name="privacy_settings_summary">Perlindungan pelacakan, cookie, DNS aman, dan kunci aplikasi</string>
     <string name="javascript_enabled">Aktifkan JavaScript</string>
     <string name="javascript_enabled_summary">Izinkan situs menjalankan JavaScript</string>
     <string name="block_third_party_cookies">Blokir cookie pihak ketiga</string>
@@ -877,7 +877,6 @@
     <string name="suggestion_url_desc">URL halaman</string>
     <string name="suggestion_section_search">Saran penelusuran</string>
     <string name="history_title">Histori</string>
-    <string name="history_summary">Lihat dan kelola histori penjelajahan dan penelusuran</string>
     <string name="history_empty">Belum ada histori</string>
     <string name="history_empty_hint">Situs yang Anda kunjungi dan hal yang Anda telusuri akan muncul di sini.</string>
     <string name="history_no_results">Tidak ada hasil untuk “%1$s”</string>
@@ -1090,7 +1089,6 @@
     </plurals>
 
     <string name="privacy_section_privacy">PRIVASI &amp; KEAMANAN</string>
-    <string name="privacy_section_history">HISTORI</string>
     <string name="secure_dns_title">DNS Aman</string>
     <string name="secure_dns_mode_off">Nonaktif</string>
     <string name="secure_dns_mode_off_desc">Gunakan DNS biasa dari jaringan Anda</string>
@@ -2393,7 +2391,7 @@
     <!-- Built-in Password Manager & Smart Autofill -->
 
     <!-- Built-in Password Manager & Smart Autofill -->
-    <string name="privacy_section_passwords_autofill">Sandi &amp; isi otomatis</string>
+    <string name="privacy_section_passwords_autofill">Sandi &amp; Isi Otomatis</string>
     <string name="sync_toggle_passwords_title">Sandi</string>
     <string name="sync_toggle_passwords_summary">Sinkronkan info masuk dan sandi tersimpan di semua perangkat Firefox Anda</string>
     <string name="password_autofill_mode_title">Isi otomatis sandi</string>

@@ -110,7 +110,7 @@
     <string name="search_same_as_normal">Igual ao modo normal</string>
     <string name="search_same_as_normal_summary">Igual ao modo normal (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">Usar o mecanismo de pesquisa que você escolheu para a navegação normal</string>
-    <string name="privacy_settings_summary">Proteção contra rastreamento, cookies, DNS seguro, bloqueio do app e preenchimento automático</string>
+    <string name="privacy_settings_summary">Proteção contra rastreamento, cookies, DNS seguro e bloqueio do app</string>
     <string name="javascript_enabled">Ativar JavaScript</string>
     <string name="javascript_enabled_summary">Permitir que os sites executem JavaScript</string>
     <string name="block_third_party_cookies">Bloquear cookies de terceiros</string>
@@ -883,7 +883,6 @@
     <string name="suggestion_url_desc">URL da página</string>
     <string name="suggestion_section_search">Sugestões de pesquisa</string>
     <string name="history_title">Histórico</string>
-    <string name="history_summary">Veja e gerencie o histórico de navegação e de pesquisa</string>
     <string name="history_empty">Nenhum histórico ainda</string>
     <string name="history_empty_hint">Os sites que você visitar e o que você pesquisar vão aparecer aqui.</string>
     <string name="history_no_results">Nenhum resultado para “%1$s”</string>
@@ -1106,7 +1105,6 @@
     </plurals>
 
     <string name="privacy_section_privacy">PRIVACIDADE E SEGURANÇA</string>
-    <string name="privacy_section_history">HISTÓRICO</string>
     <string name="secure_dns_title">DNS seguro</string>
     <string name="secure_dns_mode_off">Desativado</string>
     <string name="secure_dns_mode_off_desc">Usar o DNS normal da sua rede</string>

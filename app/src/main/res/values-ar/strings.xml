@@ -122,7 +122,7 @@
     <string name="search_same_as_normal">مثل الوضع العادي</string>
     <string name="search_same_as_normal_summary">مثل الوضع العادي (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">استخدام محرك البحث الذي اخترته للتصفح العادي</string>
-    <string name="privacy_settings_summary">الحماية من التتبع وملفات تعريف الارتباط ونظام DNS الآمن وقفل التطبيق والتعبئة التلقائية</string>
+    <string name="privacy_settings_summary">الحماية من التتبع وملفات تعريف الارتباط ونظام DNS الآمن وقفل التطبيق</string>
     <string name="javascript_enabled">تفعيل JavaScript</string>
     <string name="javascript_enabled_summary">السماح لمواقع الويب بتشغيل JavaScript</string>
     <string name="block_third_party_cookies">حظر ملفات تعريف الارتباط من جهات خارجية</string>
@@ -887,7 +887,6 @@
     <string name="suggestion_url_desc">عنوان URL للصفحة</string>
     <string name="suggestion_section_search">اقتراحات البحث</string>
     <string name="history_title">السجل</string>
-    <string name="history_summary">عرض سجل التصفح والبحث وإدارته</string>
     <string name="history_empty">لا يوجد سجل بعد</string>
     <string name="history_empty_hint">ستظهر هنا المواقع التي تزورها وما تبحث عنه.</string>
     <string name="history_no_results">لا توجد نتائج لـ “%1$s”</string>
@@ -1144,7 +1143,6 @@
         <item quantity="other">تم إنشاء %1$d مجموعة</item>
     </plurals>
     <string name="privacy_section_privacy">الخصوصية والأمان</string>
-    <string name="privacy_section_history">السجل</string>
     <string name="secure_dns_title">نظام DNS الآمن</string>
     <string name="secure_dns_mode_off">متوقف</string>
     <string name="secure_dns_mode_off_desc">استخدام نظام DNS المعتاد في شبكتك</string>

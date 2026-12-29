@@ -110,7 +110,7 @@
     <string name="search_same_as_normal">सामान्य मोड जैसा</string>
     <string name="search_same_as_normal_summary">सामान्य मोड जैसा (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">सामान्य ब्राउज़िंग के लिए चुना गया सर्च इंजन इस्तेमाल करें</string>
-    <string name="privacy_settings_summary">ट्रैकिंग से सुरक्षा, कुकी, सुरक्षित DNS, ऐप लॉक और ऑटोफ़िल</string>
+    <string name="privacy_settings_summary">ट्रैकिंग से सुरक्षा, कुकी, सुरक्षित DNS और ऐप लॉक</string>
     <string name="javascript_enabled">JavaScript चालू करें</string>
     <string name="javascript_enabled_summary">वेबसाइटों को JavaScript चलाने दें</string>
     <string name="block_third_party_cookies">तीसरे पक्ष की कुकी ब्लॉक करें</string>
@@ -883,7 +883,6 @@
     <string name="suggestion_url_desc">पेज का यूआरएल</string>
     <string name="suggestion_section_search">सर्च सुझाव</string>
     <string name="history_title">हिस्ट्री</string>
-    <string name="history_summary">ब्राउज़िंग और सर्च हिस्ट्री देखें और मैनेज करें</string>
     <string name="history_empty">अभी तक कोई हिस्ट्री नहीं है</string>
     <string name="history_empty_hint">आप जिन साइटों पर जाते हैं और जो कुछ सर्च करते हैं, वह यहां दिखेगा.</string>
     <string name="history_no_results">“%1$s” के लिए कोई नतीजा नहीं मिला</string>
@@ -1106,7 +1105,6 @@
     </plurals>
 
     <string name="privacy_section_privacy">निजता और सुरक्षा</string>
-    <string name="privacy_section_history">हिस्ट्री</string>
     <string name="secure_dns_title">सुरक्षित DNS</string>
     <string name="secure_dns_mode_off">बंद</string>
     <string name="secure_dns_mode_off_desc">आपके नेटवर्क का सामान्य DNS इस्तेमाल करें</string>

@@ -107,7 +107,7 @@
     <string name="search_same_as_normal">与常规浏览一致</string>
     <string name="search_same_as_normal_summary">与常规模式一致（%1$s）</string>
     <string name="search_engine_same_as_normal_desc">使用常规浏览模式所选的搜索引擎</string>
-    <string name="privacy_settings_summary">跟踪保护、Cookie、安全 DNS、应用锁与自动填充</string>
+    <string name="privacy_settings_summary">跟踪保护、Cookie、安全 DNS 与应用锁</string>
     <string name="javascript_enabled">启用 JavaScript</string>
     <string name="javascript_enabled_summary">允许网站运行 JavaScript</string>
     <string name="block_third_party_cookies">阻止第三方 Cookie</string>
@@ -857,7 +857,6 @@
     <string name="suggestion_url_desc">网页地址</string>
     <string name="suggestion_section_search">搜索建议</string>
     <string name="history_title">历史记录</string>
-    <string name="history_summary">查看和管理网页浏览与搜索记录</string>
     <string name="history_empty">暂无历史记录</string>
     <string name="history_empty_hint">您访问过的网站和搜索内容将显示在此处。</string>
     <string name="history_no_results">没有与“%1$s”相关的结果</string>
@@ -1064,7 +1063,6 @@
         <item quantity="other">已创建 %1$d 个分组</item>
     </plurals>
     <string name="privacy_section_privacy">隐私与安全</string>
-    <string name="privacy_section_history">历史记录</string>
     <string name="secure_dns_title">安全 DNS</string>
     <string name="secure_dns_mode_off">关闭</string>
     <string name="secure_dns_mode_off_desc">使用网络默认的 DNS</string>

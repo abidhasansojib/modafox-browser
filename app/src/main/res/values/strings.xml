@@ -128,7 +128,7 @@
     <string name="search_same_as_normal">Same as normal</string>
     <string name="search_same_as_normal_summary">Same as normal (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">Use the search engine you picked for normal browsing</string>
-    <string name="privacy_settings_summary">Tracking protection, cookies, secure DNS, app lock, and autofill</string>
+    <string name="privacy_settings_summary">Tracking protection, cookies, secure DNS, and app lock</string>
     <string name="javascript_enabled">Enable JavaScript</string>
     <string name="javascript_enabled_summary">Allow websites to execute JavaScript</string>
     <string name="block_third_party_cookies">Block third-party cookies</string>
@@ -1056,7 +1056,6 @@
     <string name="suggestion_url_desc">Page URL</string>
     <string name="suggestion_section_search">Search suggestions</string>
     <string name="history_title">History</string>
-    <string name="history_summary">View and manage browsing and search history</string>
     <string name="history_empty">No history yet</string>
     <string name="history_empty_hint">Sites you visit and things you search for will show up here.</string>
     <string name="history_no_results">No results for “%1$s”</string>
@@ -1298,7 +1297,6 @@
     </plurals>
 
     <string name="privacy_section_privacy">PRIVACY &amp; SECURITY</string>
-    <string name="privacy_section_history">HISTORY</string>
     <string name="secure_dns_title">Secure DNS</string>
     <string name="secure_dns_mode_off">Off</string>
     <string name="secure_dns_mode_off_desc">Use your network\'s regular DNS</string>
@@ -2463,7 +2461,7 @@
     <!-- Built-in Password Manager & Smart Autofill -->
 
     <!-- Built-in Password Manager & Smart Autofill -->
-    <string name="privacy_section_passwords_autofill">Passwords &amp; autofill</string>
+    <string name="privacy_section_passwords_autofill">Passwords &amp; Autofill</string>
     <string name="sync_toggle_passwords_title">Passwords</string>
     <string name="sync_toggle_passwords_summary">Sync saved logins and passwords across your Firefox devices</string>
     <string name="password_autofill_mode_title">Password autofill</string>

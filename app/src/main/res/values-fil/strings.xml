@@ -110,7 +110,7 @@
     <string name="search_same_as_normal">Kapareho ng normal</string>
     <string name="search_same_as_normal_summary">Kapareho ng normal (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">Gamitin ang search engine na pinili mo para sa normal na pag-browse</string>
-    <string name="privacy_settings_summary">Tracking protection, cookie, secure DNS, app lock, at autofill</string>
+    <string name="privacy_settings_summary">Tracking protection, cookie, secure DNS, at app lock</string>
     <string name="javascript_enabled">I-enable ang JavaScript</string>
     <string name="javascript_enabled_summary">Payagan ang mga website na mag-run ng JavaScript</string>
     <string name="block_third_party_cookies">I-block ang mga third-party cookies</string>
@@ -883,7 +883,6 @@
     <string name="suggestion_url_desc">URL ng pahina</string>
     <string name="suggestion_section_search">Mga search suggestion</string>
     <string name="history_title">History</string>
-    <string name="history_summary">Tingnan at i-manage ang history ng pag-browse at paghahanap</string>
     <string name="history_empty">Wala pang history</string>
     <string name="history_empty_hint">Lalabas dito ang mga site na binibisita mo at ang mga hinahanap mo.</string>
     <string name="history_no_results">Walang resulta para sa “%1$s”</string>
@@ -1101,7 +1100,6 @@
     </plurals>
 
     <string name="privacy_section_privacy">PRIVACY &amp; SEGURIDAD</string>
-    <string name="privacy_section_history">HISTORY</string>
     <string name="secure_dns_title">Secure DNS</string>
     <string name="secure_dns_mode_off">Naka-off</string>
     <string name="secure_dns_mode_off_desc">Gamitin ang karaniwang DNS ng network mo</string>
@@ -2441,7 +2439,7 @@
     <!-- Built-in Password Manager & Smart Autofill -->
 
     <!-- Built-in Password Manager & Smart Autofill -->
-    <string name="privacy_section_passwords_autofill">Mga password at autofill</string>
+    <string name="privacy_section_passwords_autofill">Mga Password &amp; Autofill</string>
     <string name="sync_toggle_passwords_title">Mga password</string>
     <string name="sync_toggle_passwords_summary">I-sync ang mga naka-save na login at password sa iyong mga Firefox device</string>
     <string name="password_autofill_mode_title">Autofill ng password</string>

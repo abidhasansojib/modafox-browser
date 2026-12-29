@@ -110,7 +110,7 @@
     <string name="search_same_as_normal">Wie im normalen Modus</string>
     <string name="search_same_as_normal_summary">Wie im normalen Modus (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">Die Suchmaschine verwenden, die du für das normale Surfen gewählt hast</string>
-    <string name="privacy_settings_summary">Tracking-Schutz, Cookies, sicheres DNS, App-Sperre und automatisches Ausfüllen</string>
+    <string name="privacy_settings_summary">Tracking-Schutz, Cookies, sicheres DNS und App-Sperre</string>
     <string name="javascript_enabled">JavaScript aktivieren</string>
     <string name="javascript_enabled_summary">Websites erlauben, JavaScript auszuführen</string>
     <string name="block_third_party_cookies">Cookies von Drittanbietern blockieren</string>
@@ -863,7 +863,6 @@
     <string name="suggestion_url_desc">Seiten-URL</string>
     <string name="suggestion_section_search">Suchvorschläge</string>
     <string name="history_title">Verlauf</string>
-    <string name="history_summary">Browser- und Suchverlauf anzeigen und verwalten</string>
     <string name="history_empty">Noch kein Verlauf</string>
     <string name="history_empty_hint">Websites, die du besuchst, und Suchanfragen erscheinen hier.</string>
     <string name="history_no_results">Keine Ergebnisse für „%1$s“</string>
@@ -1080,7 +1079,6 @@
         <item quantity="other">%1$d Gruppen erstellt</item>
     </plurals>
     <string name="privacy_section_privacy">DATENSCHUTZ &amp; SICHERHEIT</string>
-    <string name="privacy_section_history">VERLAUF</string>
     <string name="secure_dns_title">Sicheres DNS</string>
     <string name="secure_dns_mode_off">Aus</string>
     <string name="secure_dns_mode_off_desc">Das normale DNS deines Netzwerks verwenden</string>

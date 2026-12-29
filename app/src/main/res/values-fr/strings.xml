@@ -110,7 +110,7 @@
     <string name="search_same_as_normal">Identique à la navigation normale</string>
     <string name="search_same_as_normal_summary">Identique à la navigation normale (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">Utiliser le moteur de recherche choisi pour la navigation normale</string>
-    <string name="privacy_settings_summary">Protection contre le pistage, cookies, DNS sécurisé, verrouillage de l\'application et remplissage automatique</string>
+    <string name="privacy_settings_summary">Protection contre le pistage, cookies, DNS sécurisé et verrouillage de l\'application</string>
     <string name="javascript_enabled">Activer JavaScript</string>
     <string name="javascript_enabled_summary">Autoriser les sites web à exécuter du JavaScript</string>
     <string name="block_third_party_cookies">Bloquer les cookies tiers</string>
@@ -863,7 +863,6 @@
     <string name="suggestion_url_desc">URL de la page</string>
     <string name="suggestion_section_search">Suggestions de recherche</string>
     <string name="history_title">Historique</string>
-    <string name="history_summary">Afficher et gérer l\'historique de navigation et de recherche</string>
     <string name="history_empty">Aucun historique pour le moment</string>
     <string name="history_empty_hint">Les sites que vous visitez et vos recherches s\'afficheront ici.</string>
     <string name="history_no_results">Aucun résultat pour «\u00A0%1$s\u00A0»</string>
@@ -1080,7 +1079,6 @@
         <item quantity="other">%1$d groupes créés</item>
     </plurals>
     <string name="privacy_section_privacy">CONFIDENTIALITÉ &amp; SÉCURITÉ</string>
-    <string name="privacy_section_history">HISTORIQUE</string>
     <string name="secure_dns_title">DNS sécurisé</string>
     <string name="secure_dns_mode_off">Désactivé</string>
     <string name="secure_dns_mode_off_desc">Utiliser le DNS habituel de votre réseau</string>

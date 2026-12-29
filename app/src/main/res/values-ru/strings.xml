@@ -116,7 +116,7 @@
     <string name="search_same_as_normal">Как в обычном режиме</string>
     <string name="search_same_as_normal_summary">Как в обычном режиме (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">Использовать поисковик, выбранный для обычного режима</string>
-    <string name="privacy_settings_summary">Защита от отслеживания, cookie, защищённый DNS, блокировка приложения и автозаполнение</string>
+    <string name="privacy_settings_summary">Защита от отслеживания, cookie, защищённый DNS и блокировка приложения</string>
     <string name="javascript_enabled">Включить JavaScript</string>
     <string name="javascript_enabled_summary">Разрешить сайтам выполнять JavaScript</string>
     <string name="block_third_party_cookies">Блокировать сторонние cookie</string>
@@ -895,7 +895,6 @@
     <string name="suggestion_url_desc">URL страницы</string>
     <string name="suggestion_section_search">Поисковые подсказки</string>
     <string name="history_title">История</string>
-    <string name="history_summary">Просмотр и управление историей просмотров и поиска</string>
     <string name="history_empty">Истории пока нет</string>
     <string name="history_empty_hint">Здесь появятся сайты, которые вы посещаете, и ваши поисковые запросы.</string>
     <string name="history_no_results">Ничего не найдено по запросу «%1$s»</string>
@@ -1138,7 +1137,6 @@
     </plurals>
 
     <string name="privacy_section_privacy">КОНФИДЕНЦИАЛЬНОСТЬ И БЕЗОПАСНОСТЬ</string>
-    <string name="privacy_section_history">ИСТОРИЯ</string>
     <string name="secure_dns_title">Защищённый DNS</string>
     <string name="secure_dns_mode_off">Выключено</string>
     <string name="secure_dns_mode_off_desc">Использовать обычный DNS вашей сети</string>

@@ -14,6 +14,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.Search
@@ -41,7 +42,7 @@ import org.modafox.browser.sync.SyncProfileSummary
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 enum class MainSettingsEntry {
-    SYNC, GENERAL, SEARCH, TABS_NAV, APPEARANCE, ACCESSIBILITY, PRIVACY, SITE_SETTINGS, DOWNLOADS, EXTENSIONS, BACKUP, ABOUT
+    SYNC, GENERAL, SEARCH, TABS_NAV, APPEARANCE, ACCESSIBILITY, PRIVACY, PASSWORDS, SITE_SETTINGS, DOWNLOADS, EXTENSIONS, BACKUP, ABOUT
 }
 
 private class MainSettingsItem(
@@ -65,6 +66,7 @@ fun MainSettingsScreen(
     onAppearanceClick: () -> Unit,
     onAccessibilityClick: () -> Unit,
     onPrivacyClick: () -> Unit,
+    onPasswordsClick: () -> Unit,
     onSiteSettingsClick: () -> Unit,
     onDownloadsClick: () -> Unit,
     onExtensionsClick: () -> Unit,
@@ -100,6 +102,10 @@ fun MainSettingsScreen(
             MainSettingsItem(
                 MainSettingsEntry.PRIVACY, Icons.Filled.Lock,
                 stringResource(R.string.privacy_settings), stringResource(R.string.privacy_settings_summary), onPrivacyClick
+            ),
+            MainSettingsItem(
+                MainSettingsEntry.PASSWORDS, Icons.Filled.Key,
+                stringResource(R.string.privacy_section_passwords_autofill), stringResource(R.string.passwords_settings_summary), onPasswordsClick
             ),
             MainSettingsItem(
                 MainSettingsEntry.SITE_SETTINGS, Icons.Filled.WebAsset,

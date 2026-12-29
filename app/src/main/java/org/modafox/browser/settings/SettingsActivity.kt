@@ -77,6 +77,7 @@ internal const val DEST_BROWSER = "browser"
 internal const val DEST_SEARCH = "search"
 internal const val DEST_TABS_NAV = "tabs_nav"
 internal const val DEST_PRIVACY = "privacy"
+internal const val DEST_PASSWORDS = "passwords"
 internal const val DEST_SITE_SETTINGS = "site_settings"
 internal const val DEST_ACCESSIBILITY = "accessibility"
 internal const val DEST_DOWNLOADS = "downloads"
@@ -119,6 +120,7 @@ class SettingsActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAct
             "sync" -> DEST_SYNC
             "browser" -> DEST_BROWSER
             "privacy" -> DEST_PRIVACY
+            "passwords" -> DEST_PASSWORDS
             "download_settings" -> DEST_DOWNLOADS
             "site_settings" -> DEST_SITE_SETTINGS
             "translations" -> DEST_TRANSLATIONS
@@ -316,6 +318,7 @@ private fun SettingsListPane(
                     onAppearanceClick = { onNavigate(DEST_APPEARANCE, null) },
                     onAccessibilityClick = { onNavigate(DEST_ACCESSIBILITY, null) },
                     onPrivacyClick = { onNavigate(DEST_PRIVACY, null) },
+                    onPasswordsClick = { onNavigate(DEST_PASSWORDS, null) },
                     onSiteSettingsClick = { onNavigate(DEST_SITE_SETTINGS, null) },
                     onDownloadsClick = { onNavigate(DEST_DOWNLOADS, null) },
                     onExtensionsClick = { org.modafox.browser.extensions.ExtensionsActivity.launch(activity) },
@@ -360,6 +363,7 @@ private fun SettingsDetailPane(
                     )
                     DEST_TABS_NAV -> org.modafox.browser.settings.browser.TabsNavigationPane(activity)
                     DEST_PRIVACY -> PrivacySettingsPane(activity)
+                    DEST_PASSWORDS -> org.modafox.browser.passwords.PasswordsSettingsPane(activity)
                     DEST_SITE_SETTINGS -> SiteSettingsPane(activity)
                     DEST_DOWNLOADS -> DownloadSettingsPane(activity, onEngineClick = { onNavigate(DEST_DOWNLOAD_ENGINE) })
                     DEST_DOWNLOAD_ENGINE -> DownloadEnginePane(activity)
@@ -385,6 +389,7 @@ private fun mainEntryFor(destination: String): MainSettingsEntry? = when (destin
     DEST_APPEARANCE, DEST_HOMEPAGE -> MainSettingsEntry.APPEARANCE
     DEST_ACCESSIBILITY -> MainSettingsEntry.ACCESSIBILITY
     DEST_PRIVACY -> MainSettingsEntry.PRIVACY
+    DEST_PASSWORDS -> MainSettingsEntry.PASSWORDS
     DEST_SITE_SETTINGS -> MainSettingsEntry.SITE_SETTINGS
     DEST_DOWNLOADS, DEST_DOWNLOAD_ENGINE -> MainSettingsEntry.DOWNLOADS
     DEST_BACKUP -> MainSettingsEntry.BACKUP
@@ -400,6 +405,7 @@ private fun destinationTitleRes(destination: String): Int = when (destination) {
     DEST_SEARCH -> R.string.pref_category_search
     DEST_TABS_NAV -> R.string.settings_tabs_nav_title
     DEST_PRIVACY -> R.string.privacy_settings
+    DEST_PASSWORDS -> R.string.privacy_section_passwords_autofill
     DEST_SITE_SETTINGS -> R.string.site_settings
     DEST_DOWNLOADS -> R.string.download_settings_title
     DEST_DOWNLOAD_ENGINE -> R.string.download_engine_title

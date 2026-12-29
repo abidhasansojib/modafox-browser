@@ -9,14 +9,10 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.GppGood
 import androidx.compose.material.icons.filled.HideImage
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LinkOff
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.ManageAccounts
-import androidx.compose.material.icons.filled.Password
 import androidx.compose.material.icons.filled.PhonelinkLock
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
@@ -61,13 +57,6 @@ fun PrivacySettingsScreen(
     onClipboardClearConfirmed: (Int) -> Unit,
     onSecureDnsModeConfirmed: (String) -> Unit,
     onSecureDnsProviderConfirmed: (provider: String, customUrl: String) -> Unit,
-    onSavedPasswordsClick: () -> Unit,
-    onPasswordAutofillModeConfirmed: (org.modafox.browser.passwords.PasswordAutofillMode) -> Unit,
-    onSavePasswordsClick: () -> Unit,
-    onAutofillPasswordsClick: () -> Unit,
-    onRequireAuthToAutofillClick: () -> Unit,
-    onAutofillServiceClick: () -> Unit,
-    onHistoryClick: () -> Unit,
     onDeleteBrowsingDataClick: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
@@ -241,97 +230,6 @@ fun PrivacySettingsScreen(
                     onClick = { state.clearOnExitDialogOpen = true }
                 )
             }
-        }
-
-        val builtInActive = when (state.passwordAutofillMode) {
-            org.modafox.browser.passwords.PasswordAutofillMode.BUILT_IN,
-            org.modafox.browser.passwords.PasswordAutofillMode.BOTH -> true
-            org.modafox.browser.passwords.PasswordAutofillMode.AUTO -> !state.autofillServiceActive
-            org.modafox.browser.passwords.PasswordAutofillMode.EXTERNAL,
-            org.modafox.browser.passwords.PasswordAutofillMode.OFF -> false
-        }
-        val externalActive = state.autofillSupported && when (state.passwordAutofillMode) {
-            org.modafox.browser.passwords.PasswordAutofillMode.EXTERNAL,
-            org.modafox.browser.passwords.PasswordAutofillMode.BOTH -> true
-            org.modafox.browser.passwords.PasswordAutofillMode.AUTO -> state.autofillServiceActive
-            org.modafox.browser.passwords.PasswordAutofillMode.BUILT_IN,
-            org.modafox.browser.passwords.PasswordAutofillMode.OFF -> false
-        }
-
-        SettingsSectionLabel(stringResource(R.string.privacy_section_passwords_autofill))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = Icons.Filled.Key,
-                title = stringResource(R.string.passwords_title),
-                summary = stringResource(R.string.passwords_settings_summary),
-                colors = colors,
-                showChevron = true,
-                onClick = onSavedPasswordsClick
-            )
-            RowDivider(colors.divider)
-            SettingsRow(
-                icon = Icons.Filled.Password,
-                title = stringResource(R.string.password_autofill_mode_title),
-                summary = stringResource(passwordAutofillModeLabel(state.passwordAutofillMode, state.autofillServiceActive)),
-                colors = colors,
-                onClick = { state.passwordAutofillModeDialogOpen = true }
-            )
-            if (builtInActive) {
-                RowDivider(colors.divider)
-                SettingsRow(
-                    icon = Icons.Filled.Lock,
-                    title = stringResource(R.string.passwords_save_toggle_title),
-                    summary = stringResource(R.string.passwords_save_toggle_summary),
-                    colors = colors,
-                    onClick = onSavePasswordsClick,
-                    trailing = { ModaFoxSwitch(checked = state.savePasswords) }
-                )
-                RowDivider(colors.divider)
-                SettingsRow(
-                    icon = Icons.Filled.VerifiedUser,
-                    title = stringResource(R.string.passwords_autofill_toggle_title),
-                    summary = stringResource(R.string.passwords_autofill_toggle_summary),
-                    colors = colors,
-                    onClick = onAutofillPasswordsClick,
-                    trailing = { ModaFoxSwitch(checked = state.autofillPasswords) }
-                )
-                if (state.deviceAuthAvailable) {
-                    RowDivider(colors.divider)
-                    SettingsRow(
-                        icon = Icons.Filled.Fingerprint,
-                        title = stringResource(R.string.passwords_require_auth_title),
-                        summary = stringResource(R.string.passwords_require_auth_summary),
-                        colors = colors,
-                        onClick = onRequireAuthToAutofillClick,
-                        trailing = { ModaFoxSwitch(checked = state.requireAuthToAutofill) }
-                    )
-                }
-            }
-            if (externalActive) {
-                RowDivider(colors.divider)
-                SettingsRow(
-                    icon = Icons.Filled.ManageAccounts,
-                    title = stringResource(R.string.autofill_service_title),
-                    summary = stringResource(
-                        if (state.autofillServiceActive) R.string.autofill_service_summary_active else R.string.autofill_service_summary_none
-                    ),
-                    colors = colors,
-                    showChevron = true,
-                    onClick = onAutofillServiceClick
-                )
-            }
-        }
-
-        SettingsSectionLabel(stringResource(R.string.privacy_section_history))
-        SettingsSection(colors.cardBackground) {
-            SettingsRow(
-                icon = Icons.Filled.History,
-                title = stringResource(R.string.history_title),
-                summary = stringResource(R.string.history_summary),
-                colors = colors,
-                showChevron = true,
-                onClick = onHistoryClick
-            )
             RowDivider(colors.divider)
             SettingsRow(
                 icon = Icons.Filled.DeleteSweep,
@@ -468,16 +366,6 @@ fun PrivacySettingsScreen(
                 hideStatusBar = state.hideStatusBar, hideSystemNavigation = state.hideSystemNavigation,
                 onConfirm = onSecureDnsProviderConfirmed,
                 onDismiss = { state.secureDnsProviderDialogOpen = false }
-            )
-        }
-        if (state.passwordAutofillModeDialogOpen) {
-            PasswordAutofillModeDialog(
-                current = state.passwordAutofillMode,
-                autofillSupported = state.autofillSupported,
-                hideStatusBar = state.hideStatusBar,
-                hideSystemNavigation = state.hideSystemNavigation,
-                onConfirm = onPasswordAutofillModeConfirmed,
-                onDismiss = { state.passwordAutofillModeDialogOpen = false }
             )
         }
     }

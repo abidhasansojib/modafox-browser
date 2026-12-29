@@ -33,7 +33,6 @@ import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.downloads.DEFAULT_SPEED_LIMIT_UNIT
 import org.modafox.browser.downloads.DownloadSavedLocations
 import org.modafox.browser.downloads.DownloadScheduleMonitor
-import org.modafox.browser.history.HistoryActivity
 import org.modafox.browser.settings.about.AboutScreen
 import org.modafox.browser.settings.browser.BrowserSettingsScreen
 import org.modafox.browser.settings.browser.BrowserSettingsUiState
@@ -423,13 +422,6 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
             initialIncognitoKeyboard = prefs.getBoolean(org.modafox.browser.privacy.PrivacyPrefs.INCOGNITO_KEYBOARD, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_INCOGNITO_KEYBOARD),
             initialIncognitoShareTarget = org.modafox.browser.privacy.IncognitoShareTarget.isEnabled(activity),
             initialClipboardClearSeconds = prefs.getInt(org.modafox.browser.privacy.PrivacyPrefs.CLIPBOARD_CLEAR_SECONDS, org.modafox.browser.privacy.PrivacyPrefs.DEFAULT_CLIPBOARD_CLEAR_SECONDS),
-            initialPasswordAutofillMode = org.modafox.browser.passwords.PasswordPrefs.mode(activity),
-            initialSavePasswords = org.modafox.browser.passwords.PasswordPrefs.isSavePasswordsEnabled(activity),
-            initialAutofillPasswords = org.modafox.browser.passwords.PasswordPrefs.isAutofillPasswordsEnabled(activity),
-            initialRequireAuthToAutofill = org.modafox.browser.passwords.PasswordPrefs.isRequireAuthToAutofill(activity),
-            deviceAuthAvailable = org.modafox.browser.privacy.DeviceAuthGate.isAuthenticationAvailable(activity),
-            initialAutofillServiceActive = org.modafox.browser.browser.webview.ModaFoxAutofill.hasService(activity),
-            autofillSupported = org.modafox.browser.browser.webview.ModaFoxAutofill.isSupported(activity),
             initialSecureDnsMode = prefs.getString(org.modafox.browser.browser.webview.SecureDns.PREF_MODE, org.modafox.browser.browser.webview.SecureDns.MODE_OFF) ?: org.modafox.browser.browser.webview.SecureDns.MODE_OFF,
             initialSecureDnsProvider = prefs.getString(org.modafox.browser.browser.webview.SecureDns.PREF_PROVIDER, org.modafox.browser.browser.webview.SecureDns.PROVIDER_CLOUDFLARE) ?: org.modafox.browser.browser.webview.SecureDns.PROVIDER_CLOUDFLARE,
             initialSecureDnsCustomUrl = prefs.getString(org.modafox.browser.browser.webview.SecureDns.PREF_CUSTOM_URL, "") ?: "",
@@ -438,14 +430,6 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
         )
     }
     var confirmDialog by remember { mutableStateOf<ConfirmDialogConfig?>(null) }
-
-    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
-        uiState.autofillServiceActive = org.modafox.browser.browser.webview.ModaFoxAutofill.hasService(activity)
-        uiState.passwordAutofillMode = org.modafox.browser.passwords.PasswordPrefs.mode(activity)
-        uiState.savePasswords = org.modafox.browser.passwords.PasswordPrefs.isSavePasswordsEnabled(activity)
-        uiState.autofillPasswords = org.modafox.browser.passwords.PasswordPrefs.isAutofillPasswordsEnabled(activity)
-        uiState.requireAuthToAutofill = org.modafox.browser.passwords.PasswordPrefs.isRequireAuthToAutofill(activity)
-    }
 
     fun toggle(prefKey: String, current: Boolean, apply: (Boolean) -> Unit) {
         val newValue = !current
@@ -606,39 +590,6 @@ fun PrivacySettingsPane(activity: SettingsActivity) {
         },
         onSecureDnsModeConfirmed = ::onSecureDnsModeConfirmed,
         onSecureDnsProviderConfirmed = ::onSecureDnsProviderConfirmed,
-        onSavedPasswordsClick = {
-            activity.startActivity(Intent(activity, org.modafox.browser.passwords.PasswordsActivity::class.java))
-        },
-        onPasswordAutofillModeConfirmed = { newMode ->
-            org.modafox.browser.passwords.PasswordPrefs.setMode(activity, newMode)
-            uiState.passwordAutofillMode = newMode
-            uiState.passwordAutofillModeDialogOpen = false
-            ModaFoxGecko.applyPasswordPrefs(activity)
-        },
-        onSavePasswordsClick = {
-            val next = !uiState.savePasswords
-            org.modafox.browser.passwords.PasswordPrefs.setSavePasswordsEnabled(activity, next)
-            uiState.savePasswords = next
-            ModaFoxGecko.applyPasswordPrefs(activity)
-        },
-        onAutofillPasswordsClick = {
-            val next = !uiState.autofillPasswords
-            org.modafox.browser.passwords.PasswordPrefs.setAutofillPasswordsEnabled(activity, next)
-            uiState.autofillPasswords = next
-            ModaFoxGecko.applyPasswordPrefs(activity)
-        },
-        onRequireAuthToAutofillClick = {
-            val next = !uiState.requireAuthToAutofill
-            org.modafox.browser.passwords.PasswordPrefs.setRequireAuthToAutofill(activity, next)
-            uiState.requireAuthToAutofill = next
-            ModaFoxGecko.applyPasswordPrefs(activity)
-        },
-        onAutofillServiceClick = {
-            if (!org.modafox.browser.browser.webview.ModaFoxAutofill.openServicePicker(activity)) {
-                android.widget.Toast.makeText(activity, R.string.autofill_service_open_failed, android.widget.Toast.LENGTH_LONG).show()
-            }
-        },
-        onHistoryClick = { activity.startActivity(Intent(activity, HistoryActivity::class.java)) },
         onDeleteBrowsingDataClick = { activity.startActivity(Intent(activity, org.modafox.browser.privacy.DeleteBrowsingDataActivity::class.java)) }
     )
     ConfirmDialogHost(confirmDialog, uiState.hideStatusBar, uiState.hideSystemNavigation) { confirmDialog = null }

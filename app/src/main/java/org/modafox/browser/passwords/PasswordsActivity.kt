@@ -134,7 +134,7 @@ class PasswordsActivity : ModaFoxActivity(), SnackbarHostActivity {
                     onOpenAutofillSettings = {
                         startActivity(
                             Intent(this, SettingsActivity::class.java)
-                                .putExtra(SettingsActivity.EXTRA_OPEN_FRAGMENT, "privacy")
+                                .putExtra(SettingsActivity.EXTRA_OPEN_FRAGMENT, "passwords")
                         )
                     },
                     onCopyUsername = { username ->

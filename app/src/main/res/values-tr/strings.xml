@@ -128,7 +128,7 @@
     <string name="search_same_as_normal">Normal ile aynı</string>
     <string name="search_same_as_normal_summary">Normal ile aynı (%1$s)</string>
     <string name="search_engine_same_as_normal_desc">Normal gezinme için seçtiğiniz arama motorunu kullan</string>
-    <string name="privacy_settings_summary">İzlenme koruması, çerezler, güvenli DNS, uygulama kilidi ve otomatik doldurma</string>
+    <string name="privacy_settings_summary">İzlenme koruması, çerezler, güvenli DNS ve uygulama kilidi</string>
     <string name="javascript_enabled">JavaScript\'i etkinleştir</string>
     <string name="javascript_enabled_summary">Web sitelerinin JavaScript çalıştırmasına izin ver</string>
     <string name="block_third_party_cookies">Üçüncü taraf çerezleri engelle</string>
@@ -1029,7 +1029,6 @@
     <string name="suggestion_url_desc">Sayfa URL\'si</string>
     <string name="suggestion_section_search">Arama önerileri</string>
     <string name="history_title">Geçmiş</string>
-    <string name="history_summary">Tarama ve arama geçmişini görüntüleyin ve yönetin</string>
     <string name="history_empty">Henüz geçmiş yok</string>
     <string name="history_empty_hint">Ziyaret ettiğiniz siteler ve aradığınız şeyler burada görünür.</string>
     <string name="history_no_results">“%1$s” için sonuç bulunamadı</string>
@@ -1265,7 +1264,6 @@
         <item quantity="other">%1$d grup oluşturuldu</item>
     </plurals>
     <string name="privacy_section_privacy">GİZLİLİK VE GÜVENLİK</string>
-    <string name="privacy_section_history">GEÇMİŞ</string>
     <string name="secure_dns_title">Güvenli DNS</string>
     <string name="secure_dns_mode_off">Kapalı</string>
     <string name="secure_dns_mode_off_desc">Ağınızın normal DNS ayarını kullan</string>
@@ -2389,7 +2387,7 @@
     <!-- Built-in Password Manager & Smart Autofill -->
 
     <!-- Built-in Password Manager & Smart Autofill -->
-    <string name="privacy_section_passwords_autofill">Parolalar ve otomatik doldurma</string>
+    <string name="privacy_section_passwords_autofill">Parolalar ve Otomatik Doldurma</string>
     <string name="sync_toggle_passwords_title">Parolalar</string>
     <string name="sync_toggle_passwords_summary">Kayıtlı girişleri ve parolaları Firefox cihazlarınız arasında eşitleyin</string>
     <string name="password_autofill_mode_title">Parola otomatik doldurma</string>
