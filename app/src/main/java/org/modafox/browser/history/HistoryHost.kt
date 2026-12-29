@@ -71,9 +71,19 @@ internal fun <T> HistoryPageContent(
         SearchHistoryManager.revision.drop(1).collect { loadHistory() }
     }
 
+    fun computeSyncEnabled(): Boolean {
+        val syncSummary = SyncAccountManager.activeSummary(context)
+        return syncSummary.isSignedIn &&
+            !syncSummary.hasAuthIssues &&
+            SyncStorage.loadSyncPreferences(context, syncSummary.profileId).historyEnabled
+    }
+
+    var syncHistoryEnabled by remember { mutableStateOf(computeSyncEnabled()) }
+
     DisposableEffect(host) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                syncHistoryEnabled = computeSyncEnabled()
                 loadHistory()
                 if (BrowsingDataCleaner.consumeDeletedSnackbarPending()) {
                     host.showModaFoxSnackbar(
@@ -86,13 +96,6 @@ internal fun <T> HistoryPageContent(
         }
         host.lifecycle.addObserver(observer)
         onDispose { host.lifecycle.removeObserver(observer) }
-    }
-
-    val syncHistoryEnabled = remember {
-        val syncSummary = SyncAccountManager.activeSummary(context)
-        syncSummary.isSignedIn &&
-            !syncSummary.hasAuthIssues &&
-            SyncStorage.loadSyncPreferences(context, syncSummary.profileId).historyEnabled
     }
 
     fun resolveHistoryUrl(item: HistoryItem): String =

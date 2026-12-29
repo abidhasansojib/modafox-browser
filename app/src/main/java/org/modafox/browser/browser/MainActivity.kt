@@ -1694,7 +1694,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         return lower.startsWith("javascript:") || lower.startsWith("data:") ||
             lower.startsWith("file:") || lower.startsWith("content:") ||
             lower.startsWith("about:") || lower.startsWith("vbscript:") ||
-            lower.startsWith("moz-extension:")
+            lower.startsWith("moz-extension:") || lower.startsWith("modafox:")
     }
 
     private fun resolveExternalSearchOrUrl(raw: String): String {

@@ -329,7 +329,7 @@ internal fun MainActivity.onSearchSubmitted(
     lastOnlineSuggestions = emptyList()
     uiState.suggestions = emptyList()
     val isIncognito = if (openInNewTab) newTabIncognito else tabManager.activeTab?.isIncognito == true
-    if (!isIncognito) {
+    if (!isIncognito && !isModaFoxInternalUrl(formatted)) {
         val appContext = applicationContext
         ModaFoxGecko.io.execute { SearchHistoryManager.add(appContext, resolvedQuery) }
     }
@@ -353,7 +353,7 @@ internal fun MainActivity.onSuggestionChosen(query: String) {
     lastOnlineSuggestions = emptyList()
     uiState.suggestions = emptyList()
     val isIncognito = if (openInNewTab) newTabIncognito else tabManager.activeTab?.isIncognito == true
-    if (!isIncognito) {
+    if (!isIncognito && !isModaFoxInternalUrl(formatted)) {
         val appContext = applicationContext
         ModaFoxGecko.io.execute { SearchHistoryManager.add(appContext, query) }
     }
@@ -399,7 +399,9 @@ internal fun MainActivity.navRefreshOrStop() {
     }
 }
 internal fun MainActivity.navToggleBookmark() {
-    val url = tabManager.activeTab?.webView?.url?.takeUnless { isModaFoxHomeUrl(it) } ?: return
+    val url = tabManager.activeTab?.webView?.url
+        ?.takeIf { !isModaFoxInternalUrl(it) && (it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true)) }
+        ?: return
     val title = tabManager.activeTab?.title ?: url
     if (BookmarkManager.isBookmarked(this, url)) {
         BookmarkManager.remove(this, url)
@@ -442,7 +444,7 @@ internal fun MainActivity.loadUrl(input: String) {
         uiState.activeInternalPage = internalKind
         uiState.activeInternalUrl = url
         uiState.isHomePage = internalKind == org.modafox.browser.browser.internal.ModaFoxInternalPageKind.HOME
-    } else if (!uiState.isHomePage) {
+    } else if (uiState.activeInternalPage == null) {
         tab.url = url
     }
     val headers = buildRequestHeaders(url)
@@ -568,9 +570,13 @@ internal fun MainActivity.updateAddressBar(url: String) {
 
 internal fun MainActivity.onTabUrlUpdated(webView: ModaFoxWebView, url: String) {
     val tab = tabManager.tabs.find { it.webView === webView }
+    val changed = tab?.url != url
     tab?.url = url
     if (tab != null) {
         org.modafox.browser.browser.devtools.DevToolsController.onLocationChanged(tab.id, url)
+        if (changed && !tab.isIncognito && org.modafox.browser.browser.internal.isModaFoxLibraryUrl(url)) {
+            scheduleSaveTabs()
+        }
     }
     if (tabManager.activeTab?.webView === webView) {
         if (!uiState.searchOverlayOpen) updateAddressBar(url)

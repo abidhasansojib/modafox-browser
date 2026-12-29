@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.modafox.browser.browser.delegates.classifyNavigableAddress
 import org.modafox.browser.browser.home.MODAFOX_HOME_URL
+import org.modafox.browser.browser.webview.ModaFoxWebViewClient
 
 class ModaFoxInternalPageTest {
 
@@ -66,5 +67,11 @@ class ModaFoxInternalPageTest {
         assertNull(toInternalBackingUri(MODAFOX_HOME_URL))
         assertNull(toInternalBackingUri("https://example.com"))
         assertNull(fromInternalBackingUri("data:text/html;charset=utf-8;base64,PGh0bWw+"))
+    }
+
+    @Test
+    fun modafoxSchemeIsNotExposedAsDirectGeckoInternalScheme() {
+        assertFalse(ModaFoxWebViewClient.isInternalScheme("modafox"))
+        assertFalse(ModaFoxWebViewClient.isInternalScheme("MODAFOX"))
     }
 }

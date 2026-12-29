@@ -62,7 +62,7 @@ internal fun <T> DownloadsPageContent(
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val scope = rememberCoroutineScope()
     val everyItem by ModaFoxDownloadManager.downloadsFlow.collectAsState()
-    val activeProfileId = remember { ActiveProfile.id(context) }
+    var activeProfileId by remember { mutableStateOf(ActiveProfile.id(context)) }
     val allItems = remember(everyItem, activeProfileId) {
         everyItem.filter { it.isIncognito || it.profileId == activeProfileId }
     }
@@ -105,6 +105,7 @@ internal fun <T> DownloadsPageContent(
     DisposableEffect(host) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                activeProfileId = ActiveProfile.id(context)
                 uiState.appearance = DownloadAppearance.read(prefs)
                 ModaFoxDownloadManager.resumeTimeoutPaused(context)
             }
@@ -113,13 +114,30 @@ internal fun <T> DownloadsPageContent(
         onDispose { host.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(allItems) {
+    var acquiredKeepScreenOn by remember { mutableStateOf(false) }
+    LaunchedEffect(allItems, embeddedInTab) {
         val keepScreenOnEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_KEEP_SCREEN_ON, DownloadSettingsKeys.DEFAULT_KEEP_SCREEN_ON)
         val hasPendingDownloads = allItems.any { it.status in DownloadStatus.NOT_FINISHED }
         if (keepScreenOnEnabled && hasPendingDownloads) {
             host.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        } else if (!embeddedInTab) {
-            host.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            acquiredKeepScreenOn = true
+        } else if (acquiredKeepScreenOn || !embeddedInTab) {
+            val keepForVideo = (host as? org.modafox.browser.browser.MainActivity)?.uiState?.isFullscreen == true
+            if (!keepForVideo) {
+                host.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            }
+            acquiredKeepScreenOn = false
+        }
+    }
+    DisposableEffect(host, embeddedInTab) {
+        onDispose {
+            if (acquiredKeepScreenOn) {
+                val keepForVideo = (host as? org.modafox.browser.browser.MainActivity)?.uiState?.isFullscreen == true
+                if (!keepForVideo) {
+                    host.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+                acquiredKeepScreenOn = false
+            }
         }
     }
 

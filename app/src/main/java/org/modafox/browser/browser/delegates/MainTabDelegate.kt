@@ -541,6 +541,7 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         org.modafox.browser.privacy.PrivacyGuard.unlockIncognito()
     }
     val tab = BrowserTab(
+        title = org.modafox.browser.browser.internal.internalPageTitleForUrl(this, url) ?: "New Tab",
         isIncognito = isIncognito,
         url = if (deferHomeOpen) url else "",
         openerTabId = openerTabId,
@@ -787,36 +788,40 @@ internal fun MainActivity.attachActiveWebView() {
 
 internal fun MainActivity.openInternalLibraryTab(kind: org.modafox.browser.browser.internal.ModaFoxInternalPageKind) {
     val targetUrl = org.modafox.browser.browser.internal.defaultUrlForInternalPage(kind)
-    clearTransientBrowserUi()
-    if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
-    val active = tabManager.activeTab
-    val incognito = active?.isIncognito ?: uiState.isIncognito
-    val profileId = if (incognito) WebProfiles.DEFAULT_ID else (active?.profileId ?: tabManager.activeProfileId)
-    val existingIndex = tabManager.tabs.indexOfFirst { tab ->
-        tab.isIncognito == incognito &&
-            !tab.isRefreshLinkTab &&
-            !tabManager.isGhostTab(tab) &&
-            (incognito || tab.profileId == profileId) &&
-            org.modafox.browser.browser.internal.internalPageKindFor(tab.pendingUrl ?: tab.webView.url ?: tab.url) == kind
-    }
-    if (existingIndex >= 0) {
-        if (existingIndex != tabManager.activeIndex) {
-            captureActiveTabThumbnail()
-            tabManager.switchTo(existingIndex)
-            attachActiveWebView()
-            saveTabs()
+    val open: () -> Unit = {
+        clearTransientBrowserUi()
+        if (uiState.isShortcutFrameless) exitShortcutFramelessToNormal()
+        val active = tabManager.activeTab
+        val incognito = active?.isIncognito ?: uiState.isIncognito
+        val profileId = if (incognito) WebProfiles.DEFAULT_ID else (active?.profileId ?: tabManager.activeProfileId)
+        val existingIndex = tabManager.tabs.indexOfFirst { tab ->
+            tab.isIncognito == incognito &&
+                !tab.isRefreshLinkTab &&
+                !tabManager.isGhostTab(tab) &&
+                (incognito || tab.profileId == profileId) &&
+                org.modafox.browser.browser.internal.internalPageKindFor(tab.pendingUrl ?: tab.webView.url ?: tab.url) == kind
         }
-        return
+        if (existingIndex >= 0) {
+            if (existingIndex != tabManager.activeIndex) {
+                captureActiveTabThumbnail()
+                tabManager.switchTo(existingIndex)
+                attachActiveWebView()
+                saveTabs()
+            }
+        } else {
+            val canReuseActive = active != null &&
+                !active.isRefreshLinkTab &&
+                !tabManager.isGhostTab(active) &&
+                org.modafox.browser.browser.home.isModaFoxHomeUrl(active.webView.url ?: active.url)
+            if (canReuseActive) {
+                loadUrl(targetUrl)
+            } else {
+                openNewTab(isIncognito = incognito, url = targetUrl, openerTabId = active?.id, profileId = profileId)
+            }
+        }
     }
-    val canReuseActive = active != null &&
-        !active.isRefreshLinkTab &&
-        !tabManager.isGhostTab(active) &&
-        org.modafox.browser.browser.home.isModaFoxHomeUrl(active.webView.url ?: active.url)
-    if (canReuseActive) {
-        loadUrl(targetUrl)
-    } else {
-        openNewTab(isIncognito = incognito, url = targetUrl, openerTabId = active?.id, profileId = profileId)
-    }
+    val wantsIncognito = tabManager.activeTab?.isIncognito ?: uiState.isIncognito
+    if (wantsIncognito) runAfterIncognitoUnlock(open) else open()
 }
 
 internal fun MainActivity.syncTabPlayback() {

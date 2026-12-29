@@ -151,7 +151,8 @@ internal fun RecentlyClosedSheet(activity: MainActivity, onDismiss: () -> Unit, 
 @Composable
 private fun RecentlyClosedRow(entry: ClosedTab, onClick: () -> Unit, onRemove: () -> Unit) {
     val colors = LocalModaFoxColors.current
-    val favicon = rememberModaFoxFavicon(entry.url)
+    val libraryKind = org.modafox.browser.browser.internal.internalPageKindFor(entry.url)?.takeIf { it.isLibrary }
+    val favicon = if (libraryKind != null) null else rememberModaFoxFavicon(entry.url)
     val host = remember(entry.url) {
         runCatching { android.net.Uri.parse(entry.url).host }.getOrNull()
             ?.removePrefix("www.")
@@ -166,7 +167,6 @@ private fun RecentlyClosedRow(entry: ClosedTab, onClick: () -> Unit, onRemove: (
             .padding(start = 16.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val libraryKind = org.modafox.browser.browser.internal.internalPageKindFor(entry.url)?.takeIf { it.isLibrary }
         if (libraryKind != null) {
             Icon(
                 org.modafox.browser.browser.internal.internalPageIcon(libraryKind),

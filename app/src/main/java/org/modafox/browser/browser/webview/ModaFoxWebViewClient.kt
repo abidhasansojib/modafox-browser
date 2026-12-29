@@ -57,7 +57,7 @@ class ModaFoxWebViewClient(
         private const val COOLDOWN_MS = 4000L
         private const val DECLINED_TARGET_COOLDOWN_MS = 15_000L
         private const val BROWSER_PACKAGES_TTL_MS = 60_000L
-        private val internalSchemes = setOf("about", "data", "blob", "javascript", "file", "view-source", "moz-extension", "resource", "modafox")
+        private val internalSchemes = setOf("about", "data", "blob", "javascript", "file", "view-source", "moz-extension", "resource")
         @Volatile private var browserPackagesCache: Set<String>? = null
         @Volatile private var browserPackagesCachedAt = 0L
 

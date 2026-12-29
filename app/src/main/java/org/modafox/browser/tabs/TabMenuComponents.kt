@@ -1084,7 +1084,7 @@ internal fun rememberTabThumbnail(tab: TabPreview): Bitmap? {
 
 @Composable
 internal fun rememberTabFavicon(tab: TabPreview): Bitmap? {
-    if (tab.isIncognito) return null
+    if (tab.isIncognito || org.modafox.browser.browser.internal.isModaFoxInternalUrl(tab.url)) return null
     return rememberModaFoxFavicon(tab.url)
 }
 

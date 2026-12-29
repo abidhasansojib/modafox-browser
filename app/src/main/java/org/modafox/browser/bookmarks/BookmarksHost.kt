@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +19,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
@@ -74,11 +77,24 @@ internal fun <T> BookmarksPageContent(
         }
     }
 
-    val syncBookmarksEnabled = remember {
+    fun computeSyncEnabled(): Boolean {
         val syncSummary = SyncAccountManager.activeSummary(context)
-        syncSummary.isSignedIn &&
+        return syncSummary.isSignedIn &&
             !syncSummary.hasAuthIssues &&
             SyncStorage.loadSyncPreferences(context, syncSummary.profileId).bookmarksEnabled
+    }
+
+    var syncBookmarksEnabled by remember { mutableStateOf(computeSyncEnabled()) }
+
+    DisposableEffect(host) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                syncBookmarksEnabled = computeSyncEnabled()
+                loadBookmarks()
+            }
+        }
+        host.lifecycle.addObserver(observer)
+        onDispose { host.lifecycle.removeObserver(observer) }
     }
 
     fun normalizeBookmarkUrl(url: String): String {
