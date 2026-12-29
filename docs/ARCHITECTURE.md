@@ -15,7 +15,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 ### Build Variants (`app/build.gradle.kts`)
 
 - **Flavors (`distribution`):** `github` (`IS_FOSS = false`, includes GitHub update checker) and `foss` (`IS_FOSS = true`, no self-updater).
-- **Build types:** `debug` (`.debug` suffix, debuggable, silent startup update checks skipped), `dev` (`.dev` suffix, `ModaFox Dev` label, non-debuggable, R8 minification + resource shrinking, release keystore signing, `UPDATE_CHANNEL = "beta"`), and `release` (R8 minification + resource shrinking, `UPDATE_CHANNEL = "stable"`; bypass R8 with `-PskipMinify`).
+- **Build types:** `debug` (`.debug` suffix, debuggable, silent startup update checks skipped) and `release` (R8 minification + resource shrinking; bypass R8 with `-PskipMinify`).
 - **ABI splits:** `arm64-v8a`, `armeabi-v7a`, `x86_64`, plus universal APK. Pass `-PonlyAbi=arm64-v8a` for fast single-ABI dev builds.
 - **Generated resources:** `GenerateShortcutsXmlTask` substitutes `@APPLICATION_ID@` in `src/main/res-templates/xml/shortcuts.xml` per variant so static launcher shortcuts target the concrete package (`org.modafox.browser`, `.dev`, or `.debug`).
 - **Baseline profile:** `app/src/main/baseline-prof.txt` covers cold start, UI overlays, DevTools, and library screens (packaged via `ProfileInstaller` in release builds).
@@ -48,7 +48,7 @@ Technical overview of ModaFox (`org.modafox.browser`).
 | `translation` | On-device GeckoView translations (`ModaFoxTranslations`, `TranslateBar`) |
 | `privacy`, `passwords`, `autofill`, `profiles`, `sync` | `AppLockActivity`, `DeviceAuthGate`, `IncognitoLockOverlay`, `IncognitoShareTarget`, `BrowsingDataCleaner`, `TrackingParams`, `PrivacyGuard`, incognito helpers, encrypted per-profile password vault & smart autofill (`PasswordPrefs`, `PasswordVaultStorage`, `PasswordRepository`, `GeckoLoginBridge`, `PasswordGenerator`, `PasswordCsvCodec`, `PasswordPromptSheets`, `PasswordsActivity`, `PasswordsScreen`, `PasswordsSettingsPane`), encrypted per-profile payment cards & addresses (`AutofillPrefs`, `AutofillVaultStorage`, `AutofillRepository`, `AutofillPromptSheets`, `PaymentMethodsActivity`, `PaymentMethodsScreen`, `AddressesActivity`, `AddressesScreen`), isolated multi-profile support, per-profile Mozilla Account & Firefox Sync (`SyncAccountManager`, `SyncEngine`, `BookmarksSyncBridge`, `HistorySyncBridge`, `TabsSyncBridge`, `SendTabSheet`, `SendTabNotifications`, `SyncedTabsPanel`, `SyncWorker`, `FxaAuthActivity`, `SyncViaductClient`, `SyncStorage`, `SyncSettingsPane`) |
 | `bookmarks`, `history`, `shortcuts` | Nested bookmarks with import/export, browsing history, customizable home shortcuts |
-| `customtab`, `setup`, `backup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, SAF `.modafox` AES-256-GCM backup & restore, local crash logs, dual-channel (`Stable`/`Beta`) SHA-256 update checker, modular adaptive list-detail Compose settings, shared theme & components |
+| `customtab`, `setup`, `backup`, `crash`, `update`, `settings`, `ui` | Android Custom Tabs, onboarding, SAF `.modafox` AES-256-GCM backup & restore, local crash logs, SHA-256 verified update checker (`Update/Stable.json`), modular adaptive list-detail Compose settings, shared theme & components |
 
 ## Runtime & R8 Invariants
 

@@ -24,7 +24,6 @@ body:
       label: Build Channel
       options:
         - Stable (org.modafox.browser)
-        - ModaFox Dev / Prerelease (org.modafox.browser.dev)
         - Self-built / Debug
     validations:
       required: true
@@ -114,5 +113,5 @@ body:
       options:
         - label: I searched existing issues to make sure this is not a duplicate.
           required: true
-        - label: I verified this issue still happens on the latest Stable or Dev release.
+        - label: I verified this issue still happens on the latest release.
           required: true
