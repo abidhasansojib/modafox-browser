@@ -2,6 +2,7 @@ package org.modafox.browser.setup
 import androidx.compose.material.icons.filled.Check
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -29,15 +30,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
 import org.modafox.browser.R
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
@@ -117,10 +121,40 @@ fun DefaultChip(text: String, color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun DrawableImage(drawableRes: Int, modifier: Modifier = Modifier) {
-    AndroidView(
-        factory = { ctx -> android.view.View(ctx) },
-        update = { view -> view.background = ContextCompat.getDrawable(view.context, drawableRes) },
-        modifier = modifier
-    )
+fun ThemeModeSwatch(mode: String, modifier: Modifier = Modifier) {
+    val lightTop = Color(0xFFFAFAFA)
+    val lightBottom = Color(0xFFFFFFFF)
+    val lightBar = Color(0xFF1A1A1A)
+    val darkTop = Color(0xFF121212)
+    val darkBottom = Color(0xFF1E1E1E)
+    val darkBar = Color(0xFFE0E0E0)
+
+    Canvas(modifier = modifier.clip(RoundedCornerShape(10.dp))) {
+        fun DrawScope.drawThemeHalf(top: Color, bottom: Color, bar: Color) {
+            drawRect(color = top)
+            drawRect(
+                color = bottom,
+                topLeft = Offset(0f, size.height * 0.5f),
+                size = Size(size.width, size.height * 0.5f)
+            )
+            val barRadius = size.width * (3f / 44f)
+            drawRoundRect(
+                color = bar,
+                topLeft = Offset(size.width * (6f / 44f), size.height * (6f / 44f)),
+                size = Size(size.width * (24f / 44f), size.height * (14f / 44f)),
+                cornerRadius = CornerRadius(barRadius, barRadius)
+            )
+        }
+
+        when (mode) {
+            "dark" -> drawThemeHalf(darkTop, darkBottom, darkBar)
+            "light" -> drawThemeHalf(lightTop, lightBottom, lightBar)
+            else -> {
+                drawThemeHalf(lightTop, lightBottom, lightBar)
+                clipRect(left = size.width * 0.5f) {
+                    drawThemeHalf(darkTop, darkBottom, darkBar)
+                }
+            }
+        }
+    }
 }
