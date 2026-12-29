@@ -5,14 +5,18 @@ import android.net.Uri
 import androidx.preference.PreferenceManager
 import org.json.JSONArray
 import org.json.JSONObject
+import org.modafox.browser.autofill.AutofillRepository
 import org.modafox.browser.bookmarks.BookmarkDatabase
 import org.modafox.browser.browser.home.HomeTileStore
 import org.modafox.browser.browser.home.homepageImageDir
 import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.history.SearchHistoryDatabase
+import org.modafox.browser.passwords.PasswordRepository
 import org.modafox.browser.privacy.PrivacyPrefs
 import org.modafox.browser.profiles.ActiveProfile
 import org.modafox.browser.profiles.ProfileDatabase
+import org.modafox.browser.profiles.ProfileRepository
+import org.modafox.browser.profiles.WebProfiles
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.shortcuts.ShortcutDatabase
@@ -41,7 +45,8 @@ internal object BackupExporter {
         DownloadSettingsKeys.PREF_DOWNLOAD_CUSTOM_URI,
         ActiveProfile.PREF_KEY,
         "setup_complete",
-        HomeTileStore.PREF_ACTIONS_MIGRATED
+        HomeTileStore.PREF_ACTIONS_MIGRATED,
+        PREF_LAST_BACKUP_AT
     )
 
     internal fun isExcludedPrefKey(key: String): Boolean {
@@ -56,7 +61,14 @@ internal object BackupExporter {
         return "modafox-backup-$stamp.$BACKUP_FILE_EXTENSION"
     }
 
-    fun inspectCurrentData(context: Context): BackupCounts {
+    private fun nonTemporaryProfileIds(context: Context): List<String> = buildList {
+        add(WebProfiles.DEFAULT_ID)
+        ProfileRepository.all(context)
+            .filterNot { it.temporary }
+            .forEach { if (it.id !in this) add(it.id) }
+    }
+
+    suspend fun inspectCurrentData(context: Context): BackupCounts {
         val appContext = context.applicationContext
         val bookmarks = countRows(appContext, BookmarkDatabase.DB_NAME) {
             BookmarkDatabase(appContext).readableDatabase.use { db ->
@@ -90,6 +102,15 @@ internal object BackupExporter {
             }
         } ?: 0
         val extensions = ModaFoxExtensions.extensions.count { !it.temporary }
+        val profileIds = nonTemporaryProfileIds(appContext)
+        var passwords = 0
+        var creditCards = 0
+        var addresses = 0
+        for (pid in profileIds) {
+            passwords += runCatching { PasswordRepository.count(appContext, pid) }.getOrDefault(0)
+            creditCards += runCatching { AutofillRepository.countCreditCards(appContext, pid) }.getOrDefault(0)
+            addresses += runCatching { AutofillRepository.countAddresses(appContext, pid) }.getOrDefault(0)
+        }
         return BackupCounts(
             bookmarks = bookmarks.first,
             bookmarkFolders = bookmarks.second,
@@ -101,16 +122,24 @@ internal object BackupExporter {
             sitePermissions = permissions,
             shortcuts = shortcuts,
             extensions = extensions,
+            passwords = passwords,
+            creditCards = creditCards,
+            addresses = addresses,
             hasSettings = true
         )
     }
 
-    fun exportToUri(
+    suspend fun exportToUri(
         context: Context,
         uri: Uri,
         selection: BackupSelection,
         password: CharArray? = null
     ): BackupCounts {
+        if (selection.requiresEncryption) {
+            require(password != null && password.size >= MIN_BACKUP_PASSWORD_LENGTH) {
+                "Encryption password of at least $MIN_BACKUP_PASSWORD_LENGTH characters is required for passwords or payment methods"
+            }
+        }
         val (zipBytes, counts) = exportToZipBytes(context, selection)
         val payload = if (password != null && password.isNotEmpty()) {
             BackupCrypto.encrypt(zipBytes, password)
@@ -121,10 +150,14 @@ internal object BackupExporter {
             out.write(payload)
             out.flush()
         } ?: error("Could not open backup destination")
+        PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
+            .edit()
+            .putLong(PREF_LAST_BACKUP_AT, System.currentTimeMillis())
+            .apply()
         return counts
     }
 
-    fun exportToZipBytes(context: Context, selection: BackupSelection): Pair<ByteArray, BackupCounts> {
+    suspend fun exportToZipBytes(context: Context, selection: BackupSelection): Pair<ByteArray, BackupCounts> {
         val appContext = context.applicationContext
         val appVersion = runCatching {
             appContext.packageManager.getPackageInfo(appContext.packageName, 0).versionName.orEmpty()
@@ -140,6 +173,9 @@ internal object BackupExporter {
         var permCount = 0
         var shortcutCount = 0
         var extCount = 0
+        var passwordCount = 0
+        var creditCardCount = 0
+        var addressCount = 0
         val sections = JSONArray()
 
         val baos = ByteArrayOutputStream(32 * 1024)
@@ -191,6 +227,24 @@ internal object BackupExporter {
                 sections.put("extensions")
                 writeUtf8Entry(zip, "extensions.json", eJson.toString())
             }
+            if (selection.passwords) {
+                val (pJson, pCount) = exportPasswordsJson(appContext)
+                passwordCount = pCount
+                sections.put("passwords")
+                writeUtf8Entry(zip, "passwords.json", pJson.toString())
+            }
+            if (selection.creditCards) {
+                val (cJson, cCount) = exportCreditCardsJson(appContext)
+                creditCardCount = cCount
+                sections.put("credit_cards")
+                writeUtf8Entry(zip, "credit_cards.json", cJson.toString())
+            }
+            if (selection.addresses) {
+                val (aJson, aCount) = exportAddressesJson(appContext)
+                addressCount = aCount
+                sections.put("addresses")
+                writeUtf8Entry(zip, "addresses.json", aJson.toString())
+            }
 
             val counts = BackupCounts(
                 bookmarks = bookmarkCount,
@@ -203,6 +257,9 @@ internal object BackupExporter {
                 sitePermissions = permCount,
                 shortcuts = shortcutCount,
                 extensions = extCount,
+                passwords = passwordCount,
+                creditCards = creditCardCount,
+                addresses = addressCount,
                 hasSettings = selection.settings
             )
             val manifest = JSONObject()
@@ -223,6 +280,9 @@ internal object BackupExporter {
                         .put("sitePermissions", counts.sitePermissions)
                         .put("shortcuts", counts.shortcuts)
                         .put("extensions", counts.extensions)
+                        .put("passwords", counts.passwords)
+                        .put("creditCards", counts.creditCards)
+                        .put("addresses", counts.addresses)
                         .put("hasSettings", counts.hasSettings)
                 )
             writeUtf8Entry(zip, "manifest.json", manifest.toString())
@@ -567,6 +627,79 @@ internal object BackupExporter {
             items.put(obj)
         }
         return JSONObject().put("extensions", items) to items.length()
+    }
+
+    private suspend fun exportPasswordsJson(context: Context): Pair<JSONObject, Int> {
+        val loginsArr = JSONArray()
+        val neverSaveArr = JSONArray()
+        for (pid in nonTemporaryProfileIds(context)) {
+            val logins = runCatching { PasswordRepository.list(context, pid) }.getOrDefault(emptyList())
+            for (login in logins) {
+                val obj = JSONObject()
+                    .put("profileId", pid)
+                    .put("origin", login.origin)
+                    .put("username", login.username)
+                    .put("password", login.password)
+                login.formActionOrigin?.let { obj.put("formActionOrigin", it) }
+                login.httpRealm?.let { obj.put("httpRealm", it) }
+                loginsArr.put(obj)
+            }
+            val neverSave = runCatching { PasswordRepository.listNeverSaveOrigins(context, pid) }.getOrDefault(emptyList())
+            for (origin in neverSave) {
+                neverSaveArr.put(
+                    JSONObject()
+                        .put("profileId", pid)
+                        .put("origin", origin)
+                )
+            }
+        }
+        val root = JSONObject()
+            .put("logins", loginsArr)
+            .put("neverSave", neverSaveArr)
+        return root to loginsArr.length()
+    }
+
+    private suspend fun exportCreditCardsJson(context: Context): Pair<JSONObject, Int> {
+        val cardsArr = JSONArray()
+        for (pid in nonTemporaryProfileIds(context)) {
+            val cards = runCatching { AutofillRepository.listCreditCards(context, pid) }.getOrDefault(emptyList())
+            for (card in cards) {
+                cardsArr.put(
+                    JSONObject()
+                        .put("profileId", pid)
+                        .put("billingName", card.billingName)
+                        .put("cardNumber", card.cardNumber)
+                        .put("expMonth", card.expMonth)
+                        .put("expYear", card.expYear)
+                        .put("cardType", card.cardType)
+                )
+            }
+        }
+        return JSONObject().put("creditCards", cardsArr) to cardsArr.length()
+    }
+
+    private suspend fun exportAddressesJson(context: Context): Pair<JSONObject, Int> {
+        val addressesArr = JSONArray()
+        for (pid in nonTemporaryProfileIds(context)) {
+            val addresses = runCatching { AutofillRepository.listAddresses(context, pid) }.getOrDefault(emptyList())
+            for (addr in addresses) {
+                addressesArr.put(
+                    JSONObject()
+                        .put("profileId", pid)
+                        .put("name", addr.name)
+                        .put("organization", addr.organization)
+                        .put("streetAddress", addr.streetAddress)
+                        .put("addressLevel3", addr.addressLevel3)
+                        .put("addressLevel2", addr.addressLevel2)
+                        .put("addressLevel1", addr.addressLevel1)
+                        .put("postalCode", addr.postalCode)
+                        .put("country", addr.country)
+                        .put("tel", addr.tel)
+                        .put("email", addr.email)
+                )
+            }
+        }
+        return JSONObject().put("addresses", addressesArr) to addressesArr.length()
     }
 
     private fun writeUtf8Entry(zip: ZipOutputStream, name: String, content: String) {

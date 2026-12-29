@@ -2286,9 +2286,11 @@
     <string name="backup_item_extensions">Listahan ng mga extension</string>
     <string name="backup_encrypt_title">I-encrypt gamit ang password</string>
     <string name="backup_encrypt_summary">Protektahan ang backup file gamit ang AES-256 encryption</string>
+    <string name="backup_encrypt_required_summary">Kinakailangan kapag nagba-backup ng mga password o paraan ng pagbabayad</string>
+    <string name="backup_last_exported">Huling backup · %s</string>
     <string name="backup_password_hint">Password</string>
     <string name="backup_password_confirm_hint">Kumpirmahin ang password</string>
-    <string name="backup_password_too_short">Gumamit ng kahit 4 na karakter</string>
+    <string name="backup_password_too_short">Gumamit ng kahit 8 karakter</string>
     <string name="backup_password_mismatch">Hindi tugma ang mga password</string>
     <string name="backup_export_button">I-export ang Backup (.modafox)</string>
     <string name="backup_export_success">Matagumpay na na-export ang backup</string>

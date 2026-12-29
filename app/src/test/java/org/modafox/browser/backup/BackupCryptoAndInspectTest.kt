@@ -216,4 +216,35 @@ class BackupCryptoAndInspectTest {
         val inspected = BackupImporter.inspectBytes(legacyZip) as BackupInspectResult.Ready
         assertEquals(6, inspected.preview.counts.favorites)
     }
+
+    @Test
+    fun backupSelection_requiresEncryptionForPasswordsAndCards() {
+        assertFalse(BackupSelection().requiresEncryption)
+        assertFalse(BackupSelection(bookmarks = false, favorites = false, settings = false, profilesAndPermissions = false, tabs = false, extensions = false, addresses = true).requiresEncryption)
+        assertTrue(BackupSelection(passwords = true).requiresEncryption)
+        assertTrue(BackupSelection(creditCards = true).requiresEncryption)
+        assertTrue(BackupSelection(passwords = true, creditCards = true).requiresEncryption)
+        assertTrue(BackupExporter.isExcludedPrefKey(PREF_LAST_BACKUP_AT))
+    }
+
+    @Test
+    fun inspectBytes_readsVaultCountsAndStaysCompatibleWithLegacyManifests() {
+        val vaultZip = buildTestZip(
+            mapOf(
+                "manifest.json" to """{"formatVersion":1,"counts":{"bookmarks":3,"passwords":12,"creditCards":2,"addresses":4}}"""
+            )
+        )
+        val ready = BackupImporter.inspectBytes(vaultZip) as BackupInspectResult.Ready
+        assertEquals(3, ready.preview.counts.bookmarks)
+        assertEquals(12, ready.preview.counts.passwords)
+        assertEquals(2, ready.preview.counts.creditCards)
+        assertEquals(4, ready.preview.counts.addresses)
+
+        val legacyZip = buildTestZip(mapOf("manifest.json" to """{"formatVersion":1,"counts":{"bookmarks":5}}"""))
+        val legacyReady = BackupImporter.inspectBytes(legacyZip) as BackupInspectResult.Ready
+        assertEquals(5, legacyReady.preview.counts.bookmarks)
+        assertEquals(0, legacyReady.preview.counts.passwords)
+        assertEquals(0, legacyReady.preview.counts.creditCards)
+        assertEquals(0, legacyReady.preview.counts.addresses)
+    }
 }

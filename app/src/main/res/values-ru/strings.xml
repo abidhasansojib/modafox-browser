@@ -2345,9 +2345,11 @@
     <string name="backup_item_extensions">Список расширений</string>
     <string name="backup_encrypt_title">Зашифровать паролем</string>
     <string name="backup_encrypt_summary">Защитить файл копии шифрованием AES-256</string>
+    <string name="backup_encrypt_required_summary">Обязательно при резервном копировании паролей или способов оплаты</string>
+    <string name="backup_last_exported">Последняя копия · %s</string>
     <string name="backup_password_hint">Пароль</string>
     <string name="backup_password_confirm_hint">Подтвердите пароль</string>
-    <string name="backup_password_too_short">Минимум 4 символа</string>
+    <string name="backup_password_too_short">Минимум 8 символов</string>
     <string name="backup_password_mismatch">Пароли не совпадают</string>
     <string name="backup_export_button">Экспортировать (.modafox)</string>
     <string name="backup_export_success">Резервная копия успешно экспортирована</string>

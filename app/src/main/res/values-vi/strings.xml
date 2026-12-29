@@ -2207,9 +2207,11 @@
     <string name="backup_item_extensions">Danh sách tiện ích mở rộng</string>
     <string name="backup_encrypt_title">Mã hóa bằng mật khẩu</string>
     <string name="backup_encrypt_summary">Bảo vệ tệp sao lưu bằng mã hóa AES-256</string>
+    <string name="backup_encrypt_required_summary">Bắt buộc khi sao lưu mật khẩu hoặc phương thức thanh toán</string>
+    <string name="backup_last_exported">Sao lưu gần nhất · %s</string>
     <string name="backup_password_hint">Mật khẩu</string>
     <string name="backup_password_confirm_hint">Xác nhận mật khẩu</string>
-    <string name="backup_password_too_short">Sử dụng ít nhất 4 ký tự</string>
+    <string name="backup_password_too_short">Sử dụng ít nhất 8 ký tự</string>
     <string name="backup_password_mismatch">Mật khẩu không khớp</string>
     <string name="backup_export_button">Xuất bản sao lưu (.modafox)</string>
     <string name="backup_export_success">Đã xuất bản sao lưu thành công</string>

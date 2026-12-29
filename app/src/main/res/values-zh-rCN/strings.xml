@@ -2207,9 +2207,11 @@
     <string name="backup_item_extensions">扩展列表</string>
     <string name="backup_encrypt_title">使用密码加密</string>
     <string name="backup_encrypt_summary">使用 AES-256 加密保护备份文件</string>
+    <string name="backup_encrypt_required_summary">备份密码或付款方式时必须加密</string>
+    <string name="backup_last_exported">上次备份 · %s</string>
     <string name="backup_password_hint">密码</string>
     <string name="backup_password_confirm_hint">确认密码</string>
-    <string name="backup_password_too_short">请至少输入 4 个字符</string>
+    <string name="backup_password_too_short">请至少输入 8 个字符</string>
     <string name="backup_password_mismatch">两次输入的密码不一致</string>
     <string name="backup_export_button">导出备份 (.modafox)</string>
     <string name="backup_export_success">备份导出成功</string>

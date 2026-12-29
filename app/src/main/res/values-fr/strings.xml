@@ -2234,9 +2234,11 @@
     <string name="backup_item_extensions">Liste des extensions</string>
     <string name="backup_encrypt_title">Chiffrer par mot de passe</string>
     <string name="backup_encrypt_summary">Protéger le fichier de sauvegarde par chiffrement AES-256</string>
+    <string name="backup_encrypt_required_summary">Obligatoire pour sauvegarder les mots de passe ou moyens de paiement</string>
+    <string name="backup_last_exported">Dernière sauvegarde · %s</string>
     <string name="backup_password_hint">Mot de passe</string>
     <string name="backup_password_confirm_hint">Confirmer le mot de passe</string>
-    <string name="backup_password_too_short">Utilisez au moins 4 caractères</string>
+    <string name="backup_password_too_short">Utilisez au moins 8 caractères</string>
     <string name="backup_password_mismatch">Les mots de passe ne correspondent pas</string>
     <string name="backup_export_button">Exporter la sauvegarde (.modafox)</string>
     <string name="backup_export_success">Sauvegarde exportée avec succès</string>

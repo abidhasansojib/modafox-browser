@@ -30,10 +30,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Bookmarks
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ManageAccounts
 import androidx.compose.material.icons.filled.Restore
@@ -59,6 +62,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -81,6 +85,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.modafox.browser.R
 import org.modafox.browser.extensions.ModaFoxExtensions
+import org.modafox.browser.passwords.PasswordGenerator
+import org.modafox.browser.passwords.PasswordStrengthBar
+import org.modafox.browser.passwords.PasswordStrengthPill
 import org.modafox.browser.privacy.AuthGateResult
 import org.modafox.browser.privacy.DeviceAuthGate
 import org.modafox.browser.privacy.PrivacyPrefs
@@ -93,6 +100,7 @@ import org.modafox.browser.settings.common.settingsSearchHighlight
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxDialogPrimaryButton
 import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.ModaFoxOutlinedPasswordField
 import org.modafox.browser.ui.ModaFoxSheetWindowInsets
@@ -101,6 +109,7 @@ import org.modafox.browser.ui.rememberModaFoxBottomSheetState
 import org.modafox.browser.ui.rememberSheetFlingConnection
 import org.modafox.browser.ui.showModaFoxSnackbar
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+import org.modafox.browser.util.formatRelativeTimestamp
 import java.text.DateFormat
 import java.util.Date
 
@@ -120,6 +129,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
     var exportConfirm by remember { mutableStateOf("") }
     var exportPasswordVisible by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var lastBackupAtMs by remember { mutableLongStateOf(prefs.getLong(PREF_LAST_BACKUP_AT, 0L)) }
 
     var pendingEncryptedUri by remember { mutableStateOf<Uri?>(null) }
     var unlockPassword by remember { mutableStateOf("") }
@@ -157,9 +167,15 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
         exportSelection.profilesAndPermissions &&
         exportSelection.tabs &&
         exportSelection.history &&
-        exportSelection.extensions
+        exportSelection.extensions &&
+        exportSelection.passwords &&
+        exportSelection.creditCards &&
+        exportSelection.addresses
 
-    val passwordValid = !encryptEnabled || (exportPassword.length >= 4 && exportPassword == exportConfirm)
+    val encryptionForced = exportSelection.requiresEncryption
+    val effectiveEncrypt = encryptEnabled || encryptionForced
+    val passwordValid = !effectiveEncrypt ||
+        (exportPassword.length >= MIN_BACKUP_PASSWORD_LENGTH && exportPassword == exportConfirm)
     val canExport = !busy && exportSelection.hasAny && passwordValid
 
     val exportLauncher = rememberLauncherForActivityResult(
@@ -168,7 +184,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
         if (uri == null) return@rememberLauncherForActivityResult
         busy = true
         val sel = exportSelection
-        val pw = if (encryptEnabled) exportPassword.toCharArray() else null
+        val pw = if (effectiveEncrypt) exportPassword.toCharArray() else null
         scope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 runCatching { BackupExporter.exportToUri(activity, uri, sel, pw) }
@@ -178,6 +194,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
             outcome.onSuccess {
                 exportPassword = ""
                 exportConfirm = ""
+                lastBackupAtMs = prefs.getLong(PREF_LAST_BACKUP_AT, System.currentTimeMillis())
                 activity.showModaFoxSnackbar(
                     message = activity.getString(R.string.backup_export_success),
                     icon = Icons.Filled.CheckCircle
@@ -190,9 +207,9 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
 
     fun startExportFlow() {
         scope.launch {
-            if (PrivacyPrefs.appLockMode(prefs) == PrivacyPrefs.APP_LOCK_MODE_APP &&
-                DeviceAuthGate.isAuthenticationAvailable(activity)
-            ) {
+            val needsAuth = exportSelection.requiresEncryption ||
+                PrivacyPrefs.appLockMode(prefs) == PrivacyPrefs.APP_LOCK_MODE_APP
+            if (needsAuth && DeviceAuthGate.isAuthenticationAvailable(activity)) {
                 val auth = DeviceAuthGate.authenticate(
                     activity = activity,
                     title = activity.getString(R.string.backup_export_auth_title),
@@ -223,7 +240,10 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                         profilesAndPermissions = c.profilesAndPermissionsTotal > 0,
                         tabs = c.tabs > 0,
                         history = c.history > 0,
-                        extensions = result.preview.extensions.isNotEmpty()
+                        extensions = result.preview.extensions.isNotEmpty(),
+                        passwords = c.passwords > 0,
+                        creditCards = c.creditCards > 0,
+                        addresses = c.addresses > 0
                     )
                     restoreMode = BackupRestoreMode.MERGE
                     restorePreview = result.preview
@@ -300,7 +320,10 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                         profilesAndPermissions = target,
                         tabs = target,
                         history = target,
-                        extensions = target
+                        extensions = target,
+                        passwords = target,
+                        creditCards = target,
+                        addresses = target
                     )
                 }
             ) {
@@ -311,6 +334,14 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                     fontWeight = FontWeight.Medium
                 )
             }
+        }
+        if (lastBackupAtMs > 0L) {
+            Text(
+                text = stringResource(R.string.backup_last_exported, formatRelativeTimestamp(lastBackupAtMs)),
+                color = colors.secondaryText,
+                fontSize = 12.5.sp,
+                modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)
+            )
         }
         SettingsSection(colors.cardBackground) {
             BackupCheckRow(
@@ -376,6 +407,33 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                 enabled = !busy
             ) { exportSelection = exportSelection.copy(extensions = it) }
             RowDivider(colors.divider)
+            BackupCheckRow(
+                icon = Icons.Filled.Key,
+                title = stringResource(R.string.passwords_title),
+                countText = if (countsLoaded) currentCounts.passwords.toString() else null,
+                countZero = countsLoaded && currentCounts.passwords == 0,
+                checked = exportSelection.passwords,
+                enabled = !busy
+            ) { exportSelection = exportSelection.copy(passwords = it) }
+            RowDivider(colors.divider)
+            BackupCheckRow(
+                icon = Icons.Filled.CreditCard,
+                title = stringResource(R.string.autofill_cards_title),
+                countText = if (countsLoaded) currentCounts.creditCards.toString() else null,
+                countZero = countsLoaded && currentCounts.creditCards == 0,
+                checked = exportSelection.creditCards,
+                enabled = !busy
+            ) { exportSelection = exportSelection.copy(creditCards = it) }
+            RowDivider(colors.divider)
+            BackupCheckRow(
+                icon = Icons.Filled.Home,
+                title = stringResource(R.string.autofill_addresses_title),
+                countText = if (countsLoaded) currentCounts.addresses.toString() else null,
+                countZero = countsLoaded && currentCounts.addresses == 0,
+                checked = exportSelection.addresses,
+                enabled = !busy
+            ) { exportSelection = exportSelection.copy(addresses = it) }
+            RowDivider(colors.divider)
 
             val encryptTitle = stringResource(R.string.backup_encrypt_title)
             Row(
@@ -383,7 +441,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .settingsSearchHighlight(encryptTitle, colors.primary)
-                    .clickable(enabled = !busy) {
+                    .clickable(enabled = !busy && !encryptionForced) {
                         val next = !encryptEnabled
                         encryptEnabled = next
                         if (!next) {
@@ -406,17 +464,23 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                 Column(Modifier.weight(1f)) {
                     Text(encryptTitle, color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                     Text(
-                        stringResource(R.string.backup_encrypt_summary),
-                        color = colors.secondaryText,
+                        stringResource(
+                            if (encryptionForced) R.string.backup_encrypt_required_summary
+                            else R.string.backup_encrypt_summary
+                        ),
+                        color = if (encryptionForced) colors.primary else colors.secondaryText,
                         fontSize = 12.5.sp,
                         lineHeight = 17.sp
                     )
                 }
                 Spacer(Modifier.width(12.dp))
-                ModaFoxSwitch(checked = encryptEnabled)
+                ModaFoxSwitch(checked = effectiveEncrypt)
             }
 
-            AnimatedVisibility(visible = encryptEnabled) {
+            AnimatedVisibility(visible = effectiveEncrypt) {
+                val passwordStrength = remember(exportPassword) {
+                    if (exportPassword.isNotEmpty()) PasswordGenerator.evaluateStrength(exportPassword) else null
+                }
                 Column(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
@@ -426,7 +490,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                         onValueChange = { exportPassword = it },
                         passwordVisible = exportPasswordVisible,
                         label = { Text(stringResource(R.string.backup_password_hint)) },
-                        isError = exportPassword.isNotEmpty() && exportPassword.length < 4,
+                        isError = exportPassword.isNotEmpty() && exportPassword.length < MIN_BACKUP_PASSWORD_LENGTH,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                         trailingIcon = {
                             IconButton(onClick = { exportPasswordVisible = !exportPasswordVisible }) {
@@ -438,6 +502,19 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
+                    if (passwordStrength != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            PasswordStrengthBar(
+                                strength = passwordStrength,
+                                modifier = Modifier.weight(1f)
+                            )
+                            PasswordStrengthPill(strength = passwordStrength)
+                        }
+                    }
                     ModaFoxOutlinedPasswordField(
                         value = exportConfirm,
                         onValueChange = { exportConfirm = it },
@@ -447,7 +524,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth()
                     )
-                    if (exportPassword.isNotEmpty() && exportPassword.length < 4) {
+                    if (exportPassword.isNotEmpty() && exportPassword.length < MIN_BACKUP_PASSWORD_LENGTH) {
                         Text(
                             stringResource(R.string.backup_password_too_short),
                             color = colors.colorError,
@@ -468,7 +545,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                 Button(
                     onClick = ::startExportFlow,
                     enabled = canExport,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.primary,
                         contentColor = colors.onPrimary
@@ -648,6 +725,15 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
             if (result.profilesRestored > 0 || result.permissionsRestored > 0) {
                 add("${stringResource(R.string.backup_item_profiles_permissions)}: ${result.profilesRestored + result.permissionsRestored}")
             }
+            if (result.passwordsRestored > 0) {
+                add("${stringResource(R.string.passwords_title)}: ${result.passwordsRestored}")
+            }
+            if (result.creditCardsRestored > 0) {
+                add("${stringResource(R.string.autofill_cards_title)}: ${result.creditCardsRestored}")
+            }
+            if (result.addressesRestored > 0) {
+                add("${stringResource(R.string.autofill_addresses_title)}: ${result.addressesRestored}")
+            }
             if (result.settingsRestored) {
                 add(stringResource(R.string.backup_item_settings))
             }
@@ -678,19 +764,14 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                     )
                 } else {
                     Row(
-                        Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp),
+                        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
                         horizontalArrangement = Arrangement.End
                     ) {
-                        TextButton(
-                            onClick = { restoreResult = null },
-                            enabled = !installsActive
-                        ) {
-                            Text(
-                                stringResource(R.string.action_ok),
-                                color = if (!installsActive) colors.primary else colors.secondaryText,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
+                        ModaFoxDialogPrimaryButton(
+                            label = stringResource(R.string.action_ok),
+                            enabled = !installsActive,
+                            onClick = { restoreResult = null }
+                        )
                     }
                 }
             }
@@ -874,6 +955,9 @@ private fun RestorePreviewSheet(
     val hasTabs = c.tabs > 0
     val hasHistory = c.history > 0
     val hasExtensions = preview.extensions.isNotEmpty()
+    val hasPasswords = c.passwords > 0
+    val hasCreditCards = c.creditCards > 0
+    val hasAddresses = c.addresses > 0
 
     val entries = buildList {
         if (hasBookmarks) {
@@ -950,6 +1034,39 @@ private fun RestorePreviewSheet(
                     count = preview.extensions.size,
                     checked = selection.extensions,
                     onCheckedChange = { onSelectionChange(selection.copy(extensions = it)) }
+                )
+            )
+        }
+        if (hasPasswords) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.Key,
+                    title = stringResource(R.string.passwords_title),
+                    count = c.passwords,
+                    checked = selection.passwords,
+                    onCheckedChange = { onSelectionChange(selection.copy(passwords = it)) }
+                )
+            )
+        }
+        if (hasCreditCards) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.CreditCard,
+                    title = stringResource(R.string.autofill_cards_title),
+                    count = c.creditCards,
+                    checked = selection.creditCards,
+                    onCheckedChange = { onSelectionChange(selection.copy(creditCards = it)) }
+                )
+            )
+        }
+        if (hasAddresses) {
+            add(
+                PreviewCategoryEntry(
+                    icon = Icons.Filled.Home,
+                    title = stringResource(R.string.autofill_addresses_title),
+                    count = c.addresses,
+                    checked = selection.addresses,
+                    onCheckedChange = { onSelectionChange(selection.copy(addresses = it)) }
                 )
             )
         }
@@ -1067,7 +1184,10 @@ private fun RestorePreviewSheet(
                                             profilesAndPermissions = hasProfiles && target,
                                             tabs = hasTabs && target,
                                             history = hasHistory && target,
-                                            extensions = hasExtensions && target
+                                            extensions = hasExtensions && target,
+                                            passwords = hasPasswords && target,
+                                            creditCards = hasCreditCards && target,
+                                            addresses = hasAddresses && target
                                         )
                                     )
                                 }
