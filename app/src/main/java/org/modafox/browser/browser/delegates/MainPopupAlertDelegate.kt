@@ -1,6 +1,8 @@
 package org.modafox.browser.browser.delegates
 
 import androidx.activity.ComponentActivity
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import org.modafox.browser.R
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.webview.ModaFoxPopupWindow
@@ -48,6 +50,7 @@ internal fun <A> A.showPopupWindowPrompt(
         message = getString(R.string.popup_alert_snackbar_message, sourceHost),
         destination = newUrl,
         actionLabel = getString(R.string.popup_alert_snackbar_action),
+        icon = Icons.AutoMirrored.Rounded.OpenInNew,
         onAction = onAllow,
         onDismissed = { popup.decline() }
     )
