@@ -693,6 +693,7 @@ internal fun MainActivity.switchToTabMode(incognito: Boolean) {
 
 internal fun MainActivity.detachEmptyWebViewState() {
     dismissWebPermissionsForTab(exceptTabId = null)
+    dismissPendingLoginPrompts()
     ModaFoxAutofill.cancel(this)
     webContainer.removeAllViews()
     org.modafox.browser.extensions.ModaFoxExtensions.setActiveSession(null)
@@ -714,6 +715,7 @@ internal fun MainActivity.detachEmptyWebViewState() {
 internal fun MainActivity.attachActiveWebView() {
     val tab = tabManager.activeTab ?: return
     dismissWebPermissionsForTab(exceptTabId = tab.id)
+    dismissPendingLoginPrompts()
     closeFindForTab(tab.webView)
     val fullscreenWebView = fullscreenView as? ModaFoxWebView
     if (fullscreenWebView != null && fullscreenWebView !== tab.webView) {

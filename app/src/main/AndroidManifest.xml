@@ -306,6 +306,13 @@
             android:parentActivityName=".browser.MainActivity" />
 
         <activity
+            android:name=".passwords.PasswordsActivity"
+            android:exported="false"
+            android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".browser.MainActivity" />
+
+        <activity
             android:name=".privacy.DeleteBrowsingDataActivity"
             android:exported="false"
             android:configChanges="uiMode|screenSize|smallestScreenSize|screenLayout|orientation"

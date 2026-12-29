@@ -53,7 +53,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
+import kotlinx.coroutines.launch
 import org.modafox.browser.R
 import org.modafox.browser.base.ModaFoxActivity
 import org.modafox.browser.browser.MainActivity
@@ -103,6 +105,8 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     private var desktopReloadHost: String? = null
     private var jsDialogRequest by mutableStateOf<JsDialogRequest?>(null)
     private var httpsOnlyRequest by mutableStateOf<HttpsOnlyRequest?>(null)
+    private var loginSaveRequest by mutableStateOf<org.modafox.browser.passwords.LoginSavePromptRequest?>(null)
+    private var loginSelectRequest by mutableStateOf<org.modafox.browser.passwords.LoginSelectPromptRequest?>(null)
     private var isFullscreen by mutableStateOf(false)
     private var fullscreenCallback: CustomViewCallback? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -141,6 +145,12 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
 
         val view = ModaFoxWebView(this)
         view.settings.javaScriptEnabled = prefs.getBoolean("javascript_enabled", true)
+        org.modafox.browser.browser.webview.ModaFoxAutofill.apply(
+            view,
+            isIncognito = false,
+            enabled = org.modafox.browser.passwords.PasswordPrefs.effectiveExternalActive(this)
+        )
+        bindLoginPrompts(view)
         settleDesktopModeForUrl(startUrl, reloadIfChanged = false, view = view)
         applyWebDarkMode(view)
         bindDownloads(view)
@@ -238,6 +248,22 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                     }
                     httpsOnlyRequest?.let { req ->
                         HttpsOnlyDialog(req, hideStatusBar, hideSystemNavigation) { httpsOnlyRequest = null }
+                    }
+                    loginSaveRequest?.let { req ->
+                        org.modafox.browser.passwords.SaveLoginPromptSheet(
+                            request = req,
+                            hideStatusBar = hideStatusBar,
+                            hideSystemNavigation = hideSystemNavigation,
+                            onDismiss = { if (loginSaveRequest === req) loginSaveRequest = null }
+                        )
+                    }
+                    loginSelectRequest?.let { req ->
+                        org.modafox.browser.passwords.SelectLoginPromptSheet(
+                            request = req,
+                            hideStatusBar = hideStatusBar,
+                            hideSystemNavigation = hideSystemNavigation,
+                            onDismiss = { if (loginSelectRequest === req) loginSelectRequest = null }
+                        )
                     }
                     ConfirmDialogHost(confirmDialogConfig, hideStatusBar, hideSystemNavigation) { confirmDialogConfig = null }
                     ModaFoxSnackbarHost(snackbarHostState)
@@ -399,9 +425,125 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         runQuietly { startActivity(open) }
     }
 
+    private fun bindLoginPrompts(view: ModaFoxWebView) {
+        view.loginSaveHandler = { options, onConfirm, onDismiss ->
+            val profileId = org.modafox.browser.profiles.ActiveProfile.id(this)
+            val firstOption = options.firstOrNull()
+            val entry = firstOption?.value
+            val origin = entry?.origin.orEmpty()
+            if (isFinishing ||
+                isDestroyed ||
+                firstOption == null ||
+                entry == null ||
+                origin.isBlank() ||
+                !org.modafox.browser.passwords.PasswordPrefs.shouldGeckoRememberLogins(this) ||
+                org.modafox.browser.passwords.PasswordRepository.isTemporaryProfile(this, profileId) ||
+                org.modafox.browser.passwords.PasswordRepository.isNeverSaveOrigin(this, origin, profileId)
+            ) {
+                onDismiss()
+            } else {
+                lifecycleScope.launch {
+                    val draft = org.modafox.browser.passwords.LoginDraft(
+                        origin = origin,
+                        username = entry.username.orEmpty(),
+                        password = entry.password.orEmpty(),
+                        formActionOrigin = entry.formActionOrigin ?: origin,
+                        httpRealm = entry.httpRealm
+                    )
+                    val existing = org.modafox.browser.passwords.PasswordRepository.findLoginToUpdate(
+                        applicationContext, draft, profileId
+                    )
+                    if (isFinishing || isDestroyed) {
+                        onDismiss()
+                        return@launch
+                    }
+                    if (existing != null &&
+                        existing.username == draft.username.trim() &&
+                        existing.password == draft.password
+                    ) {
+                        onDismiss()
+                        return@launch
+                    }
+                    loginSaveRequest?.onDismiss?.invoke()
+                    loginSaveRequest = org.modafox.browser.passwords.LoginSavePromptRequest(
+                        id = System.nanoTime().toString(),
+                        option = firstOption,
+                        isUpdate = existing != null,
+                        existingGuid = existing?.id ?: entry.guid,
+                        onConfirm = onConfirm,
+                        onNeverSave = { neverOrigin ->
+                            org.modafox.browser.passwords.PasswordRepository.addNeverSaveOrigin(
+                                applicationContext, neverOrigin, profileId
+                            )
+                            onDismiss()
+                        },
+                        onDismiss = onDismiss
+                    )
+                }
+            }
+        }
+        view.loginSelectHandler = { options, onConfirm, onDismiss ->
+            val profileId = org.modafox.browser.profiles.ActiveProfile.id(this)
+            val allowSaved = org.modafox.browser.passwords.PasswordPrefs.shouldServeBuiltInLogins(this)
+            val filtered = options.filter { opt ->
+                val isGenerated = (opt.hint and org.mozilla.geckoview.Autocomplete.SelectOption.Hint.GENERATED) != 0
+                isGenerated || allowSaved
+            }
+            if (isFinishing ||
+                isDestroyed ||
+                filtered.isEmpty() ||
+                !org.modafox.browser.passwords.PasswordPrefs.effectiveBuiltInActive(this) ||
+                org.modafox.browser.passwords.PasswordRepository.isTemporaryProfile(this, profileId)
+            ) {
+                onDismiss()
+            } else {
+                loginSelectRequest?.onDismiss?.invoke()
+                loginSelectRequest = org.modafox.browser.passwords.LoginSelectPromptRequest(
+                    id = System.nanoTime().toString(),
+                    pageUrl = currentUrl(),
+                    options = filtered,
+                    onSelect = { chosen ->
+                        val isGenerated = (chosen.hint and org.mozilla.geckoview.Autocomplete.SelectOption.Hint.GENERATED) != 0
+                        if (!isGenerated &&
+                            org.modafox.browser.passwords.PasswordPrefs.isRequireAuthToAutofill(this) &&
+                            org.modafox.browser.privacy.DeviceAuthGate.isAuthenticationAvailable(this)
+                        ) {
+                            lifecycleScope.launch {
+                                val authResult = org.modafox.browser.privacy.DeviceAuthGate.authenticate(
+                                    this@CustomTabActivity,
+                                    getString(R.string.passwords_auth_autofill_title),
+                                    getString(R.string.passwords_auth_autofill_subtitle)
+                                )
+                                if (authResult is org.modafox.browser.privacy.AuthGateResult.Success ||
+                                    authResult is org.modafox.browser.privacy.AuthGateResult.NotAvailable
+                                ) {
+                                    onConfirm(chosen)
+                                } else {
+                                    onDismiss()
+                                }
+                            }
+                        } else {
+                            onConfirm(chosen)
+                        }
+                    },
+                    onManagePasswords = {
+                        startActivity(Intent(this, org.modafox.browser.passwords.PasswordsActivity::class.java))
+                    },
+                    onDismiss = onDismiss
+                )
+            }
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         webView?.let { view ->
+            org.modafox.browser.browser.webview.ModaFoxAutofill.apply(
+                view,
+                isIncognito = false,
+                enabled = org.modafox.browser.passwords.PasswordPrefs.effectiveExternalActive(this)
+            )
+            ModaFoxGecko.applyPasswordPrefs(this)
             view.onResume()
             val prev = org.modafox.browser.extensions.ModaFoxExtensions.activeSessionOrNull()
             if (prev !== view.session) previousActiveExtSession = prev
@@ -423,6 +565,10 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     override fun onDestroy() {
         previousActiveExtSession = null
         jsDialogRequest?.cancel()
+        loginSaveRequest?.onDismiss?.invoke()
+        loginSaveRequest = null
+        loginSelectRequest?.onDismiss?.invoke()
+        loginSelectRequest = null
         filePathCallback?.onReceiveValue(null)
         webView?.destroy()
         webView = null

@@ -113,6 +113,7 @@ internal class BrowserMenuActions(
     val onOpenExtensionsSettings: () -> Unit = {},
     val onBookmarks: () -> Unit = {},
     val onHistory: () -> Unit = {},
+    val onPasswords: () -> Unit = {},
     val onDesktopMode: () -> Unit = {},
     val onSettings: () -> Unit = {},
     val onReaderMode: () -> Unit = {},
@@ -216,6 +217,7 @@ internal fun MainActivity.buildMenuActions(dismiss: () -> Unit): BrowserMenuActi
     onOpenExtensionsSettings = { dismiss(); onMenuOpenExtensionsSettings() },
     onBookmarks = { dismiss(); onMenuBookmarks() },
     onHistory = { dismiss(); onMenuHistory() },
+    onPasswords = { dismiss(); onMenuPasswords() },
     onDesktopMode = { dismiss(); onMenuDesktopMode() },
     onSettings = { dismiss(); onMenuSettings() },
     onReaderMode = { dismiss(); onMenuReaderMode() },
@@ -451,6 +453,7 @@ private fun menuEntryFor(
         )
         CustomizableMenuItem.BOOKMARKS -> MenuEntryUi(item, item.icon(), label, onClick = actions.onBookmarks)
         CustomizableMenuItem.HISTORY -> MenuEntryUi(item, item.icon(), label, onClick = actions.onHistory)
+        CustomizableMenuItem.PASSWORDS -> MenuEntryUi(item, item.icon(), label, onClick = actions.onPasswords)
         CustomizableMenuItem.READER_MODE -> MenuEntryUi(item, item.icon(), label, onClick = actions.onReaderMode)
         CustomizableMenuItem.BOOKMARK_PAGE -> {
             val navBarHasBookmark = snapshot.showNavRow &&

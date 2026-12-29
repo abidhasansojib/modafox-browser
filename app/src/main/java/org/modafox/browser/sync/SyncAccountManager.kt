@@ -76,7 +76,7 @@ object SyncAccountManager {
     private val PAIRING_OAUTH_PARAMS = listOf(
         "state", "scope", "code_challenge", "code_challenge_method", "keys_jwk"
     )
-    private val SUPPORTED_ENGINES = listOf("bookmarks", "history", "tabs")
+    private val SUPPORTED_ENGINES = listOf("bookmarks", "history", "tabs", "passwords")
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
@@ -797,10 +797,10 @@ object SyncAccountManager {
         engineSet.add(engine)
 
         val now = System.currentTimeMillis()
-        val hasBookmarks = "bookmarks" in engineSet
-        val hasTabsOnly = !hasBookmarks && engineSet.size == 1 && "tabs" in engineSet
+        val hasFastEngine = "bookmarks" in engineSet || "passwords" in engineSet
+        val hasTabsOnly = !hasFastEngine && engineSet.size == 1 && "tabs" in engineSet
         val delayMs = when {
-            hasBookmarks -> BOOKMARKS_DEBOUNCE_MS
+            hasFastEngine -> BOOKMARKS_DEBOUNCE_MS
             hasTabsOnly -> {
                 val lastAt = lastAutoSyncAtMsByProfileEngine["$profileId:tabs"] ?: 0L
                 val remaining = (TABS_AUTO_SYNC_COOLDOWN_MS - (now - lastAt)).coerceAtLeast(0L)

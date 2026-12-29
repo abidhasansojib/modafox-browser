@@ -147,7 +147,9 @@ private fun MainActivity.hasBlockingBrowserDialog(): Boolean =
         uiState.httpAuthRequest != null ||
         uiState.sslWarningRequest != null ||
         uiState.httpsOnlyRequest != null ||
-        uiState.webPermissionDialogRequest != null
+        uiState.webPermissionDialogRequest != null ||
+        uiState.loginSaveRequest != null ||
+        uiState.loginSelectRequest != null
 
 private fun MainActivity.openTabWithAddressFocus(isIncognito: Boolean) {
     if (isIncognito) {

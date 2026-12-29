@@ -167,6 +167,8 @@ class ModaFoxWebView(
     var sharePromptHandler: ((title: String?, text: String?, uri: String?, onResult: (Int) -> Unit) -> Unit)? = null
     var repostConfirmHandler: ((onResult: (Boolean) -> Unit) -> Unit)? = null
     var folderUploadHandler: ((directoryName: String, onResult: (Boolean) -> Unit) -> Unit)? = null
+    var loginSaveHandler: ((options: List<org.mozilla.geckoview.Autocomplete.LoginSaveOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.LoginSaveOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
+    var loginSelectHandler: ((options: List<org.mozilla.geckoview.Autocomplete.LoginSelectOption>, onConfirm: (org.mozilla.geckoview.Autocomplete.LoginSelectOption) -> Unit, onDismiss: () -> Unit) -> Unit)? = null
 
     @Volatile var rawUrl: String? = null
         private set
@@ -1905,6 +1907,44 @@ class ModaFoxWebView(
             return result
         }
 
+        override fun onLoginSave(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.LoginSaveOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = loginSaveHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
+        override fun onLoginSelect(
+            session: GeckoSession,
+            request: GeckoSession.PromptDelegate.AutocompleteRequest<org.mozilla.geckoview.Autocomplete.LoginSelectOption>
+        ): GeckoResult<PromptResponse> {
+            val handler = loginSelectHandler
+            val options = request.options.toList()
+            if (isPrivate || handler == null || options.isEmpty()) {
+                return GeckoResult.fromValue(request.dismiss())
+            }
+            val result = GeckoResult<PromptResponse>()
+            val finished = java.util.concurrent.atomic.AtomicBoolean(false)
+            handler(
+                options,
+                { chosen -> if (finished.compareAndSet(false, true)) result.complete(request.confirm(chosen)) },
+                { if (finished.compareAndSet(false, true)) result.complete(request.dismiss()) }
+            )
+            return result
+        }
+
         private fun webClientOrNull(): ModaFoxWebViewClient? = webViewClient
     }
 
@@ -1996,7 +2036,7 @@ class ModaFoxWebView(
         session.translationsSessionDelegate = translator.delegate
         findActivity()?.let { session.selectionActionDelegate = ClipboardSelectionDelegate(it) }
         geckoView.setActivityContextDelegate { findActivity() }
-        autofillAllowed = !isPrivate
+        autofillAllowed = !isPrivate && org.modafox.browser.passwords.PasswordPrefs.effectiveExternalActive(context)
         if (!deferOpen && adoptSession == null) {
             session.open(ModaFoxGecko.runtime)
             geckoView.setSession(session)

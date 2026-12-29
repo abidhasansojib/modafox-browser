@@ -569,6 +569,22 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                 onDismiss = { state.sendTabRequest = null }
             )
         }
+        state.loginSaveRequest?.let { req ->
+            org.modafox.browser.passwords.SaveLoginPromptSheet(
+                request = req,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onDismiss = { if (state.loginSaveRequest === req) state.loginSaveRequest = null }
+            )
+        }
+        state.loginSelectRequest?.let { req ->
+            org.modafox.browser.passwords.SelectLoginPromptSheet(
+                request = req,
+                hideStatusBar = hideStatusBarPref,
+                hideSystemNavigation = hideSystemNavigationPref,
+                onDismiss = { if (state.loginSelectRequest === req) state.loginSelectRequest = null }
+            )
+        }
         state.tabStripNewGroupTabId?.let { tabId ->
             org.modafox.browser.tabs.TabGroupEditorDialog(
                 title = stringResource(R.string.tab_group_new),

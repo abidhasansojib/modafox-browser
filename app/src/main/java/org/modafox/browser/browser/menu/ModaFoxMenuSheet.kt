@@ -105,6 +105,7 @@ private val PrimaryToolOrder = listOf(
 )
 
 private val SecondaryMoreOrder = listOf(
+    CustomizableMenuItem.PASSWORDS,
     CustomizableMenuItem.MEDIA_CAPTURE,
     CustomizableMenuItem.READER_MODE,
     CustomizableMenuItem.CREATE_FAVORITE,

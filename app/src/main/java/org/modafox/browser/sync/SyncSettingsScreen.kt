@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Email
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.QrCodeScanner
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Smartphone
@@ -256,6 +257,9 @@ internal fun SyncSettingsScreen(
                 },
                 onToggleTabs = { enabled ->
                     onUpdateSyncPreferences(state.syncPreferences.copy(tabsEnabled = enabled))
+                },
+                onTogglePasswords = { enabled ->
+                    onUpdateSyncPreferences(state.syncPreferences.copy(passwordsEnabled = enabled))
                 },
                 onToggleSendTab = { enabled ->
                     onUpdateSyncPreferences(state.syncPreferences.copy(sendTabEnabled = enabled))
@@ -562,6 +566,7 @@ private fun SyncSignedInContent(
     onToggleBookmarks: (Boolean) -> Unit,
     onToggleHistory: (Boolean) -> Unit,
     onToggleTabs: (Boolean) -> Unit,
+    onTogglePasswords: (Boolean) -> Unit,
     onToggleSendTab: (Boolean) -> Unit,
     onFrequencyClick: () -> Unit,
     onToggleWifiOnly: (Boolean) -> Unit,
@@ -747,6 +752,15 @@ private fun SyncSignedInContent(
             colors = colors,
             trailing = { ModaFoxSwitch(checked = state.syncPreferences.tabsEnabled) },
             onClick = { onToggleTabs(!state.syncPreferences.tabsEnabled) }
+        )
+        RowDivider(colors.divider)
+        SettingsRow(
+            icon = Icons.Rounded.Password,
+            title = stringResource(R.string.sync_toggle_passwords_title),
+            summary = stringResource(R.string.sync_toggle_passwords_summary),
+            colors = colors,
+            trailing = { ModaFoxSwitch(checked = state.syncPreferences.passwordsEnabled) },
+            onClick = { onTogglePasswords(!state.syncPreferences.passwordsEnabled) }
         )
         RowDivider(colors.divider)
         SettingsRow(

@@ -424,6 +424,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
             }
             "scroll_hide_mode", "address_bar_position" -> animateBottomBarTo(0f, animated = false)
         }
+        if (org.modafox.browser.passwords.PasswordPrefs.isPasswordPrefKey(key)) applyAutofillSettings()
         if (org.modafox.browser.browser.toolbar.ToolbarCustomizationStore.isLayoutKey(key)) updateToolbarLayout()
         onTranslationPrefChanged(key)
         org.modafox.browser.browser.webview.ModaFoxGecko.pushConfig()
@@ -771,6 +772,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         if (initialResumePending) {
             initialResumePending = false
         } else {
+            applyAutofillSettings()
             lifecycleScope.launch(Dispatchers.IO) {
                 addBackgroundPlaybackScript()
                 addVideoTakeoverScript()
@@ -1292,6 +1294,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
     fun onMenuDownloads() { startActivity(android.content.Intent(this, org.modafox.browser.downloads.DownloadsActivity::class.java)) }
     fun onMenuBookmarks() { startActivity(android.content.Intent(this, org.modafox.browser.bookmarks.BookmarksActivity::class.java)) }
     fun onMenuHistory() { startActivity(android.content.Intent(this, org.modafox.browser.history.HistoryActivity::class.java)) }
+    fun onMenuPasswords() { startActivity(android.content.Intent(this, org.modafox.browser.passwords.PasswordsActivity::class.java)) }
     fun onMenuDesktopMode() {
         val activeTab = tabManager.activeTab ?: return
         val wv = activeTab.webView

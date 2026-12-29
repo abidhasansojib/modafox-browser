@@ -26,7 +26,11 @@ class PrivacySettingsUiState(
     initialIncognitoKeyboard: Boolean,
     initialIncognitoShareTarget: Boolean,
     initialClipboardClearSeconds: Int,
-    initialAutofillEnabled: Boolean,
+    initialPasswordAutofillMode: org.modafox.browser.passwords.PasswordAutofillMode,
+    initialSavePasswords: Boolean,
+    initialAutofillPasswords: Boolean,
+    initialRequireAuthToAutofill: Boolean,
+    val deviceAuthAvailable: Boolean,
     initialAutofillServiceActive: Boolean,
     val autofillSupported: Boolean,
     initialSecureDnsMode: String,
@@ -62,7 +66,11 @@ class PrivacySettingsUiState(
     var clearOnExitDialogOpen by mutableStateOf(false)
     var appLockTimeoutDialogOpen by mutableStateOf(false)
     var clipboardDialogOpen by mutableStateOf(false)
-    var autofillEnabled by mutableStateOf(initialAutofillEnabled)
+    var passwordAutofillMode by mutableStateOf(initialPasswordAutofillMode)
+    var passwordAutofillModeDialogOpen by mutableStateOf(false)
+    var savePasswords by mutableStateOf(initialSavePasswords)
+    var autofillPasswords by mutableStateOf(initialAutofillPasswords)
+    var requireAuthToAutofill by mutableStateOf(initialRequireAuthToAutofill)
     var autofillServiceActive by mutableStateOf(initialAutofillServiceActive)
     var secureDnsMode by mutableStateOf(initialSecureDnsMode)
     var secureDnsProvider by mutableStateOf(initialSecureDnsProvider)

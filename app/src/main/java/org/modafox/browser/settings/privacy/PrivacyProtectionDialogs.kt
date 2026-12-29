@@ -60,6 +60,84 @@ internal fun etpLevelLabel(level: String): Int = when (level) {
     else -> R.string.etp_level_standard
 }
 
+internal fun passwordAutofillModeLabel(
+    mode: org.modafox.browser.passwords.PasswordAutofillMode,
+    externalServiceActive: Boolean
+): Int = when (mode) {
+    org.modafox.browser.passwords.PasswordAutofillMode.AUTO ->
+        if (externalServiceActive) R.string.password_autofill_mode_auto_external
+        else R.string.password_autofill_mode_auto_builtin
+    org.modafox.browser.passwords.PasswordAutofillMode.BUILT_IN -> R.string.password_autofill_mode_builtin
+    org.modafox.browser.passwords.PasswordAutofillMode.EXTERNAL -> R.string.password_autofill_mode_external
+    org.modafox.browser.passwords.PasswordAutofillMode.BOTH -> R.string.password_autofill_mode_both
+    org.modafox.browser.passwords.PasswordAutofillMode.OFF -> R.string.password_autofill_mode_off
+}
+
+@Composable
+internal fun PasswordAutofillModeDialog(
+    current: org.modafox.browser.passwords.PasswordAutofillMode,
+    autofillSupported: Boolean,
+    hideStatusBar: Boolean,
+    hideSystemNavigation: Boolean,
+    onConfirm: (org.modafox.browser.passwords.PasswordAutofillMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val options = buildList {
+        add(
+            DescribedOption(
+                org.modafox.browser.passwords.PasswordAutofillMode.AUTO.key,
+                R.string.password_autofill_mode_auto,
+                R.string.password_autofill_mode_auto_desc
+            )
+        )
+        add(
+            DescribedOption(
+                org.modafox.browser.passwords.PasswordAutofillMode.BUILT_IN.key,
+                R.string.password_autofill_mode_builtin,
+                R.string.password_autofill_mode_builtin_desc
+            )
+        )
+        if (autofillSupported) {
+            add(
+                DescribedOption(
+                    org.modafox.browser.passwords.PasswordAutofillMode.EXTERNAL.key,
+                    R.string.password_autofill_mode_external,
+                    R.string.password_autofill_mode_external_desc
+                )
+            )
+            add(
+                DescribedOption(
+                    org.modafox.browser.passwords.PasswordAutofillMode.BOTH.key,
+                    R.string.password_autofill_mode_both,
+                    R.string.password_autofill_mode_both_desc
+                )
+            )
+        }
+        add(
+            DescribedOption(
+                org.modafox.browser.passwords.PasswordAutofillMode.OFF.key,
+                R.string.password_autofill_mode_off,
+                R.string.password_autofill_mode_off_desc
+            )
+        )
+    }
+    DescribedChoiceDialog(
+        title = stringResource(R.string.password_autofill_mode_title),
+        options = options,
+        defaultKey = org.modafox.browser.passwords.PasswordAutofillMode.AUTO.key,
+        current = current.key,
+        hideStatusBar = hideStatusBar,
+        hideSystemNavigation = hideSystemNavigation,
+        onConfirm = { key ->
+            onConfirm(
+                org.modafox.browser.passwords.PasswordAutofillMode.fromKey(key)
+                    ?: org.modafox.browser.passwords.PasswordAutofillMode.AUTO
+            )
+        },
+        onDismiss = onDismiss
+    )
+}
+
 private data class DescribedOption(val key: String, val titleRes: Int, val descRes: Int)
 
 @Composable

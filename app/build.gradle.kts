@@ -199,6 +199,9 @@ dependencies {
     implementation("org.mozilla.appservices:tabs:162.0") {
         exclude(group = "org.mozilla.telemetry", module = "glean")
     }
+    implementation("org.mozilla.appservices:logins:162.0") {
+        exclude(group = "org.mozilla.telemetry", module = "glean")
+    }
     implementation("org.mozilla.appservices:viaduct:162.0") {
         exclude(group = "org.mozilla.telemetry", module = "glean")
     }

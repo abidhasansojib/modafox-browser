@@ -167,6 +167,11 @@ object ModaFoxGecko {
     fun defaultUserAgent(): String =
         if (isGenericUserAgentEnabled()) genericUserAgent() else nativeUserAgent()
 
+    fun applyPasswordPrefs(context: Context) {
+        val rt = runtimeRef ?: return
+        org.modafox.browser.passwords.GeckoLoginBridge.applyGeckoPrefs(context, rt)
+    }
+
     fun init(context: Context) {
         if (runtimeRef != null) return
         appContext = context.applicationContext
@@ -179,6 +184,7 @@ object ModaFoxGecko {
             .aboutConfigEnabled(aboutConfigEnabled)
             .fissionEnabled(websiteIsolationEnabled)
             .remoteDebuggingEnabled(remoteDebuggingEnabled)
+            .loginAutofillEnabled(org.modafox.browser.passwords.PasswordPrefs.shouldGeckoAutoFillOnLoad(appContext))
             .extensionsWebAPIEnabled(true)
             .extensionsProcessEnabled(true)
             .consoleOutput(false)
@@ -187,6 +193,7 @@ object ModaFoxGecko {
         runtimeRef = GeckoRuntime.create(appContext, settings).also { rt ->
             pendingActivityDelegate?.let { rt.activityDelegate = it }
             rt.webNotificationDelegate = GeckoWebNotifications
+            org.modafox.browser.passwords.GeckoLoginBridge.attach(appContext, rt)
         }
         // Clear any leftover temporary fullscreen override from a prior process crash.
         runQuietly { GeckoPreferenceController.clearGeckoUserPref("full-screen-api.allow-trusted-requests-only") }
