@@ -163,7 +163,7 @@ fun SyncSettingsPane(activity: SettingsActivity) {
         onSyncNowClick = {
             scope.launch {
                 val outcome = SyncAccountManager.syncNow(activity, reason = SyncReason.USER)
-                val received = if (!outcome.authError && state.syncPreferences.sendTabEnabled) {
+                val received = if (!outcome.authError && (state.syncPreferences.sendTabEnabled || state.syncPreferences.tabsEnabled)) {
                     SyncAccountManager.pollIncomingCommands(activity, throttleMs = 0L)
                 } else emptyList()
                 if (received.isNotEmpty()) {

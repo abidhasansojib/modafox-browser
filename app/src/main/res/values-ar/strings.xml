@@ -828,9 +828,7 @@
     <string name="image_open_incognito">فتح الصورة في التصفح المتخفي</string>
     <string name="image_open_in_normal_tab">فتح الصورة في علامة تبويب عادية</string>
     <string name="image_open_in_current_tab">فتح الصورة في علامة التبويب الحالية</string>
-    <string name="image_preview">معاينة الصورة</string>
     <string name="image_copy">نسخ الصورة</string>
-    <string name="image_download">تنزيل الصورة</string>
     <string name="image_share">مشاركة الصورة</string>
     <string name="image_copied">تم نسخ الصورة إلى الحافظة</string>
     <string name="image_copy_failed">فشل نسخ الصورة</string>
@@ -843,7 +841,6 @@
     <string name="open_in_incognito_tabs">فتح في علامات تبويب متخفية</string>
     <string name="bookmarks_open_all_in_new_tabs">فتح الكل في علامات تبويب جديدة</string>
     <string name="link_open_in_normal_tab">فتح في علامة تبويب عادية</string>
-    <string name="link_preview_page">معاينة الصفحة</string>
     <string name="preview_link_open_in_current_tab">فتح في علامة التبويب الحالية</string>
     <string name="link_copy_address">نسخ عنوان الرابط</string>
     <string name="link_copy_text">نسخ نص الرابط</string>
@@ -2415,8 +2412,8 @@
     <string name="sync_manage_account_summary">الأمان وكلمة المرور وإعدادات الحساب</string>
     <string name="sync_sign_out_row_summary">فصل هذا الملف الشخصي عن حساب Mozilla</string>
     <string name="sync_sign_out_dialog_title">تسجيل الخروج من مزامنة Firefox؟</string>
-    <string name="sync_sign_out_dialog_message">ستبقى الإشارات المرجعية والسجل المحلي على هذا الجهاز.</string>
-    <string name="sync_sign_out_dialog_message_email">تسجيل الخروج من %s؟ ستبقى الإشارات المرجعية والسجل المحلي على هذا الجهاز.</string>
+    <string name="sync_sign_out_dialog_message">ستبقى الإشارات المرجعية والسجل وكلمات المرور وطرق الدفع والعناوين المحلية على هذا الجهاز.</string>
+    <string name="sync_sign_out_dialog_message_email">تسجيل الخروج من %s؟ ستبقى الإشارات المرجعية والسجل وكلمات المرور وطرق الدفع والعناوين المحلية على هذا الجهاز.</string>
     <string name="sync_this_device_badge">هذا الجهاز</string>
     <string name="sync_device_type_desktop">سطح المكتب</string>
     <string name="sync_device_type_mobile">هاتف</string>
@@ -2476,6 +2473,11 @@
     <string name="sync_synced_tabs_empty_title">لا توجد علامات تبويب متزامنة بعد</string>
     <string name="sync_synced_tabs_empty_summary">افتح علامات تبويب في Firefox على حاسوبك أو جهاز آخر، ثم اضغط على المزامنة الآن.</string>
     <string name="sync_synced_tabs_open_all">فتح الكل</string>
+    <string name="sync_synced_tabs_search_hint">البحث في علامات التبويب المتزامنة</string>
+    <string name="sync_synced_tabs_search_empty">لا توجد علامات تبويب متزامنة مطابقة</string>
+    <string name="sync_close_remote_tab_desc">إغلاق علامة التبويب على %s</string>
+    <string name="sync_close_remote_tab_sent">تم إغلاق علامة التبويب على %s</string>
+    <string name="sync_close_remote_tab_failed">تعذر إغلاق علامة التبويب على %s</string>
     <string name="sync_devices_manage_action">إدارة</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">علامة تبويب واحدة</item>
@@ -2648,4 +2650,6 @@
     <string name="autofill_address_prompt_update_title">هل تريد تحديث العنوان؟</string>
     <string name="autofill_address_select_title">استخدام عنوان محفوظ</string>
     <string name="autofill_addresses_manage_action">إدارة العناوين</string>
+    <string name="autofill_saved_count">تم حفظ %d</string>
+    <string name="autofill_address_copied">تم نسخ العنوان</string>
 </resources>

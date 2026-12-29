@@ -72,6 +72,12 @@ data class ReceivedTabNotification(
 )
 
 @Immutable
+data class RemoteTabsCloseRequest(
+    val profileId: String,
+    val urls: List<String>
+)
+
+@Immutable
 data class SyncAccountProfile(
     val uid: String,
     val email: String,
@@ -89,7 +95,8 @@ data class SyncDeviceInfo(
     val deviceType: DeviceType,
     val isCurrentDevice: Boolean,
     val lastAccessTimeMs: Long?,
-    val supportsSendTab: Boolean
+    val supportsSendTab: Boolean,
+    val supportsCloseTabs: Boolean = false
 )
 
 @Immutable
@@ -151,4 +158,39 @@ internal fun isSyncableWebUrl(url: String): Boolean {
     val host = authority.substringAfterLast('@').substringBefore(':').lowercase()
     if (host.isEmpty() || host == MODAFOX_HOME_HOST) return false
     return !isModaFoxHomeUrl(trimmed)
+}
+
+internal fun filterSyncedDevices(
+    devices: List<SyncedDeviceTabs>,
+    query: String
+): List<SyncedDeviceTabs> {
+    val needle = query.trim()
+    if (needle.isEmpty()) return devices
+    return devices.mapNotNull { device ->
+        if (device.clientName.contains(needle, ignoreCase = true)) {
+            device
+        } else {
+            val matchedTabs = device.tabs.filter { tab ->
+                tab.title.contains(needle, ignoreCase = true) ||
+                    tab.url.contains(needle, ignoreCase = true)
+            }
+            if (matchedTabs.isEmpty()) null else device.copy(tabs = matchedTabs)
+        }
+    }
+}
+
+internal fun removeRemoteTab(
+    devices: List<SyncedDeviceTabs>,
+    clientId: String,
+    url: String
+): List<SyncedDeviceTabs> {
+    val normalizedTarget = url.trim()
+    return devices.mapNotNull { device ->
+        if (device.clientId != clientId) {
+            device
+        } else {
+            val remaining = device.tabs.filterNot { it.url.trim() == normalizedTarget }
+            if (remaining.isEmpty()) null else device.copy(tabs = remaining)
+        }
+    }
 }

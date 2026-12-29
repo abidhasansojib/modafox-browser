@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 data class RefreshLinkDialogRequest(
@@ -43,17 +44,15 @@ internal fun RefreshLinkDialog(request: RefreshLinkDialogRequest, hideStatusBar:
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = {
+            ModaFoxDialogActionFooter(
+                onCancel = onDismiss,
+                cancelLabel = stringResource(R.string.action_close),
+                positiveLabel = stringResource(R.string.action_ok),
+                onPositive = {
                     onDismiss()
                     if (updateExisting) request.onUpdateExisting() else request.onAddNew()
-                }) {
-                    Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
                 }
-            }
+            )
         }
     ) {
         Column {
@@ -87,7 +86,14 @@ private fun RefreshLinkRadioRow(selected: Boolean, text: String, onClick: () -> 
         Modifier.fillMaxWidth().height(48.dp).clickable(onClick = onClick).padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RadioButton(selected = selected, onClick = onClick, colors = RadioButtonDefaults.colors(selectedColor = colors.primary))
+        RadioButton(
+            selected = selected,
+            onClick = onClick,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = colors.primary,
+                unselectedColor = colors.secondaryText
+            )
+        )
         Text(text, color = colors.onSurface, fontSize = 15.sp, modifier = Modifier.padding(start = 4.dp))
     }
 }

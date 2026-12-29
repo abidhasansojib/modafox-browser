@@ -820,9 +820,7 @@
     <string name="image_open_incognito">इमेज गुप्त टैब में खोलें</string>
     <string name="image_open_in_normal_tab">इमेज सामान्य टैब में खोलें</string>
     <string name="image_open_in_current_tab">इमेज इसी टैब में खोलें</string>
-    <string name="image_preview">इमेज की झलक देखें</string>
     <string name="image_copy">इमेज कॉपी करें</string>
-    <string name="image_download">इमेज डाउनलोड करें</string>
     <string name="image_share">इमेज शेयर करें</string>
     <string name="image_copied">इमेज क्लिपबोर्ड पर कॉपी हो गई</string>
     <string name="image_copy_failed">इमेज कॉपी नहीं हो सकी</string>
@@ -836,7 +834,6 @@
     <string name="open_in_incognito_tabs">गुप्त टैब में खोलें</string>
     <string name="bookmarks_open_all_in_new_tabs">सभी को नए टैब में खोलें</string>
     <string name="link_open_in_normal_tab">सामान्य टैब में खोलें</string>
-    <string name="link_preview_page">पेज की झलक देखें</string>
     <string name="preview_link_open_in_current_tab">इसी टैब में खोलें</string>
     <string name="link_copy_address">लिंक का पता कॉपी करें</string>
     <string name="link_copy_text">लिंक का टेक्स्ट कॉपी करें</string>
@@ -2339,8 +2336,8 @@
     <string name="sync_manage_account_summary">सुरक्षा, पासवर्ड और खाता सेटिंग्स</string>
     <string name="sync_sign_out_row_summary">इस प्रोफ़ाइल को Mozilla खाते से डिस्कनेक्ट करें</string>
     <string name="sync_sign_out_dialog_title">Firefox Sync से साइन आउट करें?</string>
-    <string name="sync_sign_out_dialog_message">आपके स्थानीय बुकमार्क और इतिहास इस डिवाइस पर सुरक्षित रहेंगे।</string>
-    <string name="sync_sign_out_dialog_message_email">%s से साइन आउट करें? आपके स्थानीय बुकमार्क और इतिहास इस डिवाइस पर सुरक्षित रहेंगे।</string>
+    <string name="sync_sign_out_dialog_message">आपके स्थानीय बुकमार्क, इतिहास, पासवर्ड, भुगतान विधियाँ और पते इस डिवाइस पर सुरक्षित रहेंगे।</string>
+    <string name="sync_sign_out_dialog_message_email">%s से साइन आउट करें? आपके स्थानीय बुकमार्क, इतिहास, पासवर्ड, भुगतान विधियाँ और पते इस डिवाइस पर सुरक्षित रहेंगे।</string>
     <string name="sync_this_device_badge">यह डिवाइस</string>
     <string name="sync_device_type_desktop">डेस्कटॉप</string>
     <string name="sync_device_type_mobile">मोबाइल</string>
@@ -2400,6 +2397,11 @@
     <string name="sync_synced_tabs_empty_title">अभी कोई सिंक किया गया टैब नहीं</string>
     <string name="sync_synced_tabs_empty_summary">अपने कंप्यूटर या किसी अन्य डिवाइस पर Firefox में टैब खोलें, फिर अभी सिंक करें पर टैप करें।</string>
     <string name="sync_synced_tabs_open_all">सभी खोलें</string>
+    <string name="sync_synced_tabs_search_hint">सिंक किए गए टैब खोजें</string>
+    <string name="sync_synced_tabs_search_empty">कोई मेल खाता सिंक किया गया टैब नहीं</string>
+    <string name="sync_close_remote_tab_desc">%s पर टैब बंद करें</string>
+    <string name="sync_close_remote_tab_sent">%s पर टैब बंद किया गया</string>
+    <string name="sync_close_remote_tab_failed">%s पर टैब बंद नहीं हो सका</string>
     <string name="sync_devices_manage_action">प्रबंधित करें</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d टैब</item>
@@ -2572,4 +2574,6 @@
     <string name="autofill_address_prompt_update_title">पता अपडेट करें?</string>
     <string name="autofill_address_select_title">सहेजा गया पता उपयोग करें</string>
     <string name="autofill_addresses_manage_action">पते प्रबंधित करें</string>
+    <string name="autofill_saved_count">%d सहेजे गए</string>
+    <string name="autofill_address_copied">पता कॉपी किया गया</string>
 </resources>

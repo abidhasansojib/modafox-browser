@@ -41,7 +41,7 @@ import org.modafox.browser.setup.AccentSwatch
 import org.modafox.browser.setup.AddressBarPreview
 import org.modafox.browser.setup.CheckSlot
 import org.modafox.browser.setup.DefaultChip
-import org.modafox.browser.setup.DrawableImage
+import org.modafox.browser.setup.ThemeModeSwatch
 import org.modafox.browser.setup.ScrollHidePreview
 import org.modafox.browser.setup.SelectableCard
 import org.modafox.browser.setup.rememberIntensitySwatchColors
@@ -68,11 +68,11 @@ fun ThemeSelectorDialog(current: String, hideStatusBar: Boolean, hideSystemNavig
     val colors = LocalModaFoxColors.current
     val scrollState = rememberScrollState()
     ModaFoxDialog(title = stringResource(R.string.pref_app_theme_title), hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation, onDismiss = onDismiss, scrollState = scrollState) {
-        data class ThemeOption(val key: String, val titleRes: Int, val descRes: Int, val drawableRes: Int)
+        data class ThemeOption(val key: String, val titleRes: Int, val descRes: Int)
         listOf(
-            ThemeOption("system", R.string.theme_system, R.string.theme_system_desc, R.drawable.theme_swatch_system),
-            ThemeOption("dark", R.string.theme_dark, R.string.theme_dark_desc, R.drawable.theme_swatch_dark),
-            ThemeOption("light", R.string.theme_light, R.string.theme_light_desc, R.drawable.theme_swatch_light)
+            ThemeOption("system", R.string.theme_system, R.string.theme_system_desc),
+            ThemeOption("dark", R.string.theme_dark, R.string.theme_dark_desc),
+            ThemeOption("light", R.string.theme_light, R.string.theme_light_desc)
         ).forEach { option ->
             SelectableCard(
                 selected = current == option.key, onClick = { onSelect(option.key) },
@@ -80,7 +80,7 @@ fun ThemeSelectorDialog(current: String, hideStatusBar: Boolean, hideSystemNavig
                 contentPadding = OptionContentPadding, bottomSpacing = OptionBottomSpacing,
                 modifier = Modifier.scrollToSelection(scrollState, current == option.key)
             ) {
-                DrawableImage(option.drawableRes, modifier = Modifier.size(44.dp))
+                ThemeModeSwatch(option.key, modifier = Modifier.size(44.dp))
                 Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
                     Text(stringResource(option.titleRes), color = colors.onSurface, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(stringResource(option.descRes), color = colors.secondaryText, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))

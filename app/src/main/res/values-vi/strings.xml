@@ -798,9 +798,7 @@
     <string name="image_open_incognito">Mở ảnh ở chế độ ẩn danh</string>
     <string name="image_open_in_normal_tab">Mở ảnh trong thẻ thường</string>
     <string name="image_open_in_current_tab">Mở ảnh trong thẻ hiện tại</string>
-    <string name="image_preview">Xem trước ảnh</string>
     <string name="image_copy">Sao chép ảnh</string>
-    <string name="image_download">Tải ảnh xuống</string>
     <string name="image_share">Chia sẻ ảnh</string>
     <string name="image_copied">Đã sao chép ảnh vào bộ nhớ tạm</string>
     <string name="image_copy_failed">Sao chép ảnh thất bại</string>
@@ -813,7 +811,6 @@
     <string name="open_in_incognito_tabs">Mở trong các thẻ ẩn danh</string>
     <string name="bookmarks_open_all_in_new_tabs">Mở tất cả trong các thẻ mới</string>
     <string name="link_open_in_normal_tab">Mở trong thẻ thường</string>
-    <string name="link_preview_page">Xem trước trang</string>
     <string name="preview_link_open_in_current_tab">Mở trong thẻ hiện tại</string>
     <string name="link_copy_address">Sao chép địa chỉ liên kết</string>
     <string name="link_copy_text">Sao chép văn bản liên kết</string>
@@ -2280,8 +2277,8 @@
     <string name="sync_manage_account_summary">Bảo mật, mật khẩu và cài đặt tài khoản</string>
     <string name="sync_sign_out_row_summary">Ngắt kết nối hồ sơ này khỏi Tài khoản Mozilla</string>
     <string name="sync_sign_out_dialog_title">Đăng xuất khỏi Firefox Sync?</string>
-    <string name="sync_sign_out_dialog_message">Dấu trang và lịch sử cục bộ của bạn sẽ vẫn được giữ trên thiết bị này.</string>
-    <string name="sync_sign_out_dialog_message_email">Đăng xuất khỏi %s? Dấu trang và lịch sử cục bộ của bạn sẽ vẫn được giữ trên thiết bị này.</string>
+    <string name="sync_sign_out_dialog_message">Dấu trang, lịch sử, mật khẩu, phương thức thanh toán và địa chỉ cục bộ của bạn sẽ vẫn được giữ trên thiết bị này.</string>
+    <string name="sync_sign_out_dialog_message_email">Đăng xuất khỏi %s? Dấu trang, lịch sử, mật khẩu, phương thức thanh toán và địa chỉ cục bộ của bạn sẽ vẫn được giữ trên thiết bị này.</string>
     <string name="sync_this_device_badge">Thiết bị này</string>
     <string name="sync_device_type_desktop">Máy tính</string>
     <string name="sync_device_type_mobile">Di động</string>
@@ -2341,6 +2338,11 @@
     <string name="sync_synced_tabs_empty_title">Chưa có thẻ nào được đồng bộ</string>
     <string name="sync_synced_tabs_empty_summary">Mở thẻ trong Firefox trên máy tính hoặc thiết bị khác, sau đó nhấn Đồng bộ hóa ngay.</string>
     <string name="sync_synced_tabs_open_all">Mở tất cả</string>
+    <string name="sync_synced_tabs_search_hint">Tìm kiếm tab đã đồng bộ</string>
+    <string name="sync_synced_tabs_search_empty">Không có tab đã đồng bộ nào phù hợp</string>
+    <string name="sync_close_remote_tab_desc">Đóng tab trên %s</string>
+    <string name="sync_close_remote_tab_sent">Đã đóng tab trên %s</string>
+    <string name="sync_close_remote_tab_failed">Không thể đóng tab trên %s</string>
     <string name="sync_devices_manage_action">Quản lý</string>
     <plurals name="sync_device_tab_count">
         <item quantity="other">%d thẻ</item>
@@ -2512,4 +2514,6 @@
     <string name="autofill_address_prompt_update_title">Cập nhật địa chỉ?</string>
     <string name="autofill_address_select_title">Dùng địa chỉ đã lưu</string>
     <string name="autofill_addresses_manage_action">Quản lý địa chỉ</string>
+    <string name="autofill_saved_count">Đã lưu %d</string>
+    <string name="autofill_address_copied">Đã sao chép địa chỉ</string>
 </resources>

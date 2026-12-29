@@ -814,9 +814,7 @@
     <string name="image_open_incognito">Buka gambar di tab Samaran</string>
     <string name="image_open_in_normal_tab">Buka gambar di tab biasa</string>
     <string name="image_open_in_current_tab">Buka gambar di tab ini</string>
-    <string name="image_preview">Pratinjau gambar</string>
     <string name="image_copy">Salin gambar</string>
-    <string name="image_download">Download gambar</string>
     <string name="image_share">Bagikan gambar</string>
     <string name="image_copied">Gambar disalin ke papan klip</string>
     <string name="image_copy_failed">Gagal menyalin gambar</string>
@@ -830,7 +828,6 @@
     <string name="open_in_incognito_tabs">Buka di tab Samaran</string>
     <string name="bookmarks_open_all_in_new_tabs">Buka semua di tab baru</string>
     <string name="link_open_in_normal_tab">Buka di tab biasa</string>
-    <string name="link_preview_page">Pratinjau halaman</string>
     <string name="preview_link_open_in_current_tab">Buka di tab ini</string>
     <string name="link_copy_address">Salin alamat link</string>
     <string name="link_copy_text">Salin teks link</string>
@@ -2312,8 +2309,8 @@
     <string name="sync_manage_account_summary">Keamanan, kata sandi, dan pengaturan akun</string>
     <string name="sync_sign_out_row_summary">Putuskan profil ini dari Akun Mozilla</string>
     <string name="sync_sign_out_dialog_title">Keluar dari Firefox Sync?</string>
-    <string name="sync_sign_out_dialog_message">Markah dan riwayat lokal Anda akan tetap tersimpan di perangkat ini.</string>
-    <string name="sync_sign_out_dialog_message_email">Keluar dari %s? Markah dan riwayat lokal Anda akan tetap tersimpan di perangkat ini.</string>
+    <string name="sync_sign_out_dialog_message">Markah, riwayat, kata sandi, metode pembayaran, dan alamat lokal Anda akan tetap tersimpan di perangkat ini.</string>
+    <string name="sync_sign_out_dialog_message_email">Keluar dari %s? Markah, riwayat, kata sandi, metode pembayaran, dan alamat lokal Anda akan tetap tersimpan di perangkat ini.</string>
     <string name="sync_this_device_badge">Perangkat ini</string>
     <string name="sync_device_type_desktop">Desktop</string>
     <string name="sync_device_type_mobile">Ponsel</string>
@@ -2373,6 +2370,11 @@
     <string name="sync_synced_tabs_empty_title">Belum ada tab tersinkron</string>
     <string name="sync_synced_tabs_empty_summary">Buka tab di Firefox pada komputer atau perangkat lain, lalu ketuk Sinkronkan sekarang.</string>
     <string name="sync_synced_tabs_open_all">Buka semua</string>
+    <string name="sync_synced_tabs_search_hint">Cari tab yang disinkronkan</string>
+    <string name="sync_synced_tabs_search_empty">Tidak ada tab yang disinkronkan yang cocok</string>
+    <string name="sync_close_remote_tab_desc">Tutup tab di %s</string>
+    <string name="sync_close_remote_tab_sent">Tab ditutup di %s</string>
+    <string name="sync_close_remote_tab_failed">Tidak dapat menutup tab di %s</string>
     <string name="sync_devices_manage_action">Kelola</string>
     <plurals name="sync_device_tab_count">
         <item quantity="other">%d tab</item>
@@ -2544,4 +2546,6 @@
     <string name="autofill_address_prompt_update_title">Perbarui alamat?</string>
     <string name="autofill_address_select_title">Gunakan alamat tersimpan</string>
     <string name="autofill_addresses_manage_action">Kelola alamat</string>
+    <string name="autofill_saved_count">%d tersimpan</string>
+    <string name="autofill_address_copied">Alamat disalin</string>
 </resources>

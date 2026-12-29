@@ -165,7 +165,6 @@ dependencies {
     implementation("androidx.documentfile:documentfile:1.1.0")
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("androidx.browser:browser:1.10.0")
-    implementation("com.google.android.material:material:1.14.0")
     implementation("org.mozilla.geckoview:geckoview:162.0.20261218144139")
     implementation("org.mozilla.appservices:init_rust_components:162.0") {
         exclude(group = "org.mozilla.telemetry", module = "glean")
@@ -195,7 +194,6 @@ dependencies {
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.2.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("io.noties.markwon:core:4.6.2")
     implementation("com.caverock:androidsvg-aar:1.4")
     implementation("androidx.activity:activity-ktx:1.13.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")

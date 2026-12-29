@@ -759,10 +759,6 @@ private fun TopToolbar(
                 openTabsSwipeDirection = 1
             )
             if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
-            androidx.compose.material3.HorizontalDivider(
-                thickness = 0.5.dp,
-                color = if (state.isHomePage) Color.Transparent else colors.divider.copy(alpha = 0.35f)
-            )
         }
         PageLoadProgress(
             state = state,
@@ -1070,10 +1066,6 @@ private fun BottomToolbar(
                 .padding(bottom = with(density) { navBarPaddingPx.toDp() })
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
-                androidx.compose.material3.HorizontalDivider(
-                    thickness = 0.5.dp,
-                    color = if (state.isHomePage) Color.Transparent else colors.divider.copy(alpha = 0.35f)
-                )
                 if (showTabGroupBar) TabGroupBarSlot(activity, state, onOpenTabGroup)
                 if (showTabStrip) TabStripSlot(activity, state, onOpenTabGroup)
                 AddressBarRow(

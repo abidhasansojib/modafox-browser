@@ -118,7 +118,7 @@ internal fun ModaFoxPickerDialogShell(
         ) {
             val wide = expandable && maxWidth >= 620.dp
             Surface(
-                shape = RoundedCornerShape(28.dp),
+                shape = ModaFoxDialogShape,
                 color = colors.popupBackground,
                 modifier = Modifier.widthIn(max = if (wide) 640.dp else 380.dp).fillMaxWidth()
             ) {
@@ -126,17 +126,11 @@ internal fun ModaFoxPickerDialogShell(
                     Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                         content(wide)
                     }
-                    Row(
-                        Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                        }
-                        TextButton(onClick = onConfirm) {
-                            Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                        }
-                    }
+                    ModaFoxDialogActionFooter(
+                        onCancel = onDismiss,
+                        positiveLabel = stringResource(R.string.action_ok),
+                        onPositive = onConfirm
+                    )
                 }
             }
         }

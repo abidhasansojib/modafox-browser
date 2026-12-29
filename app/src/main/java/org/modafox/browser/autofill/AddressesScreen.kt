@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
@@ -81,6 +82,7 @@ import org.modafox.browser.passwords.PasswordSheetDragHandle
 import org.modafox.browser.passwords.PasswordSheetHeader
 import org.modafox.browser.passwords.PasswordSheetShape
 import org.modafox.browser.passwords.PasswordTextInputTile
+import org.modafox.browser.passwords.PasswordTonalIconButton
 import org.modafox.browser.passwords.passwordTileIdleBorder
 import org.modafox.browser.passwords.passwordTileShape
 import org.modafox.browser.ui.AdaptiveWidthContainer
@@ -102,6 +104,7 @@ internal fun AddressesScreen(
     hideSystemNavigation: Boolean,
     onBack: () -> Unit,
     onSyncNowClick: () -> Unit,
+    onCopyText: (label: String, text: String, isFullAddress: Boolean) -> Unit,
     onAddAddress: (AddressDraft) -> Unit,
     onUpdateAddress: (String, AddressDraft) -> Unit,
     onDeleteAddress: (SavedAddress) -> Unit
@@ -192,11 +195,12 @@ internal fun AddressesScreen(
                                                 .clip(shape)
                                                 .clickable { selectedAddress = address }
                                         ) {
+                                            val addressCopyLabel = stringResource(R.string.autofill_addresses_title)
                                             Row(
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(horizontal = 14.dp, vertical = 13.dp)
+                                                    .padding(start = 14.dp, end = 10.dp, top = 13.dp, bottom = 13.dp)
                                             ) {
                                                 Box(
                                                     contentAlignment = Alignment.Center,
@@ -212,7 +216,7 @@ internal fun AddressesScreen(
                                                         modifier = Modifier.size(20.dp)
                                                     )
                                                 }
-                                                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                                Column(Modifier.weight(1f).padding(start = 12.dp, end = 6.dp)) {
                                                     Text(
                                                         text = address.displayTitle,
                                                         color = colors.onSurface,
@@ -232,6 +236,13 @@ internal fun AddressesScreen(
                                                         )
                                                     }
                                                 }
+                                                PasswordTonalIconButton(
+                                                    icon = Icons.Filled.ContentCopy,
+                                                    contentDescription = stringResource(R.string.action_copy),
+                                                    size = 36.dp,
+                                                    iconSize = 18.dp,
+                                                    onClick = { onCopyText(addressCopyLabel, address.formattedForCopy, true) }
+                                                )
                                             }
                                         }
                                     }
@@ -267,6 +278,7 @@ internal fun AddressesScreen(
             address = address,
             hideStatusBar = hideStatusBar,
             hideSystemNavigation = hideSystemNavigation,
+            onCopyText = onCopyText,
             onEdit = {
                 selectedAddress = null
                 editorTarget = address
@@ -352,6 +364,7 @@ private fun AddressDetailSheet(
     address: SavedAddress,
     hideStatusBar: Boolean,
     hideSystemNavigation: Boolean,
+    onCopyText: (label: String, text: String, isFullAddress: Boolean) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit
@@ -361,6 +374,7 @@ private fun AddressDetailSheet(
     val sheetState = rememberModaFoxBottomSheetState(skipPartiallyExpanded = true)
     val maxSheetHeight = (configuration.screenHeightDp.dp * 0.85f).coerceAtLeast(320.dp)
     val idleBorder = passwordTileIdleBorder(colors)
+    val fullAddressLabel = stringResource(R.string.autofill_addresses_title)
 
     val detailRows = buildList {
         if (address.name.isNotBlank()) add(R.string.autofill_address_field_name to address.name)
@@ -395,7 +409,17 @@ private fun AddressDetailSheet(
                 PasswordSheetHeader(
                     title = address.displayTitle,
                     subtitle = address.country.ifBlank { null },
-                    fallbackIcon = Icons.Filled.Home
+                    fallbackIcon = Icons.Filled.Home,
+                    trailing = {
+                        PasswordTonalIconButton(
+                            icon = Icons.Filled.ContentCopy,
+                            contentDescription = stringResource(R.string.action_copy),
+                            active = true,
+                            size = 38.dp,
+                            iconSize = 18.dp,
+                            onClick = { onCopyText(fullAddressLabel, address.formattedForCopy, true) }
+                        )
+                    }
                 )
 
                 Column(
@@ -407,25 +431,41 @@ private fun AddressDetailSheet(
                         .padding(horizontal = 20.dp)
                 ) {
                     detailRows.forEachIndexed { index, (labelRes, value) ->
+                        val label = stringResource(labelRes)
                         Surface(
                             shape = passwordTileShape(index, detailRows.size),
                             color = colors.cardBackground,
                             border = idleBorder,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                                Text(
-                                    text = stringResource(labelRes),
-                                    color = colors.secondaryText,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    text = value,
-                                    color = colors.onSurface,
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    modifier = Modifier.padding(top = 3.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 16.dp, end = 10.dp, top = 12.dp, bottom = 12.dp)
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        text = label,
+                                        color = colors.secondaryText,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        text = value,
+                                        color = colors.onSurface,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.padding(top = 3.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(8.dp))
+                                PasswordTonalIconButton(
+                                    icon = Icons.Filled.ContentCopy,
+                                    contentDescription = stringResource(R.string.action_copy),
+                                    size = 34.dp,
+                                    iconSize = 17.dp,
+                                    onClick = { onCopyText(label, value, false) }
                                 )
                             }
                         }

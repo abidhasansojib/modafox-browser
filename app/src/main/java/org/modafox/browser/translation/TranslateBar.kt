@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -284,7 +283,6 @@ private fun TranslateBarContent(
     Surface(
         shape = RoundedCornerShape(18.dp),
         color = colors.popupBackground,
-        border = BorderStroke(1.dp, colors.popupStroke),
         shadowElevation = 8.dp,
         modifier = Modifier
             .fillMaxWidth()

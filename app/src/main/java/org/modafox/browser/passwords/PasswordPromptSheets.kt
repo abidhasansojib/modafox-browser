@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
@@ -347,6 +348,8 @@ internal fun PasswordTextInputTile(
     placeholder: String = "",
     isError: Boolean = false,
     errorText: String? = null,
+    monospace: Boolean = false,
+    outputTransformation: OutputTransformation? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     focusRequester: FocusRequester = remember { FocusRequester() },
     trailing: (@Composable RowScope.() -> Unit)? = null
@@ -426,9 +429,11 @@ internal fun PasswordTextInputTile(
                         state = state,
                         lineLimits = TextFieldLineLimits.SingleLine,
                         keyboardOptions = keyboardOptions,
+                        outputTransformation = outputTransformation,
                         textStyle = TextStyle(
                             color = colors.onSurface,
                             fontSize = 15.5.sp,
+                            fontFamily = if (monospace) FontFamily.Monospace else FontFamily.Default,
                             fontWeight = FontWeight.Normal
                         ),
                         cursorBrush = SolidColor(colors.primary),

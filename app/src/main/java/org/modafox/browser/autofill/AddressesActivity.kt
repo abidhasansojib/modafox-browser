@@ -1,9 +1,12 @@
 package org.modafox.browser.autofill
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Sync
@@ -72,6 +75,17 @@ class AddressesActivity : ModaFoxActivity(), SnackbarHostActivity {
                     hideSystemNavigation = hideSystemNavigation,
                     onBack = { finish() },
                     onSyncNowClick = { syncNow() },
+                    onCopyText = { label, text, isFullAddress ->
+                        val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
+                        cm.setPrimaryClip(ClipData.newPlainText(label, text))
+                        showModaFoxSnackbar(
+                            message = getString(
+                                if (isFullAddress) R.string.autofill_address_copied
+                                else R.string.about_copied
+                            ),
+                            icon = Icons.Rounded.ContentCopy
+                        )
+                    },
                     onAddAddress = { draft ->
                         lifecycleScope.launch {
                             val result = AutofillRepository.addAddress(applicationContext, draft, activeProfileId)

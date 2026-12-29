@@ -25,13 +25,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TabletAndroid
@@ -57,13 +66,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -86,6 +98,7 @@ private const val AUTO_REFRESH_THROTTLE_MS = 5_000L
 internal fun SyncedTabsPanel(
     onOpenTabUrl: (String) -> Unit,
     onOpenTabUrls: (List<String>) -> Unit = { urls -> urls.firstOrNull()?.let(onOpenTabUrl) },
+    onShowMessage: (message: String, isError: Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -95,6 +108,7 @@ internal fun SyncedTabsPanel(
     val lastTabsSyncedAtMs by SyncAccountManager.lastTabsSyncedAtMs.collectAsState()
     val syncRevision by SyncAccountManager.summaryRevision.collectAsState()
     val remotePair by SyncAccountManager.remoteDeviceTabs.collectAsState()
+    val closeCapablePair by SyncAccountManager.closeTabsCapableDeviceIds.collectAsState()
     val activeProfileId = remember(syncRevision) { ActiveProfile.id(context) }
     var cachedDevices by remember(activeProfileId) { mutableStateOf<List<SyncedDeviceTabs>>(emptyList()) }
     val devices = remember(remotePair, cachedDevices, activeProfileId) {
@@ -104,13 +118,29 @@ internal fun SyncedTabsPanel(
             cachedDevices
         }
     }
+    val closeCapableIds = remember(closeCapablePair, activeProfileId) {
+        if (closeCapablePair.first == activeProfileId) closeCapablePair.second else emptySet()
+    }
+    val searchState = rememberTextFieldState()
+    LaunchedEffect(activeProfileId) {
+        if (searchState.text.isNotEmpty()) searchState.clearText()
+    }
+    val searchQuery = searchState.text.toString()
+    val isSearching = searchQuery.isNotBlank()
+    val filteredDevices = remember(devices, searchQuery) {
+        filterSyncedDevices(devices, searchQuery)
+    }
     val collapsedByClient = remember(activeProfileId) { mutableStateMapOf<String, Boolean>() }
+    val closingKeys = remember(activeProfileId) { mutableStateMapOf<String, Boolean>() }
 
     LaunchedEffect(activeProfileId) {
         val loadedCache = withContext(Dispatchers.IO) {
             SyncAccountManager.cachedRemoteTabs(context)
         }
         cachedDevices = loadedCache
+        launch {
+            SyncAccountManager.loadForProfile(context, activeProfileId, forceRefresh = false)
+        }
         val now = System.currentTimeMillis()
         if (loadedCache.isEmpty() || now - SyncAccountManager.lastTabsSyncedAtMs.value > AUTO_REFRESH_THROTTLE_MS) {
             SyncAccountManager.syncNow(
@@ -129,6 +159,35 @@ internal fun SyncedTabsPanel(
                     reason = SyncReason.USER,
                     onlyEngines = listOf("tabs")
                 )
+            }
+        }
+    }
+
+    val closeRemoteTab: (SyncedDeviceTabs, SyncedTabItem) -> Unit = { device, tab ->
+        val key = "${device.clientId}\u0000${tab.url}"
+        if (closingKeys[key] != true) {
+            closingKeys[key] = true
+            scope.launch {
+                try {
+                    val result = SyncAccountManager.closeRemoteTab(
+                        context = context,
+                        targetDeviceId = device.clientId,
+                        url = tab.url
+                    )
+                    if (result.isSuccess) {
+                        onShowMessage(
+                            context.getString(R.string.sync_close_remote_tab_sent, device.clientName),
+                            false
+                        )
+                    } else {
+                        onShowMessage(
+                            context.getString(R.string.sync_close_remote_tab_failed, device.clientName),
+                            true
+                        )
+                    }
+                } finally {
+                    closingKeys.remove(key)
+                }
             }
         }
     }
@@ -191,6 +250,15 @@ internal fun SyncedTabsPanel(
             }
         }
 
+        if (devices.isNotEmpty() || searchQuery.isNotEmpty()) {
+            SyncedTabsSearchBar(
+                state = searchState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 4.dp)
+            )
+        }
+
         PullToRefreshBox(
             isRefreshing = isTabsSyncing,
             onRefresh = triggerSync,
@@ -232,20 +300,56 @@ internal fun SyncedTabsPanel(
                         )
                     }
                 }
+            } else if (filteredDevices.isEmpty()) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(colors.primary.copy(alpha = 0.12f))
+                        ) {
+                            Icon(
+                                Icons.Rounded.SearchOff,
+                                contentDescription = null,
+                                tint = colors.primary,
+                                modifier = Modifier.size(26.dp)
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.sync_synced_tabs_search_empty),
+                            color = colors.onSurface,
+                            fontSize = 15.5.sp,
+                            fontWeight = FontWeight.Medium,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 14.dp)
+                        )
+                    }
+                }
             } else {
                 LazyColumn(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(devices, key = { it.clientId }) { device ->
-                        val collapsed = collapsedByClient[device.clientId] == true
+                    items(filteredDevices, key = { it.clientId }) { device ->
+                        val collapsed = if (isSearching) false else collapsedByClient[device.clientId] == true
+                        val canCloseRemote = device.clientId in closeCapableIds
                         SyncedDeviceCard(
                             device = device,
                             collapsed = collapsed,
+                            canCloseRemote = canCloseRemote,
+                            isClosingTab = { tab -> closingKeys["${device.clientId}\u0000${tab.url}"] == true },
                             onToggleCollapsed = { collapsedByClient[device.clientId] = !collapsed },
                             onOpenTabUrl = onOpenTabUrl,
-                            onOpenAllTabs = { onOpenTabUrls(device.tabs.map { it.url }) }
+                            onOpenAllTabs = { onOpenTabUrls(device.tabs.map { it.url }) },
+                            onCloseRemoteTab = { tab -> closeRemoteTab(device, tab) }
                         )
                     }
                     item(key = "bottom_spacer") {
@@ -258,12 +362,87 @@ internal fun SyncedTabsPanel(
 }
 
 @Composable
+private fun SyncedTabsSearchBar(
+    state: androidx.compose.foundation.text.input.TextFieldState,
+    modifier: Modifier = Modifier
+) {
+    val colors = LocalModaFoxColors.current
+    val hasQuery = state.text.isNotEmpty()
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = colors.cardBackground,
+        modifier = modifier
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 9.dp)
+        ) {
+            Icon(
+                Icons.Rounded.Search,
+                contentDescription = null,
+                tint = colors.secondaryText,
+                modifier = Modifier.size(18.dp)
+            )
+            Box(
+                contentAlignment = Alignment.CenterStart,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 10.dp)
+            ) {
+                if (!hasQuery) {
+                    Text(
+                        text = stringResource(R.string.sync_synced_tabs_search_hint),
+                        color = colors.secondaryText.copy(alpha = 0.8f),
+                        fontSize = 14.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                BasicTextField(
+                    state = state,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    textStyle = TextStyle(
+                        color = colors.onSurface,
+                        fontSize = 14.sp
+                    ),
+                    cursorBrush = SolidColor(colors.primary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (hasQuery) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(24.dp)
+                        .clip(CircleShape)
+                        .background(colors.surfaceVariant.copy(alpha = 0.8f))
+                        .clickable { state.clearText() }
+                ) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.action_clear_search),
+                        tint = colors.secondaryText,
+                        modifier = Modifier.size(14.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SyncedDeviceCard(
     device: SyncedDeviceTabs,
     collapsed: Boolean,
+    canCloseRemote: Boolean,
+    isClosingTab: (SyncedTabItem) -> Boolean,
     onToggleCollapsed: () -> Unit,
     onOpenTabUrl: (String) -> Unit,
-    onOpenAllTabs: () -> Unit
+    onOpenAllTabs: () -> Unit,
+    onCloseRemoteTab: (SyncedTabItem) -> Unit
 ) {
     val colors = LocalModaFoxColors.current
     val rotation by animateFloatAsState(if (collapsed) 0f else 180f, tween(180), label = "syncedDeviceChevron")
@@ -374,7 +553,14 @@ private fun SyncedDeviceCard(
                             color = colors.divider.copy(alpha = 0.5f),
                             modifier = Modifier.padding(horizontal = 14.dp)
                         )
-                        SyncedTabRow(tab = tab, onClick = { onOpenTabUrl(tab.url) })
+                        SyncedTabRow(
+                            tab = tab,
+                            deviceName = device.clientName,
+                            canCloseRemote = canCloseRemote,
+                            isClosing = isClosingTab(tab),
+                            onClick = { onOpenTabUrl(tab.url) },
+                            onCloseRemote = { onCloseRemoteTab(tab) }
+                        )
                     }
                 }
             }
@@ -383,7 +569,14 @@ private fun SyncedDeviceCard(
 }
 
 @Composable
-private fun SyncedTabRow(tab: SyncedTabItem, onClick: () -> Unit) {
+private fun SyncedTabRow(
+    tab: SyncedTabItem,
+    deviceName: String,
+    canCloseRemote: Boolean,
+    isClosing: Boolean,
+    onClick: () -> Unit,
+    onCloseRemote: () -> Unit
+) {
     val colors = LocalModaFoxColors.current
     val favicon = rememberModaFoxFavicon(tab.url)
     val host = remember(tab.url) {
@@ -396,7 +589,12 @@ private fun SyncedTabRow(tab: SyncedTabItem, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 11.dp)
+            .padding(
+                start = 14.dp,
+                end = if (canCloseRemote) 8.dp else 14.dp,
+                top = 10.dp,
+                bottom = 10.dp
+            )
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -426,7 +624,7 @@ private fun SyncedTabRow(tab: SyncedTabItem, onClick: () -> Unit) {
         Column(
             Modifier
                 .weight(1f)
-                .padding(start = 12.dp)
+                .padding(start = 12.dp, end = if (canCloseRemote) 6.dp else 0.dp)
         ) {
             Text(
                 text = tab.title.ifBlank { host },
@@ -444,6 +642,30 @@ private fun SyncedTabRow(tab: SyncedTabItem, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 1.dp)
             )
+        }
+        if (canCloseRemote) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .clickable(enabled = !isClosing, onClick = onCloseRemote)
+            ) {
+                if (isClosing) {
+                    CircularProgressIndicator(
+                        strokeWidth = 1.8.dp,
+                        color = colors.primary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                } else {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.sync_close_remote_tab_desc, deviceName),
+                        tint = colors.secondaryText,
+                        modifier = Modifier.size(17.dp)
+                    )
+                }
+            }
         }
     }
 }

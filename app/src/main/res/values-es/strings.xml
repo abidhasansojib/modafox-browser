@@ -826,9 +826,7 @@
     <string name="image_open_incognito">Abrir imagen en incógnito</string>
     <string name="image_open_in_normal_tab">Abrir imagen en una pestaña normal</string>
     <string name="image_open_in_current_tab">Abrir imagen en la pestaña actual</string>
-    <string name="image_preview">Vista previa de la imagen</string>
     <string name="image_copy">Copiar imagen</string>
-    <string name="image_download">Descargar imagen</string>
     <string name="image_share">Compartir imagen</string>
     <string name="image_copied">Imagen copiada al portapapeles</string>
     <string name="image_copy_failed">No se pudo copiar la imagen</string>
@@ -842,7 +840,6 @@
     <string name="open_in_incognito_tabs">Abrir en pestañas de incógnito</string>
     <string name="bookmarks_open_all_in_new_tabs">Abrir todo en nuevas pestañas</string>
     <string name="link_open_in_normal_tab">Abrir en una pestaña normal</string>
-    <string name="link_preview_page">Vista previa de la página</string>
     <string name="preview_link_open_in_current_tab">Abrir en la pestaña actual</string>
     <string name="link_copy_address">Copiar dirección del enlace</string>
     <string name="link_copy_text">Copiar texto del enlace</string>
@@ -2374,8 +2371,8 @@
     <string name="sync_manage_account_summary">Seguridad, contraseña y ajustes de cuenta</string>
     <string name="sync_sign_out_row_summary">Desconectar este perfil de la cuenta de Mozilla</string>
     <string name="sync_sign_out_dialog_title">¿Cerrar sesión de Firefox Sync?</string>
-    <string name="sync_sign_out_dialog_message">Tus marcadores e historial locales permanecerán en este dispositivo.</string>
-    <string name="sync_sign_out_dialog_message_email">¿Cerrar sesión de %s? Tus marcadores e historial locales permanecerán en este dispositivo.</string>
+    <string name="sync_sign_out_dialog_message">Tus marcadores, historial, contraseñas, métodos de pago y direcciones locales permanecerán en este dispositivo.</string>
+    <string name="sync_sign_out_dialog_message_email">¿Cerrar sesión de %s? Tus marcadores, historial, contraseñas, métodos de pago y direcciones locales permanecerán en este dispositivo.</string>
     <string name="sync_this_device_badge">Este dispositivo</string>
     <string name="sync_device_type_desktop">Escritorio</string>
     <string name="sync_device_type_mobile">Móvil</string>
@@ -2435,6 +2432,11 @@
     <string name="sync_synced_tabs_empty_title">Aún no hay pestañas sincronizadas</string>
     <string name="sync_synced_tabs_empty_summary">Abre pestañas en Firefox en tu ordenador u otro dispositivo y toca Sincronizar ahora.</string>
     <string name="sync_synced_tabs_open_all">Abrir todo</string>
+    <string name="sync_synced_tabs_search_hint">Buscar pestañas sincronizadas</string>
+    <string name="sync_synced_tabs_search_empty">No hay pestañas sincronizadas que coincidan</string>
+    <string name="sync_close_remote_tab_desc">Cerrar pestaña en %s</string>
+    <string name="sync_close_remote_tab_sent">Pestaña cerrada en %s</string>
+    <string name="sync_close_remote_tab_failed">No se pudo cerrar la pestaña en %s</string>
     <string name="sync_devices_manage_action">Gestionar</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d pestaña</item>
@@ -2607,4 +2609,6 @@
     <string name="autofill_address_prompt_update_title">¿Actualizar dirección?</string>
     <string name="autofill_address_select_title">Usar dirección guardada</string>
     <string name="autofill_addresses_manage_action">Administrar direcciones</string>
+    <string name="autofill_saved_count">%d guardados</string>
+    <string name="autofill_address_copied">Dirección copiada</string>
 </resources>

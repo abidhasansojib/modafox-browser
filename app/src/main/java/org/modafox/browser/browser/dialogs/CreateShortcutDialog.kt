@@ -46,6 +46,7 @@ import org.modafox.browser.profiles.ShortcutProfileField
 import org.modafox.browser.profiles.shortcutProfileFieldVisible
 import androidx.compose.ui.platform.LocalContext
 import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.rememberModaFoxFavicon
@@ -84,21 +85,16 @@ internal fun CreateShortcutDialog(
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
+            ModaFoxDialogActionFooter(
+                onCancel = onDismiss,
+                positiveLabel = stringResource(R.string.action_add),
+                positiveEnabled = name.isNotBlank(),
+                onPositive = {
+                    val finalName = name.trim().ifEmpty { request.initialName }
+                    onDismiss()
+                    activity.createHomeScreenShortcut(request.pageUrl, finalName, displayedIcon, frameless, profileId)
                 }
-                TextButton(
-                    onClick = {
-                        val finalName = name.trim().ifEmpty { request.initialName }
-                        onDismiss()
-                        activity.createHomeScreenShortcut(request.pageUrl, finalName, displayedIcon, frameless, profileId)
-                    },
-                    enabled = name.isNotBlank()
-                ) {
-                    Text(stringResource(R.string.action_add), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-            }
+            )
         }
     ) {
         Row(

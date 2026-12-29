@@ -91,7 +91,7 @@ fun ModaFoxDatePickerDialog(
         ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
             Surface(
-                shape = RoundedCornerShape(28.dp),
+                shape = ModaFoxDialogShape,
                 color = colors.popupBackground,
                 modifier = Modifier.widthIn(max = 412.dp).fillMaxWidth()
             ) {
@@ -109,28 +109,19 @@ fun ModaFoxDatePickerDialog(
                             }
                         )
                     }
-                    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
+                    ModaFoxDialogActionFooter(
+                        onCancel = onDismiss,
+                        positiveLabel = stringResource(R.string.action_ok),
+                        positiveEnabled = state.selectedDateMillis != null,
+                        onPositive = {
+                            val selected = state.selectedDateMillis
+                            if (selected != null) {
+                                val picked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = selected }
+                                onPicked(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH))
+                            }
+                            onDismiss()
                         }
-                        TextButton(
-                            onClick = {
-                                val selected = state.selectedDateMillis
-                                if (selected != null) {
-                                    val picked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = selected }
-                                    onPicked(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH))
-                                }
-                                onDismiss()
-                            },
-                            enabled = state.selectedDateMillis != null
-                        ) {
-                            Text(
-                                stringResource(R.string.action_ok),
-                                color = if (state.selectedDateMillis != null) colors.primary else colors.secondaryText,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
+                    )
                 }
             }
         }
@@ -180,7 +171,7 @@ fun ModaFoxTimePickerDialog(
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
             val horizontal = maxHeight < 560.dp && maxWidth > maxHeight
             Surface(
-                shape = RoundedCornerShape(28.dp),
+                shape = ModaFoxDialogShape,
                 color = colors.popupBackground,
                 modifier = Modifier.widthIn(max = if (horizontal) 600.dp else 380.dp).fillMaxWidth()
             ) {
@@ -198,17 +189,14 @@ fun ModaFoxTimePickerDialog(
                             layoutType = if (horizontal) TimePickerLayoutType.Horizontal else TimePickerLayoutType.Vertical
                         )
                     }
-                    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                        }
-                        TextButton(onClick = {
+                    ModaFoxDialogActionFooter(
+                        onCancel = onDismiss,
+                        positiveLabel = stringResource(R.string.action_ok),
+                        onPositive = {
                             onPicked(state.hour, state.minute)
                             onDismiss()
-                        }) {
-                            Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
                         }
-                    }
+                    )
                 }
             }
         }

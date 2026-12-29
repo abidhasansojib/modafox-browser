@@ -20,10 +20,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -170,10 +170,16 @@ internal fun QrCodeDialog(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
+                    Button(
                         enabled = qrBitmap != null && !busy,
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.primary.copy(alpha = 0.14f),
+                            contentColor = colors.primary
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                         onClick = {
-                            val bmp = qrBitmap ?: return@OutlinedButton
+                            val bmp = qrBitmap ?: return@Button
                             busy = true
                             scope.launch {
                                 val ok = withContext(Dispatchers.IO) { saveQrToPictures(context, bmp) }
@@ -187,10 +193,11 @@ internal fun QrCodeDialog(
                         },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(stringResource(R.string.qr_code_save), color = colors.primary)
+                        Text(stringResource(R.string.qr_code_save), fontWeight = FontWeight.SemiBold)
                     }
                     Button(
                         enabled = qrBitmap != null && !busy,
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.primary,
                             contentColor = colors.onPrimary
@@ -213,7 +220,7 @@ internal fun QrCodeDialog(
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                     TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.action_close), color = colors.secondaryText, fontWeight = FontWeight.Medium)
                     }
                 }
             }

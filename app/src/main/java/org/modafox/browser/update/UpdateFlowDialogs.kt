@@ -1,7 +1,5 @@
 package org.modafox.browser.update
 
-import android.util.TypedValue
-import android.widget.TextView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,21 +28,17 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import io.noties.markwon.Markwon
 import org.modafox.browser.R
+import org.modafox.browser.ui.ComposeMarkdown
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import java.io.File
@@ -193,10 +187,6 @@ private fun UpdateAvailableDialog(
     onAction: () -> Unit
 ) {
     val colors = LocalModaFoxColors.current
-    val context = LocalContext.current
-    val markwon = remember(context) { Markwon.create(context) }
-    val onSurfaceArgb = colors.onSurface.toArgb()
-    val linkArgb = colors.primary.toArgb()
     val hasDirectDownload = !step.downloadUrl.isNullOrEmpty()
 
     ModaFoxDialog(
@@ -302,20 +292,10 @@ private fun UpdateAvailableDialog(
                         .background(colors.surfaceVariant.copy(alpha = 0.5f))
                         .padding(12.dp)
                 ) {
-                    AndroidView(
-                        modifier = Modifier.fillMaxWidth(),
-                        factory = { ctx ->
-                            TextView(ctx).apply {
-                                setTextColor(onSurfaceArgb)
-                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                                setLineSpacing(0f, 1.32f)
-                            }
-                        },
-                        update = { tv ->
-                            tv.setTextColor(onSurfaceArgb)
-                            tv.setLinkTextColor(linkArgb)
-                            markwon.setMarkdown(tv, step.changelog)
-                        }
+                    ComposeMarkdown(
+                        markdown = step.changelog,
+                        bodyFontSize = 13.sp,
+                        lineHeight = 18.sp
                     )
                 }
             }

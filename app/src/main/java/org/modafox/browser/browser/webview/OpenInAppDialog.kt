@@ -1,14 +1,16 @@
 package org.modafox.browser.browser.webview
 
 import android.graphics.drawable.Drawable
-import android.widget.ImageView
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -18,14 +20,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.drawable.toBitmap
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxCheckbox
 import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogPrimaryButton
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 interface OpenInAppHostActivity {
@@ -55,14 +61,24 @@ internal fun OpenInAppDialog(request: OpenInAppRequest, hideStatusBar: Boolean, 
         cancelable = false,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 TextButton(onClick = { onDismiss(); request.onStayHere(dontAsk && request.showRemember) }) {
-                    Text(stringResource(R.string.open_in_app_dialog_stay_here), color = colors.primary, fontWeight = FontWeight.Medium)
+                    Text(
+                        stringResource(R.string.open_in_app_dialog_stay_here),
+                        color = if (single != null) colors.secondaryText else colors.primary,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
                 if (single != null) {
-                    TextButton(onClick = { onDismiss(); request.onOpenApp(single.packageName, dontAsk && request.showRemember) }) {
-                        Text(stringResource(R.string.open_in_app_dialog_confirm), color = colors.primary, fontWeight = FontWeight.Medium)
-                    }
+                    Spacer(Modifier.width(6.dp))
+                    ModaFoxDialogPrimaryButton(
+                        label = stringResource(R.string.open_in_app_dialog_confirm),
+                        onClick = { onDismiss(); request.onOpenApp(single.packageName, dontAsk && request.showRemember) }
+                    )
                 }
             }
         }
@@ -118,9 +134,16 @@ private fun DontAskAgainRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit
 
 @Composable
 private fun AppIcon(drawable: Drawable, sizeDp: Int, modifier: Modifier = Modifier) {
-    AndroidView(
-        factory = { ctx -> ImageView(ctx) },
-        update = { it.setImageDrawable(drawable) },
-        modifier = modifier.size(sizeDp.dp)
-    )
+    val px = with(LocalDensity.current) { sizeDp.dp.roundToPx().coerceAtLeast(1) }
+    val bitmap = remember(drawable, px) {
+        runCatching { drawable.toBitmap(width = px, height = px).asImageBitmap() }.getOrNull()
+    }
+    if (bitmap != null) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = modifier.size(sizeDp.dp)
+        )
+    }
 }

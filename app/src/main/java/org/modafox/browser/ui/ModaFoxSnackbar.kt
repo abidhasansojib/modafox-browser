@@ -47,9 +47,12 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -129,7 +132,8 @@ fun <T> T.showModaFoxSnackbar(
 class ModaFoxDestinationSnackbarVisuals(
     override val message: String,
     val destination: String,
-    override val actionLabel: String
+    override val actionLabel: String,
+    val icon: ImageVector? = null
 ) : SnackbarVisuals {
     override val withDismissAction: Boolean = false
     override val duration: SnackbarDuration = SnackbarDuration.Indefinite
@@ -166,12 +170,13 @@ fun <T> T.showModaFoxTwoActionSnackbar(
     }
 }
 
-private const val DESTINATION_SNACKBAR_TIMEOUT_MS = 3000L
+private const val DESTINATION_SNACKBAR_TIMEOUT_MS = 4500L
 
 fun <T> T.showModaFoxDestinationSnackbar(
     message: String,
     destination: String,
     actionLabel: String,
+    icon: ImageVector? = null,
     onAction: () -> Unit,
     onDismissed: () -> Unit = {}
 ) where T : SnackbarHostActivity, T : LifecycleOwner {
@@ -180,11 +185,11 @@ fun <T> T.showModaFoxDestinationSnackbar(
         try {
             snackbarHostState.currentSnackbarData?.dismiss()
             val timeout = launch {
-                delay(DESTINATION_SNACKBAR_TIMEOUT_MS)
+                delay(recommendedSnackbarTimeout(DESTINATION_SNACKBAR_TIMEOUT_MS))
                 snackbarHostState.currentSnackbarData?.dismiss()
             }
             val result = snackbarHostState.showSnackbar(
-                ModaFoxDestinationSnackbarVisuals(message, destination, actionLabel)
+                ModaFoxDestinationSnackbarVisuals(message, destination, actionLabel, icon)
             )
             timeout.cancel()
             if (result == SnackbarResult.ActionPerformed) {
@@ -251,11 +256,16 @@ fun ModaFoxSnackbarHost(hostState: SnackbarHostState, bottomOffset: Dp? = null) 
     ) {
         SnackbarHost(hostState, modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth()) { data ->
             val visuals = data.visuals
-            val leadingIcon = (visuals as? ModaFoxRichSnackbarVisuals)?.icon
+            val leadingIcon = when (visuals) {
+                is ModaFoxRichSnackbarVisuals -> visuals.icon
+                is ModaFoxDestinationSnackbarVisuals -> visuals.icon
+                else -> null
+            }
             val actionIcon = (visuals as? ModaFoxRichSnackbarVisuals)?.actionIcon
+            val isDestination = visuals is ModaFoxDestinationSnackbarVisuals
             SwipeToDismissSnackbar(onDismiss = { data.dismiss() }) {
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
+                    shape = RoundedCornerShape(20.dp),
                     color = colors.popupBackground,
                     contentColor = colors.popupText,
                     shadowElevation = 8.dp,
@@ -269,47 +279,78 @@ fun ModaFoxSnackbarHost(hostState: SnackbarHostState, bottomOffset: Dp? = null) 
                             .fillMaxWidth()
                             .padding(
                                 start = if (leadingIcon != null) 12.dp else 16.dp,
-                                end = 10.dp,
-                                top = 8.dp,
-                                bottom = 8.dp
+                                end = 12.dp,
+                                top = if (isDestination) 10.dp else 8.dp,
+                                bottom = if (isDestination) 10.dp else 8.dp
                             )
                     ) {
                         if (leadingIcon != null) {
                             Box(
                                 contentAlignment = Alignment.Center,
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .clip(CircleShape)
+                                    .size(if (isDestination) 36.dp else 32.dp)
+                                    .clip(if (isDestination) RoundedCornerShape(12.dp) else CircleShape)
                                     .background(colors.primary.copy(alpha = 0.14f))
                             ) {
                                 Icon(
                                     imageVector = leadingIcon,
                                     contentDescription = null,
                                     tint = colors.primary,
-                                    modifier = Modifier.size(17.dp)
+                                    modifier = Modifier.size(if (isDestination) 18.dp else 17.dp)
                                 )
                             }
                             Spacer(Modifier.width(12.dp))
                         }
-                        Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(
                                 text = visuals.message,
                                 color = colors.popupText,
                                 fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
+                                fontWeight = if (isDestination) FontWeight.SemiBold else FontWeight.Medium,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                             if (visuals is ModaFoxDestinationSnackbarVisuals) {
-                                Text(
-                                    text = visuals.destination,
-                                    color = colors.primary,
-                                    fontSize = 12.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(top = 4.dp)
-                                )
+                                val parsed = remember(visuals.destination) {
+                                    runCatching { android.net.Uri.parse(visuals.destination) }.getOrNull()
+                                }
+                                val host = parsed?.host?.removePrefix("www.")?.takeIf { it.isNotBlank() }
+                                val tail = parsed?.let { uri ->
+                                    buildString {
+                                        val p = uri.path
+                                        if (!p.isNullOrBlank() && p != "/") append(p)
+                                        val q = uri.encodedQuery
+                                        if (!q.isNullOrBlank()) append("?").append(q)
+                                    }.takeIf { it.isNotBlank() }
+                                }
+                                if (host != null) {
+                                    Text(
+                                        text = buildAnnotatedString {
+                                            withStyle(SpanStyle(color = colors.primary, fontWeight = FontWeight.Medium)) {
+                                                append(host)
+                                            }
+                                            if (tail != null) {
+                                                withStyle(SpanStyle(color = colors.secondaryText)) {
+                                                    append(tail)
+                                                }
+                                            }
+                                        },
+                                        fontSize = 12.5.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                } else {
+                                    Text(
+                                        text = visuals.destination,
+                                        color = colors.primary,
+                                        fontSize = 12.sp,
+                                        fontFamily = FontFamily.Monospace,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
                             }
                         }
                         if (visuals is ModaFoxTwoActionSnackbarVisuals) {
@@ -318,6 +359,22 @@ fun ModaFoxSnackbarHost(hostState: SnackbarHostState, bottomOffset: Dp? = null) 
                                     Text(visuals.secondaryActionLabel, color = colors.primary, fontWeight = FontWeight.Medium)
                                 }
                                 SnackbarActionPill(visuals.actionLabel, colors.primary) { data.performAction() }
+                            }
+                        } else if (visuals is ModaFoxDestinationSnackbarVisuals) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(colors.primary)
+                                    .clickable { data.performAction() }
+                                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = visuals.actionLabel,
+                                    color = colors.onPrimary,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         } else {
                             visuals.actionLabel?.let { label ->

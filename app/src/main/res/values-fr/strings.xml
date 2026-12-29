@@ -804,9 +804,7 @@
     <string name="image_open_incognito">Ouvrir l\'image en navigation privée</string>
     <string name="image_open_in_normal_tab">Ouvrir l\'image dans un onglet normal</string>
     <string name="image_open_in_current_tab">Ouvrir l\'image dans l\'onglet actuel</string>
-    <string name="image_preview">Aperçu de l\'image</string>
     <string name="image_copy">Copier l\'image</string>
-    <string name="image_download">Télécharger l\'image</string>
     <string name="image_share">Partager l\'image</string>
     <string name="image_copied">Image copiée dans le presse-papiers</string>
     <string name="image_copy_failed">Échec de la copie de l\'image</string>
@@ -819,7 +817,6 @@
     <string name="open_in_incognito_tabs">Ouvrir dans des onglets privés</string>
     <string name="bookmarks_open_all_in_new_tabs">Tout ouvrir dans de nouveaux onglets</string>
     <string name="link_open_in_normal_tab">Ouvrir dans un onglet normal</string>
-    <string name="link_preview_page">Aperçu de la page</string>
     <string name="preview_link_open_in_current_tab">Ouvrir dans l\'onglet actuel</string>
     <string name="link_copy_address">Copier l\'adresse du lien</string>
     <string name="link_copy_text">Copier le texte du lien</string>
@@ -2307,8 +2304,8 @@
     <string name="sync_manage_account_summary">Sécurité, mot de passe et paramètres du compte</string>
     <string name="sync_sign_out_row_summary">Déconnecter ce profil du compte Mozilla</string>
     <string name="sync_sign_out_dialog_title">Se déconnecter de Firefox Sync ?</string>
-    <string name="sync_sign_out_dialog_message">Vos marque-pages et votre historique locaux resteront sur cet appareil.</string>
-    <string name="sync_sign_out_dialog_message_email">Se déconnecter de %s ? Vos marque-pages et votre historique locaux resteront sur cet appareil.</string>
+    <string name="sync_sign_out_dialog_message">Vos marque-pages, votre historique, vos mots de passe, vos moyens de paiement et vos adresses locaux resteront sur cet appareil.</string>
+    <string name="sync_sign_out_dialog_message_email">Se déconnecter de %s ? Vos marque-pages, votre historique, vos mots de passe, vos moyens de paiement et vos adresses locaux resteront sur cet appareil.</string>
     <string name="sync_this_device_badge">Cet appareil</string>
     <string name="sync_device_type_desktop">Ordinateur</string>
     <string name="sync_device_type_mobile">Mobile</string>
@@ -2368,6 +2365,11 @@
     <string name="sync_synced_tabs_empty_title">Aucun onglet synchronisé</string>
     <string name="sync_synced_tabs_empty_summary">Ouvrez des onglets dans Firefox sur votre ordinateur ou un autre appareil, puis appuyez sur Synchroniser maintenant.</string>
     <string name="sync_synced_tabs_open_all">Tout ouvrir</string>
+    <string name="sync_synced_tabs_search_hint">Rechercher dans les onglets synchronisés</string>
+    <string name="sync_synced_tabs_search_empty">Aucun onglet synchronisé correspondant</string>
+    <string name="sync_close_remote_tab_desc">Fermer l\'onglet sur %s</string>
+    <string name="sync_close_remote_tab_sent">Onglet fermé sur %s</string>
+    <string name="sync_close_remote_tab_failed">Impossible de fermer l\'onglet sur %s</string>
     <string name="sync_devices_manage_action">Gérer</string>
     <plurals name="sync_device_tab_count">
         <item quantity="one">%d onglet</item>
@@ -2540,4 +2542,6 @@
     <string name="autofill_address_prompt_update_title">Mettre à jour l\'adresse ?</string>
     <string name="autofill_address_select_title">Utiliser une adresse enregistrée</string>
     <string name="autofill_addresses_manage_action">Gérer les adresses</string>
+    <string name="autofill_saved_count">%d enregistrés</string>
+    <string name="autofill_address_copied">Adresse copiée</string>
 </resources>

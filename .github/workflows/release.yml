@@ -49,7 +49,7 @@ jobs:
           python3 - <<'PYEOF'
           import json, os, re, subprocess, sys
 
-          SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-beta\.?(\d+))?$")
+          SEMVER_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 
           def parse_semver(raw: str):
               s = raw.strip()
@@ -57,27 +57,18 @@ jobs:
                   s = s[1:]
               m = SEMVER_RE.match(s)
               if not m:
-                  raise ValueError(f"Version '{raw}' must match vX.Y.Z or vX.Y.Z-betaN")
+                  raise ValueError(f"Version '{raw}' must match vX.Y.Z")
               major, minor, patch = int(m.group(1)), int(m.group(2)), int(m.group(3))
-              beta = int(m.group(4)) if m.group(4) is not None else None
               if not (0 <= major <= 2100 and 0 <= minor <= 99 and 0 <= patch <= 99):
                   raise ValueError(f"Version components out of supported bounds: {raw}")
-              if beta is not None and not (1 <= beta <= 98):
-                  raise ValueError(f"Beta number must be between 1 and 98: {raw}")
-              return (major, minor, patch, beta)
+              return (major, minor, patch)
 
-          def format_version(major: int, minor: int, patch: int, beta):
-              base = f"{major}.{minor}.{patch}"
-              return base if beta is None else f"{base}-beta{beta}"
-
-          def semver_sort_key(parsed):
-              major, minor, patch, beta = parsed
-              return (major, minor, patch, 99 if beta is None else beta)
+          def format_version(major: int, minor: int, patch: int) -> str:
+              return f"{major}.{minor}.{patch}"
 
           def calc_version_code(parsed) -> int:
-              major, minor, patch, beta = parsed
-              offset = 99 if beta is None else beta
-              return major * 1_000_000 + minor * 10_000 + patch * 100 + offset
+              major, minor, patch = parsed
+              return major * 1_000_000 + minor * 10_000 + patch * 100 + 99
 
           def existing_tags():
               raw = subprocess.check_output(["git", "tag", "--list", "v*"], text=True)
@@ -90,7 +81,7 @@ jobs:
                       parsed_tags.append((parse_semver(t), t))
                   except ValueError:
                       continue
-              parsed_tags.sort(key=lambda item: semver_sort_key(item[0]))
+              parsed_tags.sort(key=lambda item: item[0])
               return parsed_tags
 
           event_name = os.environ["EVENT_NAME"]
@@ -124,23 +115,15 @@ jobs:
                   else:
                       gradle_text = open("app/build.gradle.kts", "r", encoding="utf-8").read()
                       m_name = re.search(r'versionName\s*=\s*(?:ciVersionName\s*\?:\s*)?"([^"]+)"', gradle_text)
-                      base = parse_semver(m_name.group(1)) if m_name else (1, 0, 0, None)
+                      base = parse_semver(m_name.group(1)) if m_name else (1, 0, 0)
 
-                  major, minor, patch, beta = base
-                  if bump == "beta":
-                      parsed = (major, minor, patch, beta + 1) if beta is not None else (major, minor, patch + 1, 1)
-                  elif bump == "patch":
-                      parsed = (major, minor, patch, None) if beta is not None else (major, minor, patch + 1, None)
+                  major, minor, patch = base
+                  if bump == "patch":
+                      parsed = (major, minor, patch + 1)
                   elif bump == "minor":
-                      if beta is not None and patch == 0:
-                          parsed = (major, minor, 0, None)
-                      else:
-                          parsed = (major, minor + 1, 0, None)
+                      parsed = (major, minor + 1, 0)
                   elif bump == "major":
-                      if beta is not None and minor == 0 and patch == 0:
-                          parsed = (major, 0, 0, None)
-                      else:
-                          parsed = (major + 1, 0, 0, None)
+                      parsed = (major + 1, 0, 0)
                   else:
                       print(f"::error::Unsupported bump option: {bump}")
                       sys.exit(1)
@@ -165,19 +148,11 @@ jobs:
               print(f"::error::Unsupported trigger event: {event_name}")
               sys.exit(1)
 
-          is_prerelease = parsed[3] is not None
           manifest = "Update/Stable.json"
-          release_label = "Beta" if is_prerelease else "Stable"
           version_code = calc_version_code(parsed)
 
-          older_tags = [item for item in tags if item[1] != tag and semver_sort_key(item[0]) < semver_sort_key(parsed)]
-          if not older_tags:
-              prev_tag = ""
-          elif not is_prerelease:
-              stable_older = [item for item in older_tags if item[0][3] is None]
-              prev_tag = stable_older[-1][1] if stable_older else older_tags[-1][1]
-          else:
-              prev_tag = older_tags[-1][1]
+          older_tags = [item for item in tags if item[1] != tag and item[0] < parsed]
+          prev_tag = older_tags[-1][1] if older_tags else ""
 
           if os.path.exists(manifest):
               with open(manifest, "r", encoding="utf-8") as fh:
@@ -196,14 +171,12 @@ jobs:
               out.write(f"version={version}\n")
               out.write(f"version_code={version_code}\n")
               out.write(f"prev_tag={prev_tag}\n")
-              out.write(f"is_prerelease={'true' if is_prerelease else 'false'}\n")
               out.write(f"manifest={manifest}\n")
-              out.write(f"release_label={release_label}\n")
-          print(f"Resolved {tag}: version={version}, versionCode={version_code}, channel={release_label}, prev_tag={prev_tag or '<none>'}")
+          print(f"Resolved {tag}: version={version}, versionCode={version_code}, prev_tag={prev_tag or '<none>'}")
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write(f"### Releasing {tag}\n\n")
               summary.write(f"- **Previous release:** {prev_tag or 'none'}\n")
-              summary.write(f"- **New version:** {version} (versionCode {version_code}, {release_label})\n")
+              summary.write(f"- **New version:** {version} (versionCode {version_code})\n")
           PYEOF
 
       - name: Set up JDK 17
@@ -521,13 +494,12 @@ jobs:
                   with open("CHANGELOG.md", "w", encoding="utf-8") as fh:
                       fh.write(updated)
           # Sync workflow_dispatch bump preview labels (needs PERSONAL_GITHUB_TOKEN with workflow scope)
-          m_ver = re.match(r"^(\d+)\.(\d+)\.(\d+)(?:-beta\.?(\d+))?$", version)
+          m_ver = re.match(r"^(\d+)\.(\d+)\.(\d+)$", version)
           if os.environ.get("HAS_PAT") == "true" and m_ver:
               maj, min_v, pat = int(m_ver.group(1)), int(m_ver.group(2)), int(m_ver.group(3))
-              beta_n = m_ver.group(4)
-              next_patch = f"{maj}.{min_v}.{pat}" if beta_n else f"{maj}.{min_v}.{pat + 1}"
-              next_minor = f"{maj}.{min_v}.0" if (beta_n and pat == 0) else f"{maj}.{min_v + 1}.0"
-              next_major = f"{maj}.0.0" if (beta_n and min_v == 0 and pat == 0) else f"{maj + 1}.0.0"
+              next_patch = f"{maj}.{min_v}.{pat + 1}"
+              next_minor = f"{maj}.{min_v + 1}.0"
+              next_major = f"{maj + 1}.0.0"
               wf_path = ".github/workflows/release.yml"
               with open(wf_path, "r", encoding="utf-8") as fh:
                   wf_text = fh.read()
@@ -593,7 +565,6 @@ jobs:
         with:
           tag_name: ${{ steps.info.outputs.tag }}
           name: "ModaFox v${{ steps.info.outputs.version }}"
-          prerelease: ${{ steps.info.outputs.is_prerelease }}
           body_path: release_notes.md
           files: |
             ${{ steps.apks.outputs.apk_dir }}/*.apk
