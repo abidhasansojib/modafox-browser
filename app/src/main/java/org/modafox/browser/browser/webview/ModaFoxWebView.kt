@@ -98,6 +98,7 @@ class ModaFoxWebView(
         }
     }
     private var touchDownTime = -1L
+    @Volatile private var lastUserInteractionAt = 0L
     private var touchPullAllowed: Boolean? = null
     private var dragScrollAllowed: Boolean? = false
     private var dragPointerId = MotionEvent.INVALID_POINTER_ID
@@ -1138,10 +1139,25 @@ class ModaFoxWebView(
         }
     }
 
+    internal fun hasRecentUserInteraction(windowMs: Long = RECENT_USER_INTERACTION_MS): Boolean {
+        val ts = lastUserInteractionAt
+        return ts != 0L && android.os.SystemClock.elapsedRealtime() - ts <= windowMs
+    }
+
+    internal fun noteUserInteraction() {
+        lastUserInteractionAt = android.os.SystemClock.elapsedRealtime()
+    }
+
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_UP) noteUserInteraction()
         touchObserver?.invoke(ev)
         trackDragScroll(ev)
         return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (event.action == android.view.KeyEvent.ACTION_UP) noteUserInteraction()
+        return super.dispatchKeyEvent(event)
     }
 
     private fun allowsDragScroll(detail: PanZoomController.InputResultDetail): Boolean {
@@ -1300,6 +1316,7 @@ class ModaFoxWebView(
             session: GeckoSession,
             request: GeckoSession.NavigationDelegate.LoadRequest
         ): GeckoResult<AllowOrDeny>? {
+            if (request.hasUserGesture) noteUserInteraction()
             if (crashRestoreState != null && request.uri == lastFailedUrl &&
                 request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_CURRENT
             ) {
@@ -1315,11 +1332,14 @@ class ModaFoxWebView(
                 return GeckoResult.fromValue(AllowOrDeny.DENY)
             }
             if (request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_NEW) {
+                val parsedNew = runCatching { Uri.parse(request.uri) }.getOrNull()
+                val s = parsedNew?.scheme?.lowercase()
                 if (isLocalDocument) {
-                    val s = Uri.parse(request.uri).scheme?.lowercase()
                     if (s != "http" && s != "https") return GeckoResult.fromValue(AllowOrDeny.DENY)
+                    return GeckoResult.fromValue(AllowOrDeny.ALLOW)
                 }
-                return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+                val isExternalScheme = s != null && s != "http" && s != "https" && !ModaFoxWebViewClient.isInternalScheme(s)
+                if (!isExternalScheme) return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             }
             val client = webViewClient ?: return GeckoResult.fromValue(AllowOrDeny.ALLOW)
             val deny = runCatching {
@@ -2210,5 +2230,6 @@ class ModaFoxWebView(
         private const val FIND_MENU_ID = 0x4C46
         private const val FIND_MENU_ORDER = 100
         private const val FIND_SELECTION_MAX_CHARS = 200
+        private const val RECENT_USER_INTERACTION_MS = 15_000L
     }
 }

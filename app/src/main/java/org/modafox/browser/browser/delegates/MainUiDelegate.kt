@@ -334,6 +334,7 @@ internal fun MainActivity.onSearchSubmitted(
         openNewTab(isIncognito = newTabIncognito, url = formatted)
         hideKeyboardOnly()
     } else {
+        tabManager.activeTab?.webView?.webViewClient?.clearExternalCaller()
         setAddressBarText(formatted, isBottom = uiState.searchOverlayIsBottom)
         loadUrl(target)
     }
@@ -357,6 +358,7 @@ internal fun MainActivity.onSuggestionChosen(query: String) {
         openNewTab(isIncognito = newTabIncognito, url = formatted)
         hideKeyboardOnly()
     } else {
+        tabManager.activeTab?.webView?.webViewClient?.clearExternalCaller()
         setAddressBarText(formatted, isBottom = uiState.searchOverlayIsBottom)
         loadUrl(query)
     }
@@ -378,7 +380,10 @@ private fun MainActivity.setAddressBarText(formatted: String, isBottom: Boolean)
 internal fun MainActivity.navGoBack() { tabManager.activeTab?.webView?.let { if (it.canGoBack()) it.goBack() } }
 internal fun MainActivity.navGoForward() { tabManager.activeTab?.webView?.let { if (it.canGoForward()) it.goForward() } }
 internal fun MainActivity.navGoToHistoryIndex(index: Int) { tabManager.activeTab?.webView?.goToHistoryIndex(index) }
-internal fun MainActivity.navGoHome() { loadUrl(getHomepageUrl()) }
+internal fun MainActivity.navGoHome() {
+    tabManager.activeTab?.webView?.webViewClient?.clearExternalCaller()
+    loadUrl(getHomepageUrl())
+}
 internal fun MainActivity.navRefreshOrStop() {
     tabManager.activeTab?.let { tab ->
         if (uiState.isPageLoading) {

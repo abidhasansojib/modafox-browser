@@ -73,6 +73,9 @@ import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.browser.webview.ModaFoxWebChromeClient
 import org.modafox.browser.browser.webview.ModaFoxWebView
 import org.modafox.browser.browser.webview.ModaFoxWebViewClient
+import org.modafox.browser.browser.webview.OpenInAppDialog
+import org.modafox.browser.browser.webview.OpenInAppHostActivity
+import org.modafox.browser.browser.webview.OpenInAppRequest
 import org.modafox.browser.settings.desktopmode.DesktopModeActivity
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.browser.video.applyFullscreenVideoOrientation
@@ -89,13 +92,15 @@ import org.modafox.browser.ui.theme.ModaFoxComposeTheme
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.runQuietly
 
-class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, DownloadFolderPickerHost {
+class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivity, ConfirmDialogHostActivity, OpenInAppHostActivity, DownloadFolderPickerHost {
 
     override var overlayContent by mutableStateOf<(@Composable () -> Unit)?>(null)
     override val snackbarHostState = SnackbarHostState()
     override var confirmDialogConfig by mutableStateOf<ConfirmDialogConfig?>(null)
+    override var openInAppRequest by mutableStateOf<OpenInAppRequest?>(null)
 
     private var webView: ModaFoxWebView? = null
+    private var callerPackage: String? = null
     private var previousActiveExtSession: org.mozilla.geckoview.GeckoSession? = null
     private var pageTitle by mutableStateOf("")
     private var pageUrl by mutableStateOf("")
@@ -141,6 +146,9 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
             return
         }
         pageUrl = startUrl
+        callerPackage = if (MainActivity.isTrustedInternalIntent(intent)) {
+            intent.getStringExtra(MainActivity.EXTRA_CALLING_PACKAGE)?.takeIf { it.isNotBlank() }
+        } else null
         ModaFoxGecko.init(this)
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
         val theme = prefs.getString("app_theme", "system") ?: "system"
@@ -158,7 +166,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         settleDesktopModeForUrl(startUrl, reloadIfChanged = false, view = view)
         applyWebDarkMode(view)
         bindDownloads(view)
-        view.webViewClient = ModaFoxWebViewClient(
+        val webClient = ModaFoxWebViewClient(
             prefs = prefs,
             onPageStartedCallback = { url -> settleDesktopModeForUrl(url, reloadIfChanged = true, view = view) },
             onTabUrlUpdatedCallback = { _, url -> pageUrl = url },
@@ -168,8 +176,14 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                     httpsOnlyRequest?.cancel()
                     httpsOnlyRequest = req
                 }
+            },
+            isCustomTab = true,
+            onExternalAppHandoff = { _, isCallingApp ->
+                if (isCallingApp && !isFinishing) finish()
             }
         )
+        webClient.setExternalCaller(callerPackage, startUrl)
+        view.webViewClient = webClient
         view.webChromeClient = ModaFoxWebChromeClient(
             onTitleChanged = { pageTitle = it },
             onProgressChanged = { pageProgress = it },
@@ -190,6 +204,7 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                     }
                 }
             },
+            onCloseWindowRequest = { if (!isFinishing) finish() },
             onFullscreenShow = { _, callback -> enterFullscreen(callback) },
             onFullscreenHide = { leaveFullscreen() },
             isFullscreenActive = { isFullscreen },
@@ -300,6 +315,9 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                             hideSystemNavigation = hideSystemNavigation,
                             onDismiss = { if (addressSelectRequest === req) addressSelectRequest = null }
                         )
+                    }
+                    openInAppRequest?.let { req ->
+                        OpenInAppDialog(req, hideStatusBar, hideSystemNavigation) { openInAppRequest = null }
                     }
                     ConfirmDialogHost(confirmDialogConfig, hideStatusBar, hideSystemNavigation) { confirmDialogConfig = null }
                     ModaFoxSnackbarHost(snackbarHostState)
@@ -458,6 +476,12 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
         val open = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             .setClass(this, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .apply {
+                if (callerPackage != null) {
+                    putExtra(MainActivity.EXTRA_INTERNAL_TOKEN, MainActivity.INTERNAL_LAUNCH_TOKEN)
+                    putExtra(MainActivity.EXTRA_CALLING_PACKAGE, callerPackage)
+                }
+            }
         runQuietly { startActivity(open) }
     }
 
@@ -752,6 +776,8 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
     override fun onDestroy() {
         previousActiveExtSession = null
         jsDialogRequest?.cancel()
+        openInAppRequest?.onReplaced?.invoke()
+        openInAppRequest = null
         loginSaveRequest?.onDismiss?.invoke()
         loginSaveRequest = null
         loginSelectRequest?.onDismiss?.invoke()
