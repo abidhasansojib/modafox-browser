@@ -820,9 +820,7 @@
     <string name="image_open_incognito">इमेज गुप्त टैब में खोलें</string>
     <string name="image_open_in_normal_tab">इमेज सामान्य टैब में खोलें</string>
     <string name="image_open_in_current_tab">इमेज इसी टैब में खोलें</string>
-    <string name="image_preview">इमेज की झलक देखें</string>
     <string name="image_copy">इमेज कॉपी करें</string>
-    <string name="image_download">इमेज डाउनलोड करें</string>
     <string name="image_share">इमेज शेयर करें</string>
     <string name="image_copied">इमेज क्लिपबोर्ड पर कॉपी हो गई</string>
     <string name="image_copy_failed">इमेज कॉपी नहीं हो सकी</string>
@@ -836,7 +834,6 @@
     <string name="open_in_incognito_tabs">गुप्त टैब में खोलें</string>
     <string name="bookmarks_open_all_in_new_tabs">सभी को नए टैब में खोलें</string>
     <string name="link_open_in_normal_tab">सामान्य टैब में खोलें</string>
-    <string name="link_preview_page">पेज की झलक देखें</string>
     <string name="preview_link_open_in_current_tab">इसी टैब में खोलें</string>
     <string name="link_copy_address">लिंक का पता कॉपी करें</string>
     <string name="link_copy_text">लिंक का टेक्स्ट कॉपी करें</string>

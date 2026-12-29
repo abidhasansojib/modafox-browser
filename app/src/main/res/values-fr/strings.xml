@@ -804,9 +804,7 @@
     <string name="image_open_incognito">Ouvrir l\'image en navigation privée</string>
     <string name="image_open_in_normal_tab">Ouvrir l\'image dans un onglet normal</string>
     <string name="image_open_in_current_tab">Ouvrir l\'image dans l\'onglet actuel</string>
-    <string name="image_preview">Aperçu de l\'image</string>
     <string name="image_copy">Copier l\'image</string>
-    <string name="image_download">Télécharger l\'image</string>
     <string name="image_share">Partager l\'image</string>
     <string name="image_copied">Image copiée dans le presse-papiers</string>
     <string name="image_copy_failed">Échec de la copie de l\'image</string>
@@ -819,7 +817,6 @@
     <string name="open_in_incognito_tabs">Ouvrir dans des onglets privés</string>
     <string name="bookmarks_open_all_in_new_tabs">Tout ouvrir dans de nouveaux onglets</string>
     <string name="link_open_in_normal_tab">Ouvrir dans un onglet normal</string>
-    <string name="link_preview_page">Aperçu de la page</string>
     <string name="preview_link_open_in_current_tab">Ouvrir dans l\'onglet actuel</string>
     <string name="link_copy_address">Copier l\'adresse du lien</string>
     <string name="link_copy_text">Copier le texte du lien</string>

@@ -798,9 +798,7 @@
     <string name="image_open_incognito">在无痕标签页中打开图片</string>
     <string name="image_open_in_normal_tab">在普通标签页中打开图片</string>
     <string name="image_open_in_current_tab">在当前标签页中打开图片</string>
-    <string name="image_preview">预览图片</string>
     <string name="image_copy">复制图片</string>
-    <string name="image_download">下载图片</string>
     <string name="image_share">分享图片</string>
     <string name="image_copied">已复制到剪贴板</string>
     <string name="image_copy_failed">复制图片失败</string>
@@ -813,7 +811,6 @@
     <string name="open_in_incognito_tabs">在无痕标签页中打开全部</string>
     <string name="bookmarks_open_all_in_new_tabs">在新标签页中全部打开</string>
     <string name="link_open_in_normal_tab">在普通标签页中打开</string>
-    <string name="link_preview_page">预览网页</string>
     <string name="preview_link_open_in_current_tab">在当前标签页中打开</string>
     <string name="link_copy_address">复制链接地址</string>
     <string name="link_copy_text">复制链接文字</string>

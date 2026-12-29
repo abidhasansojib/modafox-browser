@@ -798,9 +798,7 @@
     <string name="image_open_incognito">Mở ảnh ở chế độ ẩn danh</string>
     <string name="image_open_in_normal_tab">Mở ảnh trong thẻ thường</string>
     <string name="image_open_in_current_tab">Mở ảnh trong thẻ hiện tại</string>
-    <string name="image_preview">Xem trước ảnh</string>
     <string name="image_copy">Sao chép ảnh</string>
-    <string name="image_download">Tải ảnh xuống</string>
     <string name="image_share">Chia sẻ ảnh</string>
     <string name="image_copied">Đã sao chép ảnh vào bộ nhớ tạm</string>
     <string name="image_copy_failed">Sao chép ảnh thất bại</string>
@@ -813,7 +811,6 @@
     <string name="open_in_incognito_tabs">Mở trong các thẻ ẩn danh</string>
     <string name="bookmarks_open_all_in_new_tabs">Mở tất cả trong các thẻ mới</string>
     <string name="link_open_in_normal_tab">Mở trong thẻ thường</string>
-    <string name="link_preview_page">Xem trước trang</string>
     <string name="preview_link_open_in_current_tab">Mở trong thẻ hiện tại</string>
     <string name="link_copy_address">Sao chép địa chỉ liên kết</string>
     <string name="link_copy_text">Sao chép văn bản liên kết</string>

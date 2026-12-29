@@ -993,9 +993,7 @@
     <string name="image_open_incognito">Open image in incognito</string>
     <string name="image_open_in_normal_tab">Open image in normal tab</string>
     <string name="image_open_in_current_tab">Open image in current tab</string>
-    <string name="image_preview">Preview image</string>
     <string name="image_copy">Copy image</string>
-    <string name="image_download">Download image</string>
     <string name="image_share">Share image</string>
     <string name="image_copied">Image copied to clipboard</string>
     <string name="image_copy_failed">Failed to copy image</string>
@@ -1009,7 +1007,6 @@
     <string name="open_in_incognito_tabs">Open in incognito tabs</string>
     <string name="bookmarks_open_all_in_new_tabs">Open all in new tabs</string>
     <string name="link_open_in_normal_tab">Open in normal tab</string>
-    <string name="link_preview_page">Preview page</string>
     <string name="preview_link_open_in_current_tab">Open in current tab</string>
     <string name="link_copy_address">Copy link address</string>
     <string name="link_copy_text">Copy link text</string>
@@ -2074,7 +2071,6 @@
     <string name="video_player_up_next">Next: %1$s</string>
     <string name="video_player_switching_next">Next · %1$s</string>
     <string name="video_player_switching_previous">Previous · %1$s</string>
-    <string name="video_player_time" translatable="false">%1$s / %2$s</string>
     <string name="video_player_fit_16_9" translatable="false">16:9</string>
     <string name="video_player_fit_4_3" translatable="false">4:3</string>
     <string name="video_player_quality">Quality</string>

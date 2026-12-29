@@ -804,9 +804,7 @@
     <string name="image_open_incognito">Bild im Inkognito-Modus öffnen</string>
     <string name="image_open_in_normal_tab">Bild in normalem Tab öffnen</string>
     <string name="image_open_in_current_tab">Bild im aktuellen Tab öffnen</string>
-    <string name="image_preview">Bildvorschau</string>
     <string name="image_copy">Bild kopieren</string>
-    <string name="image_download">Bild herunterladen</string>
     <string name="image_share">Bild teilen</string>
     <string name="image_copied">Bild in die Zwischenablage kopiert</string>
     <string name="image_copy_failed">Das Bild konnte nicht kopiert werden</string>
@@ -819,7 +817,6 @@
     <string name="open_in_incognito_tabs">In Inkognito-Tabs öffnen</string>
     <string name="bookmarks_open_all_in_new_tabs">Alle in neuen Tabs öffnen</string>
     <string name="link_open_in_normal_tab">In normalem Tab öffnen</string>
-    <string name="link_preview_page">Seitenvorschau</string>
     <string name="preview_link_open_in_current_tab">Im aktuellen Tab öffnen</string>
     <string name="link_copy_address">Linkadresse kopieren</string>
     <string name="link_copy_text">Linktext kopieren</string>

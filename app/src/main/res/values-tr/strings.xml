@@ -970,9 +970,7 @@
     <string name="image_open_incognito">Resmi gizli sekmede aç</string>
     <string name="image_open_in_normal_tab">Resmi normal sekmede aç</string>
     <string name="image_open_in_current_tab">Resmi geçerli sekmede aç</string>
-    <string name="image_preview">Resmi önizle</string>
     <string name="image_copy">Resmi kopyala</string>
-    <string name="image_download">Resmi indir</string>
     <string name="image_share">Resmi paylaş</string>
     <string name="image_copied">Resim panoya kopyalandı</string>
     <string name="image_copy_failed">Resim kopyalanamadı</string>
@@ -985,7 +983,6 @@
     <string name="open_in_incognito_tabs">Gizli sekmelerde aç</string>
     <string name="bookmarks_open_all_in_new_tabs">Tümünü yeni sekmelerde aç</string>
     <string name="link_open_in_normal_tab">Normal sekmede aç</string>
-    <string name="link_preview_page">Sayfayı önizle</string>
     <string name="preview_link_open_in_current_tab">Geçerli sekmede aç</string>
     <string name="link_copy_address">Bağlantı adresini kopyala</string>
     <string name="link_copy_text">Bağlantı metnini kopyala</string>

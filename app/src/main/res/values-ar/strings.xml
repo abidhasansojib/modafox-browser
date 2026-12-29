@@ -828,9 +828,7 @@
     <string name="image_open_incognito">فتح الصورة في التصفح المتخفي</string>
     <string name="image_open_in_normal_tab">فتح الصورة في علامة تبويب عادية</string>
     <string name="image_open_in_current_tab">فتح الصورة في علامة التبويب الحالية</string>
-    <string name="image_preview">معاينة الصورة</string>
     <string name="image_copy">نسخ الصورة</string>
-    <string name="image_download">تنزيل الصورة</string>
     <string name="image_share">مشاركة الصورة</string>
     <string name="image_copied">تم نسخ الصورة إلى الحافظة</string>
     <string name="image_copy_failed">فشل نسخ الصورة</string>
@@ -843,7 +841,6 @@
     <string name="open_in_incognito_tabs">فتح في علامات تبويب متخفية</string>
     <string name="bookmarks_open_all_in_new_tabs">فتح الكل في علامات تبويب جديدة</string>
     <string name="link_open_in_normal_tab">فتح في علامة تبويب عادية</string>
-    <string name="link_preview_page">معاينة الصفحة</string>
     <string name="preview_link_open_in_current_tab">فتح في علامة التبويب الحالية</string>
     <string name="link_copy_address">نسخ عنوان الرابط</string>
     <string name="link_copy_text">نسخ نص الرابط</string>

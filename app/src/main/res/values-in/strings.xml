@@ -814,9 +814,7 @@
     <string name="image_open_incognito">Buka gambar di tab Samaran</string>
     <string name="image_open_in_normal_tab">Buka gambar di tab biasa</string>
     <string name="image_open_in_current_tab">Buka gambar di tab ini</string>
-    <string name="image_preview">Pratinjau gambar</string>
     <string name="image_copy">Salin gambar</string>
-    <string name="image_download">Download gambar</string>
     <string name="image_share">Bagikan gambar</string>
     <string name="image_copied">Gambar disalin ke papan klip</string>
     <string name="image_copy_failed">Gagal menyalin gambar</string>
@@ -830,7 +828,6 @@
     <string name="open_in_incognito_tabs">Buka di tab Samaran</string>
     <string name="bookmarks_open_all_in_new_tabs">Buka semua di tab baru</string>
     <string name="link_open_in_normal_tab">Buka di tab biasa</string>
-    <string name="link_preview_page">Pratinjau halaman</string>
     <string name="preview_link_open_in_current_tab">Buka di tab ini</string>
     <string name="link_copy_address">Salin alamat link</string>
     <string name="link_copy_text">Salin teks link</string>

@@ -820,9 +820,7 @@
     <string name="image_open_incognito">Buksan ang larawan sa incognito</string>
     <string name="image_open_in_normal_tab">Buksan ang larawan sa normal na tab</string>
     <string name="image_open_in_current_tab">Buksan ang larawan sa kasalukuyang tab</string>
-    <string name="image_preview">I-preview ang larawan</string>
     <string name="image_copy">Kopyahin ang larawan</string>
-    <string name="image_download">I-download ang larawan</string>
     <string name="image_share">Ibahagi ang larawan</string>
     <string name="image_copied">Nakopya ang larawan sa clipboard</string>
     <string name="image_copy_failed">Nabigong kopyahin ang larawan</string>
@@ -836,7 +834,6 @@
     <string name="open_in_incognito_tabs">Buksan sa mga incognito tab</string>
     <string name="bookmarks_open_all_in_new_tabs">Buksan lahat sa mga bagong tab</string>
     <string name="link_open_in_normal_tab">Buksan sa normal na tab</string>
-    <string name="link_preview_page">I-preview ang pahina</string>
     <string name="preview_link_open_in_current_tab">Buksan sa kasalukuyang tab</string>
     <string name="link_copy_address">Kopyahin ang address ng link</string>
     <string name="link_copy_text">Kopyahin ang text ng link</string>

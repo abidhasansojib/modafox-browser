@@ -1,7 +1,5 @@
 package org.modafox.browser.ui
 
-import android.util.TypedValue
-import android.widget.TextView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -38,25 +36,17 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import io.noties.markwon.AbstractMarkwonPlugin
-import io.noties.markwon.Markwon
-import io.noties.markwon.core.MarkwonTheme
 import org.modafox.browser.R
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
@@ -67,8 +57,6 @@ private fun DocumentViewerContent(
     onOpenExternal: (() -> Unit)?
 ) {
     val colors = LocalModaFoxColors.current
-    val context = LocalContext.current
-    val density = LocalDensity.current
 
     when {
         state.isLoading -> Box(
@@ -159,36 +147,6 @@ private fun DocumentViewerContent(
         }
 
         else -> {
-            val onSurfaceArgb = colors.onSurface.toArgb()
-            val linkArgb = colors.primary.toArgb()
-            val dividerArgb = colors.divider.toArgb()
-            val codeBgArgb = colors.surfaceVariant.toArgb()
-            val codeBlockMarginPx = with(density) { 12.dp.roundToPx() }
-            val headingBreakPx = with(density) { 1.dp.roundToPx() }
-            val quoteWidthPx = with(density) { 3.dp.roundToPx() }
-
-            val markwon = remember(context, linkArgb, dividerArgb, codeBgArgb, onSurfaceArgb) {
-                Markwon.builder(context)
-                    .usePlugin(object : AbstractMarkwonPlugin() {
-                        override fun configureTheme(builder: MarkwonTheme.Builder) {
-                            builder
-                                .linkColor(linkArgb)
-                                .listItemColor(linkArgb)
-                                .blockQuoteColor(linkArgb)
-                                .blockQuoteWidth(quoteWidthPx)
-                                .headingBreakColor(dividerArgb)
-                                .headingBreakHeight(headingBreakPx)
-                                .thematicBreakColor(dividerArgb)
-                                .codeBackgroundColor(codeBgArgb)
-                                .codeTextColor(onSurfaceArgb)
-                                .codeBlockBackgroundColor(codeBgArgb)
-                                .codeBlockTextColor(onSurfaceArgb)
-                                .codeBlockMargin(codeBlockMarginPx)
-                        }
-                    })
-                    .build()
-            }
-
             val markdown = state.markdown.orEmpty()
 
             Box(
@@ -205,25 +163,12 @@ private fun DocumentViewerContent(
                     border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.45f)),
                     modifier = Modifier.widthIn(max = 680.dp).fillMaxWidth()
                 ) {
-                    AndroidView(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
-                        factory = { ctx ->
-                            TextView(ctx).apply {
-                                setTextColor(onSurfaceArgb)
-                                setLinkTextColor(linkArgb)
-                                setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-                                setLineSpacing(0f, 1.42f)
-                                setTextIsSelectable(true)
-                            }
-                        },
-                        update = { tv ->
-                            tv.setTextColor(onSurfaceArgb)
-                            tv.setLinkTextColor(linkArgb)
-                            if (tv.tag != markdown) {
-                                tv.tag = markdown
-                                markwon.setMarkdown(tv, markdown)
-                            }
-                        }
+                    ComposeMarkdown(
+                        markdown = markdown,
+                        bodyFontSize = 14.sp,
+                        lineHeight = 20.sp,
+                        selectable = true,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 18.dp)
                     )
                 }
             }

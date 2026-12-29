@@ -42,6 +42,5 @@
 -keep class okhttp3.** { *; }
 -keep class okio.** { *; }
 
-# AndroidSVG & Markwon optional GIF dependency
+# AndroidSVG
 -keep public class com.caverock.androidsvg.** { *; }
--dontwarn pl.droidsonroids.gif.**

@@ -832,9 +832,7 @@
     <string name="image_open_incognito">Открыть изображение в инкогнито</string>
     <string name="image_open_in_normal_tab">Открыть изображение в обычной вкладке</string>
     <string name="image_open_in_current_tab">Открыть изображение в текущей вкладке</string>
-    <string name="image_preview">Просмотреть изображение</string>
     <string name="image_copy">Скопировать изображение</string>
-    <string name="image_download">Скачать изображение</string>
     <string name="image_share">Поделиться изображением</string>
     <string name="image_copied">Изображение скопировано в буфер обмена</string>
     <string name="image_copy_failed">Не удалось скопировать изображение</string>
@@ -848,7 +846,6 @@
     <string name="open_in_incognito_tabs">Открыть во вкладках инкогнито</string>
     <string name="bookmarks_open_all_in_new_tabs">Открыть все в новых вкладках</string>
     <string name="link_open_in_normal_tab">Открыть в обычной вкладке</string>
-    <string name="link_preview_page">Просмотреть страницу</string>
     <string name="preview_link_open_in_current_tab">Открыть в текущей вкладке</string>
     <string name="link_copy_address">Скопировать адрес ссылки</string>
     <string name="link_copy_text">Скопировать текст ссылки</string>
