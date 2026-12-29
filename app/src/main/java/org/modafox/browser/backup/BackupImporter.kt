@@ -13,6 +13,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import org.modafox.browser.autofill.AddressDraft
+import org.modafox.browser.autofill.AutofillRepository
+import org.modafox.browser.autofill.AutofillVaultStorage
+import org.modafox.browser.autofill.CreditCardDraft
 import org.modafox.browser.bookmarks.BookmarkDatabase
 import org.modafox.browser.browser.home.HomeTileStore
 import org.modafox.browser.browser.home.homepageImageDir
@@ -20,8 +24,12 @@ import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.extensions.ModaFoxExtensions
 import org.modafox.browser.history.SearchHistoryDatabase
+import org.modafox.browser.passwords.LoginDraft
+import org.modafox.browser.passwords.PasswordRepository
+import org.modafox.browser.passwords.PasswordVaultStorage
 import org.modafox.browser.privacy.PrivacyPrefs
 import org.modafox.browser.profiles.ProfileDatabase
+import org.modafox.browser.profiles.ProfileRepository
 import org.modafox.browser.profiles.WebProfiles
 import org.modafox.browser.settings.sitepermissions.SitePermissionDatabase
 import org.modafox.browser.shortcuts.ShortcutDatabase
@@ -155,6 +163,9 @@ internal object BackupImporter {
             sitePermissions = countsJson.optInt("sitePermissions", 0),
             shortcuts = countsJson.optInt("shortcuts", 0),
             extensions = countsJson.optInt("extensions", 0),
+            passwords = countsJson.optInt("passwords", 0),
+            creditCards = countsJson.optInt("creditCards", 0),
+            addresses = countsJson.optInt("addresses", 0),
             hasSettings = countsJson.optBoolean("hasSettings", entries.containsKey("settings.json"))
         )
         val extensions = parseExtensions(entries["extensions.json"])
@@ -171,7 +182,7 @@ internal object BackupImporter {
         )
     }
 
-    fun restore(
+    suspend fun restore(
         context: Context,
         preview: BackupPreview,
         selection: BackupSelection,
@@ -187,9 +198,12 @@ internal object BackupImporter {
         var tabsRestored = 0
         var profilesRestored = 0
         var permissionsRestored = 0
+        var passwordsRestored = 0
+        var creditCardsRestored = 0
+        var addressesRestored = 0
         var settingsRestored = false
 
-        // Restore profiles first so foreign profile references (bookmarks, tabs, permissions) exist cleanly.
+        // Restore profiles first so foreign profile references (bookmarks, tabs, permissions, vaults) exist cleanly.
         if (selection.profilesAndPermissions) {
             entries["profiles.json"]?.let { profilesRestored = restoreProfiles(appContext, it, replace) }
             entries["site_permissions.json"]?.let { permissionsRestored = restoreSitePermissions(appContext, it, replace) }
@@ -206,6 +220,15 @@ internal object BackupImporter {
         }
         if (selection.tabs) {
             entries["tabs.json"]?.let { tabsRestored = restoreTabs(appContext, it, replace) }
+        }
+        if (selection.passwords) {
+            entries["passwords.json"]?.let { passwordsRestored = restorePasswords(appContext, it, replace) }
+        }
+        if (selection.creditCards) {
+            entries["credit_cards.json"]?.let { creditCardsRestored = restoreCreditCards(appContext, it, replace) }
+        }
+        if (selection.addresses) {
+            entries["addresses.json"]?.let { addressesRestored = restoreAddresses(appContext, it, replace) }
         }
         if (selection.settings) {
             entries["settings.json"]?.let {
@@ -243,6 +266,9 @@ internal object BackupImporter {
             tabsRestored = tabsRestored,
             profilesRestored = profilesRestored,
             permissionsRestored = permissionsRestored,
+            passwordsRestored = passwordsRestored,
+            creditCardsRestored = creditCardsRestored,
+            addressesRestored = addressesRestored,
             settingsRestored = settingsRestored,
             missingExtensions = missingExtensions,
             needsRestart = needsRestart
@@ -960,6 +986,129 @@ internal object BackupImporter {
         editor.putBoolean("setup_complete", true)
         editor.commit()
         PrivacyPrefs.applyGeckoPrefs(context)
+    }
+
+    private fun nonTemporaryProfileIds(context: Context): Set<String> = buildSet {
+        add(WebProfiles.DEFAULT_ID)
+        ProfileRepository.all(context).filterNot { it.temporary }.forEach { add(it.id) }
+    }
+
+    private suspend fun restorePasswords(context: Context, bytes: ByteArray, replace: Boolean): Int {
+        val root = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull() ?: return 0
+        val loginsArr = root.optJSONArray("logins") ?: JSONArray()
+        val neverSaveArr = root.optJSONArray("neverSave") ?: JSONArray()
+        val knownProfiles = nonTemporaryProfileIds(context)
+        if (replace) {
+            for (pid in knownProfiles) {
+                val existing = runCatching { PasswordRepository.list(context, pid) }.getOrDefault(emptyList())
+                if (existing.isNotEmpty()) {
+                    PasswordRepository.deleteMany(context, existing.map { it.id }, pid)
+                }
+                PasswordVaultStorage.clearNeverSaveOrigins(context, pid)
+            }
+        }
+        var restored = 0
+        for (i in 0 until loginsArr.length()) {
+            val item = loginsArr.optJSONObject(i) ?: continue
+            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
+            val pid = if (rawPid in knownProfiles) rawPid else WebProfiles.DEFAULT_ID
+            val origin = item.optString("origin", "").trim()
+            val password = item.optString("password", "")
+            if (!isAllowedUrl(origin) || password.isEmpty()) continue
+            val draft = LoginDraft(
+                origin = origin,
+                username = item.optString("username", ""),
+                password = password,
+                formActionOrigin = item.optString("formActionOrigin", "").takeIf { it.isNotBlank() && isAllowedUrl(it) },
+                httpRealm = item.optString("httpRealm", "").takeIf { it.isNotBlank() }
+            )
+            if (PasswordRepository.addOrUpdate(context, draft, pid).isSuccess) {
+                restored++
+            }
+        }
+        for (i in 0 until neverSaveArr.length()) {
+            val item = neverSaveArr.optJSONObject(i) ?: continue
+            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
+            val pid = if (rawPid in knownProfiles) rawPid else WebProfiles.DEFAULT_ID
+            val origin = item.optString("origin", "").trim()
+            if (isAllowedUrl(origin)) {
+                PasswordRepository.addNeverSaveOrigin(context, origin, pid)
+            }
+        }
+        return restored
+    }
+
+    private suspend fun restoreCreditCards(context: Context, bytes: ByteArray, replace: Boolean): Int {
+        val root = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull() ?: return 0
+        val cardsArr = root.optJSONArray("creditCards") ?: JSONArray()
+        val knownProfiles = nonTemporaryProfileIds(context)
+        if (replace) {
+            for (pid in knownProfiles) {
+                val existing = runCatching { AutofillRepository.listCreditCards(context, pid) }.getOrDefault(emptyList())
+                for (card in existing) {
+                    AutofillRepository.deleteCreditCard(context, card.guid, pid)
+                }
+            }
+        }
+        var restored = 0
+        for (i in 0 until cardsArr.length()) {
+            val item = cardsArr.optJSONObject(i) ?: continue
+            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
+            val pid = if (rawPid in knownProfiles) rawPid else WebProfiles.DEFAULT_ID
+            val number = AutofillVaultStorage.normalizeCardNumber(item.optString("cardNumber", ""))
+            if (number.length !in 12..19) continue
+            val expMonth = item.optLong("expMonth", 0L).coerceIn(1L, 12L)
+            val expYear = AutofillVaultStorage.normalizeExpiryYear(item.optLong("expYear", 0L))
+            if (expYear !in 2000L..2150L) continue
+            val draft = CreditCardDraft(
+                billingName = item.optString("billingName", "").trim(),
+                cardNumber = number,
+                expMonth = expMonth,
+                expYear = expYear,
+                cardType = item.optString("cardType", "").trim()
+            )
+            if (AutofillRepository.addOrUpdateCreditCard(context, draft, pid).isSuccess) {
+                restored++
+            }
+        }
+        return restored
+    }
+
+    private suspend fun restoreAddresses(context: Context, bytes: ByteArray, replace: Boolean): Int {
+        val root = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull() ?: return 0
+        val addressesArr = root.optJSONArray("addresses") ?: JSONArray()
+        val knownProfiles = nonTemporaryProfileIds(context)
+        if (replace) {
+            for (pid in knownProfiles) {
+                val existing = runCatching { AutofillRepository.listAddresses(context, pid) }.getOrDefault(emptyList())
+                for (addr in existing) {
+                    AutofillRepository.deleteAddress(context, addr.guid, pid)
+                }
+            }
+        }
+        var restored = 0
+        for (i in 0 until addressesArr.length()) {
+            val item = addressesArr.optJSONObject(i) ?: continue
+            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
+            val pid = if (rawPid in knownProfiles) rawPid else WebProfiles.DEFAULT_ID
+            val draft = AddressDraft(
+                name = item.optString("name", "").trim(),
+                organization = item.optString("organization", "").trim(),
+                streetAddress = item.optString("streetAddress", "").trim(),
+                addressLevel3 = item.optString("addressLevel3", "").trim(),
+                addressLevel2 = item.optString("addressLevel2", "").trim(),
+                addressLevel1 = item.optString("addressLevel1", "").trim(),
+                postalCode = item.optString("postalCode", "").trim(),
+                country = item.optString("country", "").trim(),
+                tel = item.optString("tel", "").trim(),
+                email = item.optString("email", "").trim()
+            )
+            if (!draft.hasContent()) continue
+            if (AutofillRepository.addOrUpdateAddress(context, draft, pid).isSuccess) {
+                restored++
+            }
+        }
+        return restored
     }
 
     private fun writeAtomic(target: File, content: String) {

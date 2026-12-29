@@ -2266,9 +2266,11 @@
     <string name="backup_item_extensions">एक्सटेंशन सूची</string>
     <string name="backup_encrypt_title">पासवर्ड से एन्क्रिप्ट करें</string>
     <string name="backup_encrypt_summary">बैकअप फ़ाइल को AES-256 एन्क्रिप्शन से सुरक्षित रखें</string>
+    <string name="backup_encrypt_required_summary">पासवर्ड या भुगतान विधियों का बैकअप लेते समय आवश्यक</string>
+    <string name="backup_last_exported">अंतिम बैकअप · %s</string>
     <string name="backup_password_hint">पासवर्ड</string>
     <string name="backup_password_confirm_hint">पासवर्ड की पुष्टि करें</string>
-    <string name="backup_password_too_short">कम से कम 4 अक्षर उपयोग करें</string>
+    <string name="backup_password_too_short">कम से कम 8 अक्षर उपयोग करें</string>
     <string name="backup_password_mismatch">पासवर्ड मेल नहीं खाते</string>
     <string name="backup_export_button">बैकअप एक्सपोर्ट करें (.modafox)</string>
     <string name="backup_export_success">बैकअप सफलतापूर्वक एक्सपोर्ट हो गया</string>
