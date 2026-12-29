@@ -34,18 +34,19 @@ class CustomTabLauncherActivity : Activity() {
     }
 
     private fun extractCallerPackage(source: Intent): String? {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            val launchedFrom = launchedFromPackage
-                ?.takeIf { it.isNotBlank() && !it.equals(packageName, ignoreCase = true) }
-            if (launchedFrom != null) return launchedFrom
+        val launchedFrom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            launchedFromPackage
+        } else {
+            null
         }
-        val fromReferrer = referrer
-            ?.takeIf { it.scheme.equals("android-app", ignoreCase = true) }
-            ?.host
-            ?.takeIf { it.isNotBlank() && !it.equals(packageName, ignoreCase = true) }
-        if (fromReferrer != null) return fromReferrer
-        return source.getStringExtra(Browser.EXTRA_APPLICATION_ID)
-            ?.takeIf { it.isNotBlank() && !it.equals(packageName, ignoreCase = true) }
+        val ref = referrer
+        return org.modafox.browser.browser.webview.ExternalLinkRoutingPolicy.extractCallerPackage(
+            ownPackage = packageName,
+            launchedFromPackage = launchedFrom,
+            referrerScheme = ref?.scheme,
+            referrerHost = ref?.host,
+            extraApplicationId = source.getStringExtra(Browser.EXTRA_APPLICATION_ID)
+        )
     }
 
     private companion object {

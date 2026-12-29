@@ -118,16 +118,8 @@ class ModaFoxWebViewClient(
         initialExternalUrl = null
     }
 
-    private fun isSameInitialPath(initialUrl: String?, uri: Uri?): Boolean {
-        if (initialUrl.isNullOrBlank() || uri == null) return false
-        val initialUri = runCatching { Uri.parse(initialUrl) }.getOrNull() ?: return false
-        val initialHost = initialUri.host?.lowercase()?.removePrefix("www.") ?: return false
-        val targetHost = uri.host?.lowercase()?.removePrefix("www.") ?: return false
-        if (initialHost != targetHost) return false
-        val initialPath = initialUri.path.orEmpty().trimEnd('/')
-        val targetPath = uri.path.orEmpty().trimEnd('/')
-        return initialPath == targetPath
-    }
+    private fun isSameInitialPath(initialUrl: String?, uri: Uri?): Boolean =
+        ExternalLinkRoutingPolicy.isSameInitialPath(initialUrl, uri?.host, uri?.path)
 
     fun onPageStarted(view: ModaFoxWebView, url: String) {
         val parsed = runCatching { Uri.parse(url) }.getOrNull()
@@ -285,13 +277,15 @@ class ModaFoxWebViewClient(
         onStayHereFallback: (() -> Unit)? = null
     ) {
         val storedMode = resolveOpenInAppMode(activity, pageHost)
-        val effectiveMode = when {
-            storedMode == SitePermissionDatabase.STATE_STAY && onStayHereFallback != null -> SitePermissionDatabase.STATE_STAY
-            storedMode == SitePermissionDatabase.STATE_STAY && matchesPageHostApp(activity, pageHost, matches) -> SitePermissionDatabase.STATE_STAY
-            storedMode == SitePermissionDatabase.STATE_STAY -> SitePermissionDatabase.STATE_ASK
-            storedMode == SitePermissionDatabase.STATE_OPEN && !forcePrompt && matches.size == 1 -> SitePermissionDatabase.STATE_OPEN
-            else -> SitePermissionDatabase.STATE_ASK
-        }
+        val effectiveMode = ExternalLinkRoutingPolicy.resolveExternalPromptMode(
+            storedMode = storedMode,
+            hasStayFallback = onStayHereFallback != null,
+            matchesPageHostApp = storedMode == SitePermissionDatabase.STATE_STAY &&
+                onStayHereFallback == null &&
+                matchesPageHostApp(activity, pageHost, matches),
+            forcePrompt = forcePrompt,
+            matchCount = matches.size
+        )
         when (effectiveMode) {
             SitePermissionDatabase.STATE_OPEN -> {
                 val pkg = matches[0].activityInfo.packageName
@@ -362,12 +356,8 @@ class ModaFoxWebViewClient(
         }
     }
 
-    private fun extractHttpFallbackUrl(intent: Intent): String? {
-        val raw = intent.getStringExtra("browser_fallback_url")?.trim().orEmpty()
-        if (raw.isEmpty()) return null
-        val scheme = runCatching { Uri.parse(raw).scheme?.lowercase() }.getOrNull()
-        return if (scheme == "http" || scheme == "https") raw else null
-    }
+    private fun extractHttpFallbackUrl(intent: Intent): String? =
+        ExternalLinkRoutingPolicy.extractValidHttpFallbackUrl(intent.getStringExtra("browser_fallback_url"))
 
     private fun sanitizeExternalIntent(intent: Intent, ownPackage: String): Boolean {
         val action = intent.action
@@ -460,10 +450,16 @@ class ModaFoxWebViewClient(
                 return true
             }
 
-            val allowedTrigger = hasUserGesture || isRedirect || isCustomTab || view.hasRecentUserInteraction()
             val pageHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
             val declineKey = "intent|${pageHost.orEmpty().lowercase()}|${matches.first().activityInfo.packageName.lowercase()}"
-            if (!allowedTrigger || (!hasUserGesture && isTargetDeclined(declineKey))) {
+            if (!ExternalLinkRoutingPolicy.shouldAllowExternalSchemeTrigger(
+                    hasUserGesture = hasUserGesture,
+                    isRedirect = isRedirect,
+                    isCustomTab = isCustomTab,
+                    hasRecentUserInteraction = view.hasRecentUserInteraction(),
+                    isDeclined = isTargetDeclined(declineKey)
+                )
+            ) {
                 if (fallbackUrl != null) {
                     suppressInitialOpenInApp(fallbackUrl)
                     view.loadUrlDeferred(fallbackUrl)
@@ -529,12 +525,16 @@ class ModaFoxWebViewClient(
             return true
         }
 
-        val allowedTrigger = hasUserGesture || isRedirect || isCustomTab || view.hasRecentUserInteraction()
-        if (!allowedTrigger) return true
-
         val pageHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
         val declineKey = "scheme|${pageHost.orEmpty().lowercase()}|${uri.scheme.orEmpty().lowercase()}"
-        if (!hasUserGesture && isTargetDeclined(declineKey)) return true
+        if (!ExternalLinkRoutingPolicy.shouldAllowExternalSchemeTrigger(
+                hasUserGesture = hasUserGesture,
+                isRedirect = isRedirect,
+                isCustomTab = isCustomTab,
+                hasRecentUserInteraction = view.hasRecentUserInteraction(),
+                isDeclined = isTargetDeclined(declineKey)
+            )
+        ) return true
 
         val sourceHost = pageHost
             ?: uri.scheme
@@ -622,19 +622,22 @@ class ModaFoxWebViewClient(
 
         val activity = context as? android.app.Activity ?: return false
         val currentHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
-        val isSameSite = !currentHost.isNullOrEmpty() && !uri.host.isNullOrEmpty() &&
-            registeredDomain(currentHost).equals(registeredDomain(uri.host!!), ignoreCase = true)
+        val isSameSite = ExternalLinkRoutingPolicy.isSameSite(currentHost, uri.host)
 
         val callerPkg = externalCallerPackage
         val callerMatch = if (!force && callerPkg != null) {
             appMatches.firstOrNull { it.activityInfo.packageName.equals(callerPkg, ignoreCase = true) }
         } else null
         if (callerMatch != null) {
-            val isCrossSiteReturn = !currentHost.isNullOrEmpty() && !isSameSite
-            val isRedirectReturn = isRedirect &&
-                !isSameInitialPath(initialExternalUrl, uri) &&
-                (view.hasRecentUserInteraction() || (!currentHost.isNullOrEmpty() && !currentHost.equals(uri.host, ignoreCase = true)))
-            if (isCrossSiteReturn || isRedirectReturn) {
+            if (ExternalLinkRoutingPolicy.shouldReturnHttpAppLinkToCaller(
+                    currentHost = currentHost,
+                    targetHost = uri.host,
+                    initialExternalUrl = initialExternalUrl,
+                    targetPath = uri.path,
+                    isRedirect = isRedirect,
+                    hasRecentUserInteraction = view.hasRecentUserInteraction()
+                )
+            ) {
                 val targetPkg = callerMatch.activityInfo.packageName
                 val directIntent = Intent(Intent.ACTION_VIEW, uri)
                     .addCategory(Intent.CATEGORY_BROWSABLE)
@@ -647,19 +650,25 @@ class ModaFoxWebViewClient(
             }
         }
 
-        if (!force) {
-            val allowedTrigger = hasUserGesture || isDirectNavigation || view.hasRecentUserInteraction()
-            if (!allowedTrigger) return false
-            if (!isDirectNavigation && isSameSite) return false
-            if (isInCooldown(host)) return false
-        }
+        if (!ExternalLinkRoutingPolicy.shouldAllowHttpAppLinkNavigation(
+                force = force,
+                hasUserGesture = hasUserGesture,
+                isDirectNavigation = isDirectNavigation,
+                hasRecentUserInteraction = view.hasRecentUserInteraction(),
+                isSameSite = isSameSite,
+                inCooldown = isInCooldown(host)
+            )
+        ) return false
 
         val mode = if (force) SitePermissionActivity.PREF_VALUE_ASK else resolveOpenInAppMode(context, uri.host)
         if (mode == SitePermissionDatabase.STATE_STAY) return false
 
-        val canAutoOpen = mode == SitePermissionDatabase.STATE_OPEN &&
-            appMatches.size == 1 &&
-            (hasUserGesture || isDirectNavigation)
+        val canAutoOpen = ExternalLinkRoutingPolicy.canAutoOpenHttpAppLink(
+            mode = mode,
+            matchCount = appMatches.size,
+            hasUserGesture = hasUserGesture,
+            isDirectNavigation = isDirectNavigation
+        )
         if (canAutoOpen) {
             val targetPkg = appMatches[0].activityInfo.packageName
             val directIntent = Intent(Intent.ACTION_VIEW, uri)
