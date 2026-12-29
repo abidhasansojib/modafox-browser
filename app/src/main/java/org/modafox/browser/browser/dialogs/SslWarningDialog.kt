@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogPrimaryButton
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
 class SslWarningRequest(
@@ -65,7 +68,11 @@ internal fun SslWarningDialog(request: SslWarningRequest, hideStatusBar: Boolean
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = { request.cancel(); onDismiss() },
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+            Row(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 TextButton(
                     onClick = { request.proceed(); onDismiss() },
                     modifier = Modifier.weight(1f, fill = false)
@@ -77,9 +84,11 @@ internal fun SslWarningDialog(request: SslWarningRequest, hideStatusBar: Boolean
                         textAlign = TextAlign.End
                     )
                 }
-                TextButton(onClick = { request.cancel(); onDismiss() }) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
+                Spacer(Modifier.width(6.dp))
+                ModaFoxDialogPrimaryButton(
+                    label = stringResource(R.string.action_cancel),
+                    onClick = { request.cancel(); onDismiss() }
+                )
             }
         }
     ) {
@@ -91,10 +100,14 @@ internal fun SslWarningDialog(request: SslWarningRequest, hideStatusBar: Boolean
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(12.dp))
-            Surface(color = colors.cardBackground, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                color = colors.colorErrorContainer.copy(alpha = 0.5f),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Text(
                     stringResource(reasonRes),
-                    color = colors.onSurface,
+                    color = colors.colorOnErrorContainer,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(14.dp)
                 )

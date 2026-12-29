@@ -1,17 +1,23 @@
 package org.modafox.browser.ui
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -45,6 +52,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 val ModaFoxDialogContentMaxHeight = 440.dp
+val ModaFoxDialogShape = RoundedCornerShape(28.dp)
 
 private val ModaFoxDialogChromeHeight = 140.dp
 
@@ -94,11 +102,50 @@ fun Modifier.scrollToSelection(scrollState: ScrollState, selected: Boolean): Mod
 }
 
 @Composable
-fun ModaFoxDialogCancelFooter(onDismiss: () -> Unit) {
+fun ModaFoxDialogPrimaryButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    isDestructive: Boolean = false
+) {
     val colors = LocalModaFoxColors.current
-    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        shape = CircleShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = if (isDestructive) colors.colorErrorContainer else colors.primary,
+            contentColor = if (isDestructive) colors.colorOnErrorContainer else colors.onPrimary,
+            disabledContainerColor = colors.onSurface.copy(alpha = 0.10f),
+            disabledContentColor = colors.onSurface.copy(alpha = 0.38f)
+        ),
+        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 9.dp),
+        modifier = modifier
+    ) {
+        Text(
+            text = label,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
+fun ModaFoxDialogCancelFooter(
+    onDismiss: () -> Unit,
+    label: String = stringResource(R.string.action_cancel)
+) {
+    val colors = LocalModaFoxColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         TextButton(onClick = onDismiss) {
-            Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
+            Text(label, color = colors.primary, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -109,20 +156,27 @@ fun ModaFoxDialogActionFooter(
     positiveLabel: String,
     onPositive: () -> Unit,
     positiveEnabled: Boolean = true,
-    cancelLabel: String = stringResource(R.string.action_cancel)
+    cancelLabel: String = stringResource(R.string.action_cancel),
+    isDestructive: Boolean = false
 ) {
     val colors = LocalModaFoxColors.current
-    Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         TextButton(onClick = onCancel) {
-            Text(cancelLabel, color = colors.primary, fontWeight = FontWeight.Medium)
+            Text(cancelLabel, color = colors.secondaryText, fontWeight = FontWeight.Medium)
         }
-        TextButton(onClick = onPositive, enabled = positiveEnabled) {
-            Text(
-                positiveLabel,
-                color = if (positiveEnabled) colors.primary else colors.secondaryText,
-                fontWeight = FontWeight.Medium
-            )
-        }
+        Spacer(Modifier.width(6.dp))
+        ModaFoxDialogPrimaryButton(
+            label = positiveLabel,
+            onClick = onPositive,
+            enabled = positiveEnabled,
+            isDestructive = isDestructive
+        )
     }
 }
 
@@ -150,17 +204,21 @@ fun ModaFoxDialog(
         BoxWithConstraints {
             val maxContentHeight = (maxHeight - ModaFoxDialogChromeHeight)
                 .coerceIn(0.dp, ModaFoxDialogContentMaxHeight)
-            Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
+            Surface(
+                shape = ModaFoxDialogShape,
+                color = colors.popupBackground
+            ) {
                 Column {
                     Text(
                         title,
                         color = colors.onSurface,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Medium,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        letterSpacing = (-0.2).sp,
                         textAlign = titleAlign,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp)
+                            .padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 10.dp)
                     )
                     Column(
                         Modifier
@@ -197,13 +255,16 @@ fun ModaFoxTitlelessDialog(
         BoxWithConstraints {
             val maxContentHeight = (maxHeight - ModaFoxDialogChromeHeight)
                 .coerceIn(0.dp, ModaFoxDialogContentMaxHeight)
-            Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
+            Surface(
+                shape = ModaFoxDialogShape,
+                color = colors.popupBackground
+            ) {
                 Column {
                     Column(
                         Modifier
                             .heightIn(max = maxContentHeight)
                             .verticalScroll(scrollState)
-                            .padding(horizontal = 8.dp, vertical = 8.dp)
+                            .padding(horizontal = 8.dp, vertical = 10.dp)
                     ) { content() }
                     footer()
                 }

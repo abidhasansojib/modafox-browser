@@ -1,5 +1,6 @@
 package org.modafox.browser.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextObfuscationMode
@@ -9,7 +10,10 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import org.modafox.browser.ui.theme.LocalModaFoxColors
+
+private val ModaFoxFieldShape = RoundedCornerShape(14.dp)
 
 @Composable
 fun ModaFoxOutlinedTextField(
@@ -32,6 +36,7 @@ fun ModaFoxOutlinedTextField(
     OutlinedTextField(
         state = state,
         modifier = modifier,
+        shape = ModaFoxFieldShape,
         label = label?.let { content -> { content() } },
         placeholder = placeholder,
         enabled = enabled,
@@ -60,6 +65,7 @@ fun ModaFoxOutlinedPasswordField(
     OutlinedSecureTextField(
         state = state,
         modifier = modifier,
+        shape = ModaFoxFieldShape,
         label = label?.let { content -> { content() } },
         isError = isError,
         textObfuscationMode = if (passwordVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
@@ -77,8 +83,12 @@ private fun modafoxOutlinedTextFieldColors(): TextFieldColors {
         unfocusedTextColor = colors.onSurface,
         disabledTextColor = colors.onSurface,
         errorTextColor = colors.onSurface,
+        focusedContainerColor = colors.cardBackground.copy(alpha = 0.55f),
+        unfocusedContainerColor = colors.cardBackground.copy(alpha = 0.35f),
+        disabledContainerColor = colors.cardBackground.copy(alpha = 0.25f),
+        errorContainerColor = colors.colorErrorContainer.copy(alpha = 0.2f),
         focusedBorderColor = colors.primary,
-        unfocusedBorderColor = colors.divider,
+        unfocusedBorderColor = colors.popupStroke,
         disabledBorderColor = colors.divider,
         errorBorderColor = colors.colorError,
         cursorColor = colors.primary,
@@ -87,6 +97,8 @@ private fun modafoxOutlinedTextFieldColors(): TextFieldColors {
         unfocusedLabelColor = colors.secondaryText,
         disabledLabelColor = colors.secondaryText,
         errorLabelColor = colors.colorError,
+        focusedPlaceholderColor = colors.secondaryText.copy(alpha = 0.75f),
+        unfocusedPlaceholderColor = colors.secondaryText.copy(alpha = 0.75f),
         focusedTrailingIconColor = colors.iconTint,
         unfocusedTrailingIconColor = colors.iconTint,
         disabledTrailingIconColor = colors.iconTint,

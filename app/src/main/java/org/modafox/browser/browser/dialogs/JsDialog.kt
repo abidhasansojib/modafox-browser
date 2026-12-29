@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxDialog
 import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxDialogPrimaryButton
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 import org.modafox.browser.util.runQuietly
@@ -76,10 +77,14 @@ internal fun JsDialog(request: JsDialogRequest, hideStatusBar: Boolean, hideSyst
         onDismiss = { request.cancel(); onDismiss() },
         footer = {
             if (request.type == JsDialogType.Alert) {
-                Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = { request.confirm(); onDismiss() }) {
-                        Text(stringResource(R.string.action_ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                    }
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 14.dp),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    ModaFoxDialogPrimaryButton(
+                        label = stringResource(R.string.action_ok),
+                        onClick = { request.confirm(); onDismiss() }
+                    )
                 }
             } else if (request.type == JsDialogType.BeforeUnload) {
                 ModaFoxDialogActionFooter(

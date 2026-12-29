@@ -2,14 +2,12 @@ package org.modafox.browser.browser.dialogs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
 import org.modafox.browser.ui.ModaFoxTitlelessDialog
 import org.modafox.browser.ui.ModaFoxDialogCancelFooter
 import org.modafox.browser.ui.ModaFoxRadioButton
@@ -85,14 +84,11 @@ internal fun SelectPickerDialog(request: SelectPickerRequest, hideStatusBar: Boo
         scrollState = scrollState,
         footer = {
             if (request.multiple) {
-                Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
-                    }
-                    TextButton(onClick = { applyValues(selectedValues.toList()); onDismiss() }) {
-                        Text(stringResource(android.R.string.ok), color = colors.primary, fontWeight = FontWeight.Medium)
-                    }
-                }
+                ModaFoxDialogActionFooter(
+                    onCancel = onDismiss,
+                    positiveLabel = stringResource(android.R.string.ok),
+                    onPositive = { applyValues(selectedValues.toList()); onDismiss() }
+                )
             } else {
                 ModaFoxDialogCancelFooter(onDismiss)
             }

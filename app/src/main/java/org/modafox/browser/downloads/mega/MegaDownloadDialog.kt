@@ -60,6 +60,8 @@ import org.modafox.browser.settings.common.SettingsSection
 import org.modafox.browser.settings.common.dialogSectionBackground
 import org.modafox.browser.settings.downloads.DownloadSettingsKeys
 import org.modafox.browser.ui.ModaFoxCheckbox
+import org.modafox.browser.ui.ModaFoxDialogPrimaryButton
+import org.modafox.browser.ui.ModaFoxDialogShape
 import org.modafox.browser.ui.ModaFoxDialogStatusBarEffect
 import org.modafox.browser.ui.ModaFoxSwitch
 import org.modafox.browser.ui.listscreen.PopupShape
@@ -214,12 +216,15 @@ internal fun MegaDownloadDialog(
         ModaFoxDialogStatusBarEffect(hideStatusBar, hideSystemNavigation)
         BoxWithConstraints {
             val maxContentHeight = (maxHeight - 140.dp).coerceIn(120.dp, 560.dp)
-            Surface(shape = RoundedCornerShape(24.dp), color = colors.popupBackground) {
+            Surface(
+                shape = ModaFoxDialogShape,
+                color = colors.popupBackground
+            ) {
                 Column {
                     Text(
                         if (link is MegaLink.Folder) stringResource(R.string.mega_dialog_title_folder) else stringResource(R.string.mega_dialog_title_file),
-                        color = colors.onSurface, fontSize = 18.sp, fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp)
+                        color = colors.onSurface, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 10.dp)
                     )
                     when (val current = state) {
                         MegaDialogState.Loading -> Row(
@@ -391,8 +396,9 @@ internal fun MegaDownloadDialog(
                         }
                     }
                     Row(
-                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 8.dp, top = 4.dp),
-                        horizontalArrangement = Arrangement.End
+                        Modifier.fillMaxWidth().padding(start = 12.dp, end = 16.dp, bottom = 14.dp, top = 8.dp),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (state is MegaDialogState.Ready) {
                             val addEnabled = selected.isNotEmpty()
@@ -406,21 +412,22 @@ internal fun MegaDownloadDialog(
                         }
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = onDismiss) {
-                            Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
+                            Text(stringResource(R.string.action_cancel), color = colors.secondaryText, fontWeight = FontWeight.Medium)
                         }
                         when (state) {
-                            is MegaDialogState.Failed -> TextButton(onClick = { attempt++ }) {
-                                Text(stringResource(R.string.mega_action_try_again), color = colors.primary, fontWeight = FontWeight.Medium)
-                            }
+                            is MegaDialogState.Failed -> ModaFoxDialogPrimaryButton(
+                                label = stringResource(R.string.mega_action_try_again),
+                                onClick = { attempt++ },
+                                modifier = Modifier.padding(start = 6.dp)
+                            )
                             is MegaDialogState.Ready -> {
                                 val enabled = selected.isNotEmpty()
-                                TextButton(onClick = { submit() }, enabled = enabled) {
-                                    Text(
-                                        stringResource(R.string.action_download),
-                                        color = if (enabled) colors.primary else colors.secondaryText,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
+                                ModaFoxDialogPrimaryButton(
+                                    label = stringResource(R.string.action_download),
+                                    enabled = enabled,
+                                    onClick = { submit() },
+                                    modifier = Modifier.padding(start = 6.dp)
+                                )
                             }
                             MegaDialogState.Loading -> Unit
                         }

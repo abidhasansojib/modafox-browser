@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
 import org.modafox.browser.ui.ModaFoxDialog
+import org.modafox.browser.ui.ModaFoxDialogActionFooter
+import org.modafox.browser.ui.ModaFoxDialogCancelFooter
 import org.modafox.browser.ui.ModaFoxOutlinedTextField
 import org.modafox.browser.ui.theme.LocalModaFoxColors
 
@@ -60,11 +62,10 @@ internal fun CookiesControlDialog(request: CookiesControlRequest, hideStatusBar:
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-            }
+            ModaFoxDialogCancelFooter(
+                onDismiss = onDismiss,
+                label = stringResource(R.string.action_close)
+            )
         }
     ) {
         Column {
@@ -147,11 +148,11 @@ internal fun CookiesControlExportDialog(request: CookiesControlExportRequest, hi
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
-                }
-                TextButton(onClick = {
+            ModaFoxDialogActionFooter(
+                onCancel = onDismiss,
+                cancelLabel = stringResource(R.string.action_close),
+                positiveLabel = stringResource(R.string.cookies_control_copy),
+                onPositive = {
                     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     val clip = ClipData.newPlainText(request.host, request.cookies)
                     clip.description.extras = PersistableBundle().apply {
@@ -159,10 +160,8 @@ internal fun CookiesControlExportDialog(request: CookiesControlExportRequest, hi
                     }
                     clipboard.setPrimaryClip(clip)
                     request.onCopied()
-                }) {
-                    Text(stringResource(R.string.cookies_control_copy), color = colors.primary, fontWeight = FontWeight.Medium)
                 }
-            }
+            )
         }
     ) {
         Column(Modifier.padding(horizontal = 16.dp)) {
@@ -196,25 +195,16 @@ internal fun CookiesControlImportDialog(request: CookiesControlImportRequest, hi
         hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
         onDismiss = onDismiss,
         footer = {
-            Row(Modifier.fillMaxWidth().padding(end = 12.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = colors.primary, fontWeight = FontWeight.Medium)
+            ModaFoxDialogActionFooter(
+                onCancel = onDismiss,
+                positiveLabel = stringResource(R.string.cookies_control_import_action),
+                positiveEnabled = text.isNotBlank(),
+                onPositive = {
+                    val value = text
+                    onDismiss()
+                    request.onImport(value)
                 }
-                TextButton(
-                    enabled = text.isNotBlank(),
-                    onClick = {
-                        val value = text
-                        onDismiss()
-                        request.onImport(value)
-                    }
-                ) {
-                    Text(
-                        stringResource(R.string.cookies_control_import_action),
-                        color = if (text.isNotBlank()) colors.primary else colors.secondaryText,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
+            )
         }
     ) {
         Column(Modifier.padding(horizontal = 16.dp)) {

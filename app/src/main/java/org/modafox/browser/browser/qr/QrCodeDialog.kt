@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -172,6 +174,8 @@ internal fun QrCodeDialog(
                 ) {
                     OutlinedButton(
                         enabled = qrBitmap != null && !busy,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, colors.popupStroke),
                         onClick = {
                             val bmp = qrBitmap ?: return@OutlinedButton
                             busy = true
@@ -191,6 +195,7 @@ internal fun QrCodeDialog(
                     }
                     Button(
                         enabled = qrBitmap != null && !busy,
+                        shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = colors.primary,
                             contentColor = colors.onPrimary
@@ -213,7 +218,7 @@ internal fun QrCodeDialog(
                 }
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
                     TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.action_close), color = colors.primary, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.action_close), color = colors.secondaryText, fontWeight = FontWeight.Medium)
                     }
                 }
             }
