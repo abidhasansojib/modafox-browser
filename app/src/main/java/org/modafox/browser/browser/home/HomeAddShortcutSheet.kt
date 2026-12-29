@@ -1,6 +1,5 @@
 package org.modafox.browser.browser.home
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -267,8 +266,7 @@ private fun QuickShortcutGridCell(
         ) {
             Surface(
                 shape = CircleShape,
-                color = colors.background,
-                border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.65f)),
+                color = colors.surfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(58.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -336,8 +334,7 @@ private fun PopularSiteGridCell(
         ) {
             Surface(
                 shape = CircleShape,
-                color = colors.background,
-                border = BorderStroke(1.dp, colors.divider.copy(alpha = 0.65f)),
+                color = colors.surfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(58.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {

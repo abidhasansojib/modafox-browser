@@ -3,7 +3,6 @@ package org.modafox.browser.tabs
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -508,7 +507,6 @@ internal fun TabSelectionActionBar(
             modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             shape = RoundedCornerShape(18.dp),
             color = colors.popupBackground,
-            border = BorderStroke(1.dp, colors.divider),
             shadowElevation = 4.dp
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.SpaceEvenly) {

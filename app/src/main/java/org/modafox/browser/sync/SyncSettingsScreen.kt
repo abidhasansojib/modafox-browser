@@ -50,7 +50,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
@@ -537,13 +536,18 @@ private fun CustomServerSection(
                     .padding(top = 12.dp)
             ) {
                 if (config.isCustom || fxaUrl.isNotBlank() || tokenUrl.isNotBlank()) {
-                    OutlinedButton(
+                    Button(
                         onClick = {
                             fxaUrl = ""
                             tokenUrl = ""
                             onSave(SyncServerConfig())
                         },
-                        shape = RoundedCornerShape(12.dp)
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.surfaceVariant.copy(alpha = 0.8f),
+                            contentColor = colors.onSurface
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
                     ) {
                         Text(stringResource(R.string.sync_custom_server_reset))
                     }
@@ -552,7 +556,7 @@ private fun CustomServerSection(
                 Button(
                     onClick = { onSave(SyncServerConfig(fxaUrl.trim(), tokenUrl.trim())) },
                     enabled = hasChanges,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = colors.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary

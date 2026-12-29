@@ -46,7 +46,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -841,15 +840,18 @@ fun DownloadRequestDialog(
                 }
 
                 if (externalDownloaders.isNotEmpty()) {
-                    OutlinedButton(
+                    Button(
                         onClick = { openExternalDownloaderFlow() },
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 10.dp)
                             .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, colors.divider),
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface)
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = colors.surfaceVariant.copy(alpha = 0.8f),
+                            contentColor = colors.onSurface
+                        ),
+                        elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.OpenInNew,

@@ -5,7 +5,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -51,7 +51,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Surface
@@ -507,11 +506,15 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                     lineHeight = 19.sp
                 )
                 val restoreTitle = stringResource(R.string.backup_choose_file_button)
-                OutlinedButton(
+                Button(
                     onClick = { importLauncher.launch(arrayOf("*/*")) },
                     enabled = !busy,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, colors.primary.copy(alpha = 0.65f)),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary.copy(alpha = 0.14f),
+                        contentColor = colors.primary
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = 48.dp)
@@ -745,7 +748,7 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                                 fontSize = 12.sp,
                                 lineHeight = 17.sp
                             )
-                            OutlinedButton(
+                            Button(
                                 onClick = {
                                     reinstallingExtensions = true
                                     reinstallTriggered = true
@@ -765,7 +768,12 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
                                     }
                                 },
                                 enabled = !installsActive,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = CircleShape,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = colors.primary.copy(alpha = 0.14f),
+                                    contentColor = colors.primary
+                                ),
+                                elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 if (installsActive) {
@@ -1170,11 +1178,15 @@ private fun RestorePreviewSheet(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
             ) {
-                OutlinedButton(
+                Button(
                     onClick = onDismiss,
                     enabled = !busy,
-                    shape = RoundedCornerShape(14.dp),
-                    border = BorderStroke(1.dp, colors.divider),
+                    shape = CircleShape,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.surfaceVariant.copy(alpha = 0.8f),
+                        contentColor = colors.onSurface
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
@@ -1191,7 +1203,7 @@ private fun RestorePreviewSheet(
                 Button(
                     onClick = onConfirm,
                     enabled = hasAnyItems && hasSelectedAvailable && !busy,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = CircleShape,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isReplaceMode) colors.colorError else colors.primary,
                         contentColor = if (isReplaceMode) MaterialTheme.colorScheme.onError else colors.onPrimary
