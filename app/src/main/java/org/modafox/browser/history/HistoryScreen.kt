@@ -399,9 +399,7 @@ private fun HistoryActionsMenu(
     onDismiss: () -> Unit,
     onClearAllClick: () -> Unit,
     onDeleteBrowsingDataClick: () -> Unit,
-    onSyncNowClick: (() -> Unit)? = null,
-    embeddedInTab: Boolean = false,
-    onMiddleClickItem: ((HistoryItem) -> Unit)? = null
+    onSyncNowClick: (() -> Unit)? = null
 ) {
     val colors = LocalModaFoxColors.current
     DropdownMenu(

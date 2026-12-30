@@ -437,11 +437,23 @@ class ModaFoxWebViewClient(
                 return true
             }
 
+            val pageHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
             val callerPkg = externalCallerPackage
             val callerMatch = callerPkg?.let { pkg ->
                 matches.firstOrNull { it.activityInfo.packageName.equals(pkg, ignoreCase = true) }
             }
-            if (callerMatch != null) {
+            val declineKey = "intent|${pageHost.orEmpty().lowercase()}|${matches.first().activityInfo.packageName.lowercase()}"
+            val callerMode = resolveOpenInAppMode(view.context, pageHost)
+            if (callerMatch != null &&
+                callerMode != SitePermissionDatabase.STATE_STAY &&
+                ExternalLinkRoutingPolicy.shouldAllowExternalSchemeTrigger(
+                    hasUserGesture = hasUserGesture,
+                    isRedirect = isRedirect,
+                    isCustomTab = false,
+                    hasRecentUserInteraction = view.hasRecentUserInteraction(),
+                    isDeclined = isTargetDeclined(declineKey)
+                )
+            ) {
                 val targetPkg = callerMatch.activityInfo.packageName
                 val directIntent = Intent(intent).setPackage(targetPkg)
                 activity.runOnUiThread {
@@ -450,12 +462,10 @@ class ModaFoxWebViewClient(
                 return true
             }
 
-            val pageHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
-            val declineKey = "intent|${pageHost.orEmpty().lowercase()}|${matches.first().activityInfo.packageName.lowercase()}"
             if (!ExternalLinkRoutingPolicy.shouldAllowExternalSchemeTrigger(
                     hasUserGesture = hasUserGesture,
                     isRedirect = isRedirect,
-                    isCustomTab = isCustomTab,
+                    isCustomTab = false,
                     hasRecentUserInteraction = view.hasRecentUserInteraction(),
                     isDeclined = isTargetDeclined(declineKey)
                 )
@@ -508,11 +518,23 @@ class ModaFoxWebViewClient(
         val activity = context as? android.app.Activity
         if (matches.isEmpty() || activity == null) return true
 
+        val pageHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
+        val declineKey = "scheme|${pageHost.orEmpty().lowercase()}|${uri.scheme.orEmpty().lowercase()}"
         val callerPkg = externalCallerPackage
         val callerMatch = callerPkg?.let { pkg ->
             matches.firstOrNull { it.activityInfo.packageName.equals(pkg, ignoreCase = true) }
         }
-        if (callerMatch != null) {
+        val callerMode = resolveOpenInAppMode(view.context, pageHost)
+        if (callerMatch != null &&
+            callerMode != SitePermissionDatabase.STATE_STAY &&
+            ExternalLinkRoutingPolicy.shouldAllowExternalSchemeTrigger(
+                hasUserGesture = hasUserGesture,
+                isRedirect = isRedirect,
+                isCustomTab = false,
+                hasRecentUserInteraction = view.hasRecentUserInteraction(),
+                isDeclined = isTargetDeclined(declineKey)
+            )
+        ) {
             val targetPkg = callerMatch.activityInfo.packageName
             val launchIntent = Intent(Intent.ACTION_VIEW, uri).apply {
                 addCategory(Intent.CATEGORY_BROWSABLE)
@@ -525,12 +547,10 @@ class ModaFoxWebViewClient(
             return true
         }
 
-        val pageHost = (view.url ?: cachedPageUrl)?.let { runCatching { Uri.parse(it).host }.getOrNull() }
-        val declineKey = "scheme|${pageHost.orEmpty().lowercase()}|${uri.scheme.orEmpty().lowercase()}"
         if (!ExternalLinkRoutingPolicy.shouldAllowExternalSchemeTrigger(
                 hasUserGesture = hasUserGesture,
                 isRedirect = isRedirect,
-                isCustomTab = isCustomTab,
+                isCustomTab = false,
                 hasRecentUserInteraction = view.hasRecentUserInteraction(),
                 isDeclined = isTargetDeclined(declineKey)
             )
@@ -629,7 +649,10 @@ class ModaFoxWebViewClient(
             appMatches.firstOrNull { it.activityInfo.packageName.equals(callerPkg, ignoreCase = true) }
         } else null
         if (callerMatch != null) {
-            if (ExternalLinkRoutingPolicy.shouldReturnHttpAppLinkToCaller(
+            val callerMode = resolveOpenInAppMode(view.context, currentHost)
+            if (callerMode != SitePermissionDatabase.STATE_STAY &&
+                (hasUserGesture || isRedirect || view.hasRecentUserInteraction()) &&
+                ExternalLinkRoutingPolicy.shouldReturnHttpAppLinkToCaller(
                     currentHost = currentHost,
                     targetHost = uri.host,
                     initialExternalUrl = initialExternalUrl,

@@ -229,9 +229,17 @@ object AutofillVaultStorage {
         return "$m/$y"
     }
 
-    private fun getOrCreateMasterKey(): SecretKey? {
+    private fun getExistingMasterKey(): SecretKey? {
+        val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        return ks.getKey(KEY_ALIAS, null) as? SecretKey
+    }
+
+    private fun getOrCreateMasterKey(recreateIfInvalid: Boolean = false): SecretKey? {
         return try {
             val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+            if (recreateIfInvalid && ks.containsAlias(KEY_ALIAS)) {
+                runCatching { ks.deleteEntry(KEY_ALIAS) }
+            }
             val existing = ks.getKey(KEY_ALIAS, null) as? SecretKey
             if (existing != null) return existing
             val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
@@ -241,6 +249,7 @@ object AutofillVaultStorage {
             )
                 .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
                 .setKeySize(256)
                 .build()
             gen.init(spec)
@@ -252,8 +261,7 @@ object AutofillVaultStorage {
     }
 
     private fun encrypt(plaintext: String): String? {
-        val key = getOrCreateMasterKey() ?: return null
-        return try {
+        fun tryEncrypt(key: SecretKey): String {
             val cipher = Cipher.getInstance(AES_GCM_TRANSFORM)
             cipher.init(Cipher.ENCRYPT_MODE, key)
             val iv = cipher.iv
@@ -261,7 +269,16 @@ object AutofillVaultStorage {
             val combined = ByteArray(iv.size + ciphertext.size)
             System.arraycopy(iv, 0, combined, 0, iv.size)
             System.arraycopy(ciphertext, 0, combined, iv.size, ciphertext.size)
-            ENC_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP)
+            return ENC_PREFIX + Base64.encodeToString(combined, Base64.NO_WRAP)
+        }
+        return try {
+            val key = getOrCreateMasterKey() ?: return null
+            tryEncrypt(key)
+        } catch (_: KeyPermanentlyInvalidatedException) {
+            runCatching {
+                val fresh = getOrCreateMasterKey(recreateIfInvalid = true) ?: return null
+                tryEncrypt(fresh)
+            }.onFailure { t -> Log.w(TAG, "Autofill key re-encryption failed", t) }.getOrNull()
         } catch (t: Throwable) {
             Log.w(TAG, "Autofill key encryption failed", t)
             null
@@ -276,7 +293,15 @@ object AutofillVaultStorage {
             return DecryptOutcome.PermanentlyCorrupt
         }
         if (combined.size <= GCM_IV_LEN_BYTES) return DecryptOutcome.PermanentlyCorrupt
-        val key = getOrCreateMasterKey() ?: return DecryptOutcome.TransientError
+        val key = try {
+            getExistingMasterKey() ?: return DecryptOutcome.PermanentlyCorrupt
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            Log.w(TAG, "Keystore autofill master key permanently invalidated", e)
+            return DecryptOutcome.PermanentlyCorrupt
+        } catch (t: Throwable) {
+            Log.w(TAG, "Transient error loading autofill master key", t)
+            return DecryptOutcome.TransientError
+        }
         return try {
             val iv = combined.copyOfRange(0, GCM_IV_LEN_BYTES)
             val ciphertext = combined.copyOfRange(GCM_IV_LEN_BYTES, combined.size)

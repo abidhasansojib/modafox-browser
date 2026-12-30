@@ -69,13 +69,14 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
     val tiles by produceState<List<HomeTile>>(emptyList(), tileProfile) { value = loadHomeTiles(context, tileProfile) }
     val bookmarks by produceState<List<HomeSite>>(
         emptyList(),
+        profileId,
         layout.showBookmarks,
         layout.bookmarksFolderId,
         layout.bookmarksLimit,
         bookmarksRevision
     ) {
         value = if (layout.showBookmarks) {
-            loadHomeBookmarks(context, layout.bookmarksFolderId, layout.bookmarksLimit)
+            loadHomeBookmarks(context, layout.bookmarksFolderId, layout.bookmarksLimit, profileId)
         } else {
             emptyList()
         }

@@ -6,6 +6,7 @@ import android.content.Context
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.os.Build
 import androidx.media3.common.Format
 import androidx.media3.muxer.BufferInfo
 import androidx.media3.muxer.Mp4Muxer
@@ -66,16 +67,17 @@ object MediaRemuxer {
         var flags = 0
 
         fun pull() {
-            val sampleSize = extractor.sampleSize
-            if (sampleSize < 0) {
+            val sampleSize = readSampleSize(extractor)
+            if (sampleSize == SAMPLE_EOF) {
                 size = -1
                 return
             }
-            if (buffer.capacity() < sampleSize) {
+            if (sampleSize > 0 && buffer.capacity() < sampleSize) {
                 buffer = ByteBuffer.allocateDirect((sampleSize + 65536).toInt())
             }
             buffer.clear()
             size = extractor.readSampleData(buffer, 0)
+            if (size < 0) return
             if (convertNal && size > 0) convertLengthPrefixedToAnnexB(buffer, size)
             ptsUs = (extractor.sampleTime - offsetUs).coerceAtLeast(0)
             flags = if (extractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC != 0) {
@@ -201,11 +203,23 @@ object MediaRemuxer {
         return nals
     }
 
+    private const val SAMPLE_EOF = -1L
+    private const val SAMPLE_SIZE_UNKNOWN = 0L
+
+    private fun readSampleSize(extractor: MediaExtractor): Long {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val sz = extractor.sampleSize
+            return if (sz < 0) SAMPLE_EOF else sz
+        }
+        return if (extractor.sampleTime < 0L) SAMPLE_EOF else SAMPLE_SIZE_UNKNOWN
+    }
+
     private fun firstSampleNalUnits(extractor: MediaExtractor): List<ByteArray> {
         return try {
-            val sampleSize = extractor.sampleSize
-            if (sampleSize < 0) return emptyList()
-            val buffer = ByteBuffer.allocateDirect((sampleSize + 64).toInt())
+            val sampleSize = readSampleSize(extractor)
+            if (sampleSize == SAMPLE_EOF) return emptyList()
+            val capacity = if (sampleSize > 0) (sampleSize + 64).toInt() else 1024 * 1024
+            val buffer = ByteBuffer.allocateDirect(capacity)
             val size = extractor.readSampleData(buffer, 0)
             if (size <= 0) return emptyList()
             val bytes = ByteArray(size)
@@ -395,16 +409,17 @@ object MediaRemuxer {
                 val extractor = extractors[extractorIndex]
                 val offset = offsetByExtractor.getValue(extractorIndex)
                 val trackIdToMuxerId = tracks.associate { it.trackIndex to it.muxerTrackId }
-                var buffer = ByteBuffer.allocateDirect(256 * 1024)
+                var buffer = ByteBuffer.allocateDirect(if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) 256 * 1024 else 1024 * 1024)
                 while (true) {
                     checkCancelled()
-                    val sampleSize = extractor.sampleSize
-                    if (sampleSize < 0) break
-                    if (buffer.capacity() < sampleSize) {
+                    val sampleSize = readSampleSize(extractor)
+                    if (sampleSize == SAMPLE_EOF) break
+                    if (sampleSize > 0 && buffer.capacity() < sampleSize) {
                         buffer = ByteBuffer.allocateDirect((sampleSize + 65536).toInt())
                     }
                     buffer.clear()
                     val size = extractor.readSampleData(buffer, 0)
+                    if (size < 0) break
                     val muxerTrackId = trackIdToMuxerId[extractor.getSampleTrackIndex()]
                     if (muxerTrackId == null) {
                         extractor.advance()

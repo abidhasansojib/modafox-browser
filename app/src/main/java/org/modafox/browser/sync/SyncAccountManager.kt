@@ -108,6 +108,7 @@ object SyncAccountManager {
     private val _remoteTabsCloseRequests = MutableSharedFlow<RemoteTabsCloseRequest>(extraBufferCapacity = 8)
     val remoteTabsCloseRequests: SharedFlow<RemoteTabsCloseRequest> = _remoteTabsCloseRequests.asSharedFlow()
 
+    private val pendingRemoteCloseLock = Any()
     private val pendingRemoteCloseUrlsByProfile = ConcurrentHashMap<String, MutableSet<String>>()
 
     private val avatarCache = object : LruCache<String, Bitmap>(AVATAR_CACHE_ENTRIES) {}
@@ -159,10 +160,14 @@ object SyncAccountManager {
 
     fun drainPendingRemoteCloseRequests(): List<RemoteTabsCloseRequest> {
         val drained = mutableListOf<RemoteTabsCloseRequest>()
-        for (profileId in pendingRemoteCloseUrlsByProfile.keys.toList()) {
-            val urls = pendingRemoteCloseUrlsByProfile.remove(profileId)?.toList().orEmpty()
-            if (urls.isNotEmpty()) {
-                drained += RemoteTabsCloseRequest(profileId = profileId, urls = urls)
+        synchronized(pendingRemoteCloseLock) {
+            val iter = pendingRemoteCloseUrlsByProfile.entries.iterator()
+            while (iter.hasNext()) {
+                val (profileId, bucket) = iter.next()
+                iter.remove()
+                if (bucket.isNotEmpty()) {
+                    drained += RemoteTabsCloseRequest(profileId = profileId, urls = bucket.toList())
+                }
             }
         }
         return drained
@@ -416,7 +421,8 @@ object SyncAccountManager {
         loadForProfile(app, profileId, forceRefresh)
     }
 
-    suspend fun loadForProfile(context: Context, profileId: String, forceRefresh: Boolean = false) {
+    suspend fun loadForProfile(context: Context, profileId: String, forceRefresh: Boolean = false) =
+        withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val profileMeta = resolveProfileInfo(app, profileId)
         val serverConfig = SyncStorage.loadServerConfig(app, profileId)
@@ -447,7 +453,7 @@ object SyncAccountManager {
                 deviceName = deviceName,
                 serverConfig = serverConfig
             )
-            return
+            return@withContext
         }
 
         val initialConnection = when {
@@ -485,46 +491,46 @@ object SyncAccountManager {
                 )
             }
         }
-        _remoteDeviceTabs.value = profileId to SyncStorage.loadCachedRemoteTabs(app, profileId)
+        if (_remoteDeviceTabs.value.first != profileId) {
+            _remoteDeviceTabs.value = profileId to SyncStorage.loadCachedRemoteTabs(app, profileId)
+        }
 
-        withContext(Dispatchers.IO) {
-            mutex.withLock {
-                SyncViaductClient.ensureInitialized()
-                val needsInit = loadedProfileId != profileId || fxaClient == null
-                if (needsInit) {
-                    closeClientLocked()
-                    loadedProfileId = profileId
-                    val savedJson = SyncStorage.loadFxaJson(app, profileId)
-                    val persist = createPersistCallback(app, profileId)
-                    val client = if (savedJson != null) {
-                        runCatching { FxaClient.fromJSONString(savedJson, persist) }
-                            .getOrElse { FxaClient(buildFxaConfig(serverConfig), persist) }
-                    } else {
-                        FxaClient(buildFxaConfig(serverConfig), persist)
-                    }
-                    fxaClient = client
-                    currentFxaState = runCatching {
-                        client.processEvent(FxaEvent.Initialize(deviceConfigFor(app, profileId)))
-                    }.getOrElse {
-                        FxaState.Disconnected
-                    }
+        mutex.withLock {
+            SyncViaductClient.ensureInitialized()
+            val needsInit = loadedProfileId != profileId || fxaClient == null
+            if (needsInit) {
+                closeClientLocked()
+                loadedProfileId = profileId
+                val savedJson = SyncStorage.loadFxaJson(app, profileId)
+                val persist = createPersistCallback(app, profileId)
+                val client = if (savedJson != null) {
+                    runCatching { FxaClient.fromJSONString(savedJson, persist) }
+                        .getOrElse { FxaClient(buildFxaConfig(serverConfig), persist) }
+                } else {
+                    FxaClient(buildFxaConfig(serverConfig), persist)
                 }
+                fxaClient = client
+                currentFxaState = runCatching {
+                    client.processEvent(FxaEvent.Initialize(deviceConfigFor(app, profileId)))
+                }.getOrElse {
+                    FxaState.Disconnected
+                }
+            }
 
-                val client = fxaClient ?: return@withLock
-                val state = currentFxaState
-                val mappedState = mapState(state)
-                _uiState.update { it.copy(connectionState = mappedState, errorMessage = null) }
+            val client = fxaClient ?: return@withLock
+            val state = currentFxaState
+            val mappedState = mapState(state)
+            _uiState.update { it.copy(connectionState = mappedState, errorMessage = null) }
 
-                val lastRefreshMs = lastAccountRefreshAtMsByProfile[profileId] ?: 0L
-                val isStale = System.currentTimeMillis() - lastRefreshMs > ACCOUNT_REFRESH_TTL_MS
-                val shouldRefresh = when (state) {
-                    is FxaState.Connected -> forceRefresh || needsInit || isStale || _uiState.value.devices.isEmpty()
-                    is FxaState.AuthIssues -> forceRefresh
-                    else -> false
-                }
-                if (shouldRefresh) {
-                    refreshLocked(app, profileId, client, ignoreCache = forceRefresh)
-                }
+            val lastRefreshMs = lastAccountRefreshAtMsByProfile[profileId] ?: 0L
+            val isStale = System.currentTimeMillis() - lastRefreshMs > ACCOUNT_REFRESH_TTL_MS
+            val shouldRefresh = when (state) {
+                is FxaState.Connected -> forceRefresh || needsInit || isStale || _uiState.value.devices.isEmpty()
+                is FxaState.AuthIssues -> forceRefresh
+                else -> false
+            }
+            if (shouldRefresh) {
+                refreshLocked(app, profileId, client, ignoreCache = forceRefresh)
             }
         }
     }
@@ -987,9 +993,8 @@ object SyncAccountManager {
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val profileId = ActiveProfile.id(app)
-        loadForProfile(app, profileId, forceRefresh = false)
         mutex.withLock {
-            val client = fxaClient ?: return@withLock Result.failure(IllegalStateException("Not signed in"))
+            val client = ensureClientLocked(app, profileId)
             if (currentFxaState !is FxaState.Connected) {
                 return@withLock Result.failure(IllegalStateException(app.getString(R.string.sync_error_auth)))
             }
@@ -1016,9 +1021,8 @@ object SyncAccountManager {
     ): Result<Unit> = withContext(Dispatchers.IO) {
         val app = context.applicationContext
         val profileId = ActiveProfile.id(app)
-        loadForProfile(app, profileId, forceRefresh = false)
         mutex.withLock {
-            val client = fxaClient ?: return@withLock Result.failure(IllegalStateException("Not signed in"))
+            val client = ensureClientLocked(app, profileId)
             if (currentFxaState !is FxaState.Connected) {
                 return@withLock Result.failure(IllegalStateException(app.getString(R.string.sync_error_auth)))
             }
@@ -1111,10 +1115,10 @@ object SyncAccountManager {
 
         if (urlsToClose.isNotEmpty()) {
             val distinctUrls = urlsToClose.distinct()
-            val bucket = pendingRemoteCloseUrlsByProfile.computeIfAbsent(profileId) {
-                java.util.Collections.synchronizedSet(linkedSetOf())
+            synchronized(pendingRemoteCloseLock) {
+                val bucket = pendingRemoteCloseUrlsByProfile.getOrPut(profileId) { linkedSetOf() }
+                bucket.addAll(distinctUrls)
             }
-            bucket.addAll(distinctUrls)
             _remoteTabsCloseRequests.tryEmit(RemoteTabsCloseRequest(profileId = profileId, urls = distinctUrls))
             if (!appInForeground) {
                 val removed = TabSessionManager.removeSavedTabsByUrl(app, profileId, distinctUrls.toSet())
@@ -1231,7 +1235,7 @@ object SyncAccountManager {
                 lastAccountRefreshAtMsByProfile.remove(profileId)
                 lastCommandPollAtMsByProfile.remove(profileId)
                 lastAutoSyncAtMsByProfileEngine.keys.removeIf { it.startsWith("$profileId:") }
-                pendingRemoteCloseUrlsByProfile.remove(profileId)
+                synchronized(pendingRemoteCloseLock) { pendingRemoteCloseUrlsByProfile.remove(profileId) }
                 cachedCurrentDeviceId = null
                 _remoteDeviceTabs.value = "" to emptyList()
                 _closeTabsCapableDeviceIds.value = "" to emptySet()

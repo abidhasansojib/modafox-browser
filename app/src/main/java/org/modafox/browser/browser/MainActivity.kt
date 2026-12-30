@@ -1806,6 +1806,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
                 it.id != active.id &&
                     it.isIncognito == active.isIncognito &&
                     !it.isRefreshLinkTab &&
+                    it.pendingUrl == null &&
                     !tabManager.isGhostTab(it) &&
                     !isModaFoxInternalUrl(it.webView.url ?: it.url) &&
                     (it.webView.url ?: it.url).isNotBlank()

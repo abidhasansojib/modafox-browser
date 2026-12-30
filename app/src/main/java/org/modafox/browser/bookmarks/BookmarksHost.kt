@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
@@ -114,7 +115,7 @@ internal fun <T> BookmarksPageContent(
             message = context.getString(R.string.sync_status_syncing),
             icon = Icons.Rounded.Sync
         )
-        scope.launch {
+        host.lifecycleScope.launch {
             try {
                 val outcome = SyncAccountManager.syncNow(
                     context = appContext,
@@ -141,7 +142,7 @@ internal fun <T> BookmarksPageContent(
 
     fun createFolder(name: String) {
         val parentId = uiState.currentFolderId
-        scope.launch {
+        host.lifecycleScope.launch {
             val newId = withContext(Dispatchers.IO) { BookmarkManager.createFolder(appContext, name, parentId) }
             val updated = uiState.allFolders + BookmarkFolder(
                 id = newId, name = name, parentId = parentId, createdAt = System.currentTimeMillis()
@@ -167,16 +168,22 @@ internal fun <T> BookmarksPageContent(
             addedAt = System.currentTimeMillis(),
             folderId = folderId
         )
-        scope.launch {
-            withContext(Dispatchers.IO) { BookmarkManager.add(appContext, bookmark) }
-            uiState.allBookmarks = uiState.allBookmarks + bookmark
+        host.lifecycleScope.launch {
+            val added = withContext(Dispatchers.IO) { BookmarkManager.add(appContext, bookmark) }
+            if (!added) {
+                Toast.makeText(context, context.getString(R.string.bookmarks_edit_duplicate_url), Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            if (uiState.allBookmarks.none { it.url == normalizedUrl }) {
+                uiState.allBookmarks = uiState.allBookmarks + bookmark
+            }
         }
     }
 
     fun editBookmark(bookmark: Bookmark, newTitle: String, newUrl: String) {
         val normalizedUrl = normalizeBookmarkUrl(newUrl)
         val resolvedTitle = newTitle.ifBlank { normalizedUrl }
-        scope.launch {
+        host.lifecycleScope.launch {
             val updated = withContext(Dispatchers.IO) {
                 BookmarkManager.updateBookmark(appContext, bookmark.url, resolvedTitle, normalizedUrl)
             }
@@ -225,7 +232,7 @@ internal fun <T> BookmarksPageContent(
             .filter { it.folderId != null && it.folderId in removedFolderIds }
             .map { it.url }
 
-        scope.launch {
+        host.lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 selectedFolderIds.forEach { BookmarkManager.deleteFolderRecursive(appContext, it) }
                 selectedUrls.forEach { BookmarkManager.remove(appContext, it) }
@@ -270,7 +277,7 @@ internal fun <T> BookmarksPageContent(
     }
 
     fun renameFolder(folder: BookmarkFolder, newName: String) {
-        scope.launch {
+        host.lifecycleScope.launch {
             withContext(Dispatchers.IO) { BookmarkManager.renameFolder(appContext, folder.id, newName) }
             uiState.allFolders = uiState.allFolders.map { if (it.id == folder.id) it.copy(name = newName) else it }
             uiState.exitSelectionMode()
@@ -281,7 +288,7 @@ internal fun <T> BookmarksPageContent(
         val pending = uiState.pendingMoveKey
         val selectedFolderIds = if (pending is BookmarkEntryKey.Folder) setOf(pending.id) else if (pending == null) uiState.selectedFolderIds else emptySet()
         val selectedUrls = if (pending is BookmarkEntryKey.Item) setOf(pending.url) else if (pending == null) uiState.selectedItemUrls else emptySet()
-        scope.launch {
+        host.lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 selectedFolderIds.forEach { BookmarkManager.moveFolder(appContext, it, targetFolderId) }
                 selectedUrls.forEach { BookmarkManager.moveBookmark(appContext, it, targetFolderId) }
@@ -317,7 +324,7 @@ internal fun <T> BookmarksPageContent(
 
     fun importHtml(uri: Uri) {
         val rootFolderId = uiState.currentFolderId
-        scope.launch {
+        host.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openInputStream(uri)?.use { input ->
@@ -330,7 +337,7 @@ internal fun <T> BookmarksPageContent(
     }
 
     fun importSqlite(uri: Uri) {
-        scope.launch {
+        host.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openInputStream(uri)?.use { input ->
@@ -343,7 +350,7 @@ internal fun <T> BookmarksPageContent(
     }
 
     fun exportHtml(uri: Uri) {
-        scope.launch {
+        host.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     val html = BookmarksHtmlFormat.export(
@@ -359,7 +366,7 @@ internal fun <T> BookmarksPageContent(
     }
 
     fun exportSqlite(uri: Uri) {
-        scope.launch {
+        host.lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
                     context.contentResolver.openOutputStream(uri)?.use { out -> BookmarksSqliteFormat.export(appContext, out) }

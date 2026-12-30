@@ -480,7 +480,7 @@ internal fun TabMenuCard(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (libraryKind != null) preview.url else domain.ifEmpty { stringResource(R.string.new_tab) },
-                            color = onCardSecondary.copy(alpha = if (domain.isNotEmpty()) 0.6f else 0.52f),
+                            color = onCardSecondary.copy(alpha = if (libraryKind != null || domain.isNotEmpty()) 0.6f else 0.52f),
                             fontSize = 11.sp,
                             fontWeight = if (domain.isEmpty()) FontWeight.Medium else FontWeight.Normal,
                             maxLines = 1,

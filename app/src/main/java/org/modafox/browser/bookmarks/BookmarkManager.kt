@@ -163,10 +163,10 @@ object BookmarkManager {
         )
     }
 
-    fun getAll(context: Context): MutableList<Bookmark> {
+    fun getAll(context: Context, profileId: String = pid(context)): MutableList<Bookmark> {
         val cursor = db(context).readableDatabase.query(
             BookmarkDatabase.TABLE, BOOKMARK_COLUMNS,
-            IN_PROFILE, arrayOf(pid(context)), null, null,
+            IN_PROFILE, arrayOf(profileId), null, null,
             "${BookmarkDatabase.COL_ADDED_AT} DESC"
         )
         val list = mutableListOf<Bookmark>()
@@ -174,10 +174,10 @@ object BookmarkManager {
         return list
     }
 
-    fun getAllFoldersFlat(context: Context): List<BookmarkFolder> {
+    fun getAllFoldersFlat(context: Context, profileId: String = pid(context)): List<BookmarkFolder> {
         val cursor = db(context).readableDatabase.query(
             BookmarkDatabase.FOLDER_TABLE, FOLDER_COLUMNS,
-            "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} = ?", arrayOf(pid(context)), null, null,
+            "${BookmarkDatabase.COL_FOLDER_PROFILE_ID} = ?", arrayOf(profileId), null, null,
             "${BookmarkDatabase.COL_FOLDER_NAME} COLLATE NOCASE ASC"
         )
         val list = mutableListOf<BookmarkFolder>()
@@ -328,7 +328,7 @@ object BookmarkManager {
         }.getOrDefault(false)
     }
 
-    fun add(context: Context, bookmark: Bookmark) {
+    fun add(context: Context, bookmark: Bookmark): Boolean {
         val profileId = pid(context)
         val values = ContentValues().apply {
             put(BookmarkDatabase.COL_URL, bookmark.url)
@@ -339,12 +339,14 @@ object BookmarkManager {
             put(BookmarkDatabase.COL_LAST_VISIT, bookmark.lastVisit)
             if (bookmark.folderId == null) putNull(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID) else put(BookmarkDatabase.COL_BOOKMARK_FOLDER_ID, bookmark.folderId)
         }
-        db(context).writableDatabase.insertWithOnConflict(
+        val rowId = db(context).writableDatabase.insertWithOnConflict(
             BookmarkDatabase.TABLE, null, values, SQLiteDatabase.CONFLICT_IGNORE
         )
+        if (rowId == -1L) return false
         invalidateUrlCache(profileId)
         bumpRevision()
         org.modafox.browser.sync.SyncAccountManager.scheduleDebouncedSync(context, "bookmarks")
+        return true
     }
 
     fun remove(context: Context, url: String) {

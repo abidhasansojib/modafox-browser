@@ -198,8 +198,15 @@ class CustomTabActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostAc
                         val scheme = uri.scheme?.lowercase()
                         val client = view.webViewClient
                         popup.decline()
-                        if ((scheme != "http" && scheme != "https") || client == null || !client.tryOpenInApp(view, uri)) {
-                            view.loadUrl(popup.url)
+                        if (scheme == "http" || scheme == "https") {
+                            if (client == null || !client.tryOpenInApp(view, uri)) {
+                                view.loadUrl(popup.url)
+                            }
+                        } else if (scheme != null &&
+                            scheme !in setOf("javascript", "data", "file", "content", "about", "vbscript", "moz-extension", "modafox") &&
+                            client != null
+                        ) {
+                            client.shouldOverrideUrlLoading(view, uri, isRedirect = false, hasUserGesture = true)
                         }
                     }
                 }

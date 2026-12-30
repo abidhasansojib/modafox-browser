@@ -413,7 +413,6 @@ internal fun MainActivity.openNewTabInBackground(
     val inheritedGroupId = sourceTab?.groupId
     val tab = BrowserTab(url = url, isIncognito = isIncognito, openerTabId = openerTabId, profileId = WebProfiles.profileOf(webView), groupId = inheritedGroupId, webView = webView)
     tabManager.addInBackground(tab)
-    val inheritedCaller = openerTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id }?.webView?.webViewClient?.externalCallerPackage }
     val webClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -428,7 +427,6 @@ internal fun MainActivity.openNewTabInBackground(
         onSslWarning = { request -> onSslWarningRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) }
     )
-    if (inheritedCaller != null) webClient.setExternalCaller(inheritedCaller, initialUrl = null)
     webView.webViewClient = webClient
     webView.webChromeClient = ModaFoxWebChromeClient(
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -552,8 +550,6 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         webView = webView
     )
     val index = tabManager.add(tab)
-    val inheritedCaller = callingPackage
-        ?: openerTabId?.let { id -> tabManager.tabs.firstOrNull { it.id == id }?.webView?.webViewClient?.externalCallerPackage }
     val webClient = ModaFoxWebViewClient(
         prefs = prefs,
         isActive = { tabManager.activeTab?.id == tab.id },
@@ -568,8 +564,8 @@ internal fun MainActivity.openNewTab(isIncognito: Boolean, url: String = getHome
         onSslWarning = { request -> onSslWarningRequest(request) },
         onHttpsOnlyBlocked = { request -> onHttpsOnlyBlockedRequest(request) }
     )
-    if (inheritedCaller != null) {
-        webClient.setExternalCaller(inheritedCaller, if (callingPackage != null) url else null)
+    if (callingPackage != null) {
+        webClient.setExternalCaller(callingPackage, url)
     }
     webView.webViewClient = webClient
     webView.webChromeClient = ModaFoxWebChromeClient(
@@ -721,7 +717,7 @@ internal fun MainActivity.detachEmptyWebViewState() {
     uiState.canGoForward = false
     uiState.translateBarRequest = null
     resetProgressBar()
-    updateAddressBar("")
+    updateAddressBar(org.modafox.browser.browser.home.MODAFOX_HOME_URL)
     updateTabCount()
 }
 

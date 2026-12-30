@@ -151,7 +151,11 @@ fun DownloadUpdateLinkDialog(item: DownloadItem, hideStatusBar: Boolean, hideSys
             }
             else -> {
                 helperText = null
-                errorText = context.getString(R.string.download_update_link_dialog_size_mismatch, remoteSize, item.totalBytes)
+                errorText = context.getString(
+                    R.string.download_update_link_dialog_size_mismatch,
+                    remoteSize.toString(),
+                    item.totalBytes.toString()
+                )
             }
         }
     }

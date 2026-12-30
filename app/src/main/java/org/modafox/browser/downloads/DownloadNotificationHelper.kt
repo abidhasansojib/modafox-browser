@@ -665,6 +665,7 @@ internal object DownloadNotificationHelper {
             runCatching { context.getSystemService(NotificationManager::class.java).canPostPromotedNotifications() }.getOrDefault(false)
 
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    @android.annotation.SuppressLint("NewApi")
     private fun buildLiveProgressNotification(
         context: Context,
         item: DownloadItem,

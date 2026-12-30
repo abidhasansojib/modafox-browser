@@ -41,13 +41,7 @@ import org.modafox.browser.util.runQuietly
 
 class PaymentMethodsActivity : ModaFoxActivity(), SnackbarHostActivity {
 
-    companion object {
-        private const val SENSITIVE_CLIPBOARD_CLEAR_MS = 60_000L
-    }
-
     override val snackbarHostState = SnackbarHostState()
-    private val clipboardHandler = Handler(Looper.getMainLooper())
-    private var pendingClipboardClear: Runnable? = null
 
     private var isUnlocked by mutableStateOf(false)
     private var authInProgress by mutableStateOf(false)
@@ -161,6 +155,7 @@ class PaymentMethodsActivity : ModaFoxActivity(), SnackbarHostActivity {
         if (currentProfile != activeProfileId) {
             activeProfileId = currentProfile
             isTemporaryProfile = AutofillRepository.isTemporaryProfile(this, activeProfileId)
+            isUnlocked = false
             cards = emptyList()
         }
         refreshSyncState()
@@ -179,12 +174,6 @@ class PaymentMethodsActivity : ModaFoxActivity(), SnackbarHostActivity {
             isUnlocked = false
             cards = emptyList()
         }
-    }
-
-    override fun onDestroy() {
-        pendingClipboardClear?.let { clipboardHandler.removeCallbacks(it) }
-        pendingClipboardClear = null
-        super.onDestroy()
     }
 
     private fun refreshSyncState() {
@@ -253,31 +242,11 @@ class PaymentMethodsActivity : ModaFoxActivity(), SnackbarHostActivity {
     }
 
     private fun copyCardNumber(number: String) {
-        val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-        val clip = ClipData.newPlainText(getString(R.string.autofill_card_field_number), number)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            clip.description.extras = PersistableBundle().apply {
-                putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-            }
-        }
-        cm.setPrimaryClip(clip)
-        pendingClipboardClear?.let { clipboardHandler.removeCallbacks(it) }
-        val copiedAtMs = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            cm.primaryClipDescription?.timestamp ?: 0L
-        } else 0L
-        val clearTask = Runnable {
-            runQuietly {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    val currentStamp = cm.primaryClipDescription?.timestamp ?: 0L
-                    if (copiedAtMs == 0L || currentStamp == copiedAtMs) {
-                        cm.clearPrimaryClip()
-                    }
-                } else {
-                    cm.setPrimaryClip(ClipData.newPlainText("", ""))
-                }
-            }
-        }
-        pendingClipboardClear = clearTask
-        clipboardHandler.postDelayed(clearTask, SENSITIVE_CLIPBOARD_CLEAR_MS)
+        org.modafox.browser.passwords.PasswordsActivity.copySensitiveText(
+            context = applicationContext,
+            label = getString(R.string.autofill_card_field_number),
+            text = number,
+            sensitive = true
+        )
     }
 }
