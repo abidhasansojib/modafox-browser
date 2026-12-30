@@ -149,13 +149,16 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
         if (!state.isFullscreen) {
             when (state.activeInternalPage) {
                 org.modafox.browser.browser.internal.ModaFoxInternalPageKind.HOME -> {
-                    ModaFoxHomeScreen(
-                        activity = activity,
-                        state = state,
-                        topInset = topInsetDp,
-                        bottomInset = bottomInsetDp,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    val homeKey = "${state.activeTabId ?: "home"}:${state.isIncognito}"
+                    androidx.compose.runtime.key(homeKey) {
+                        ModaFoxHomeScreen(
+                            activity = activity,
+                            state = state,
+                            topInset = topInsetDp,
+                            bottomInset = bottomInsetDp,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
                 org.modafox.browser.browser.internal.ModaFoxInternalPageKind.BOOKMARKS -> {
                     val tabKey = state.activeTabId ?: "bookmarks"

@@ -26,7 +26,7 @@ object TabThumbnailCache {
     private const val LOW_RAM_MAX_DIMENSION_PX = 384
     private const val LOW_RAM_THRESHOLD_BYTES = 5L * 1024L * 1024L * 1024L
     const val DIR_NAME = "tab_thumbnails"
-    const val HOME_FALLBACK_KEY = "__home_default__"
+    const val HOME_FALLBACK_KEY = "__home_default_v2__"
     private const val WEBP_QUALITY = 82
     private const val MIN_CACHE_BYTES = 6 * 1024 * 1024
     private const val MAX_CACHE_BYTES = 20 * 1024 * 1024
@@ -119,10 +119,12 @@ object TabThumbnailCache {
         }
     }
 
-    fun peek(tabId: String): Bitmap? = incognitoCache.get(tabId) ?: cache.get(tabId)
+    fun peek(tabId: String, isIncognito: Boolean): Bitmap? =
+        if (isIncognito) incognitoCache.get(tabId) else cache.get(tabId)
 
-    fun get(context: Context, tabId: String): Bitmap? {
-        peek(tabId)?.let { return it }
+    fun get(context: Context, tabId: String, isIncognito: Boolean): Bitmap? {
+        peek(tabId, isIncognito)?.let { return it }
+        if (isIncognito) return null
         val fromDisk = readFromDisk(context.applicationContext, tabId) ?: return null
         cache.put(tabId, fromDisk)
         return fromDisk
@@ -186,10 +188,12 @@ object TabThumbnailCache {
     private fun store(context: Context, tabId: String, bitmap: Bitmap, isIncognito: Boolean) {
         val storeVersion = nextTabVersion(tabId)
         if (isIncognito) {
+            cache.remove(tabId)
             incognitoCache.put(tabId, bitmap)
             bumpRevision()
             return
         }
+        incognitoCache.remove(tabId)
         cache.put(tabId, bitmap)
         bumpRevision()
         ioExecutor.execute {

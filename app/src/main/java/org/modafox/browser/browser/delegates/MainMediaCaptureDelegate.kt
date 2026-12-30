@@ -211,7 +211,7 @@ private fun MainActivity.offerRefreshLinkUpdate(
 
 private fun MainActivity.copyMediaCaptureLink(text: String) {
     val clipboard = getSystemService(ClipboardManager::class.java)
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.media_capture_link_clip_label), text))
+    clipboard.setPrimaryClip(markSensitiveIfIncognito(ClipData.newPlainText(getString(R.string.media_capture_link_clip_label), text)))
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(this, getString(R.string.media_capture_link_copied), Toast.LENGTH_SHORT).show()
     }

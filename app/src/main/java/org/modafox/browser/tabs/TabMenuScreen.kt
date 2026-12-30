@@ -328,6 +328,17 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
     val incognitoLocked = selectedIncognito &&
         org.modafox.browser.privacy.PrivacyGuard.isIncognitoLocked(incognitoTabs.isNotEmpty())
 
+    LaunchedEffect(selectedIncognito, incognitoLocked) {
+        org.modafox.browser.privacy.PrivacyGuard.incognitoTabSwitcherVisible = selectedIncognito && !incognitoLocked
+        org.modafox.browser.privacy.PrivacyGuard.refreshScreenGuard(activity)
+    }
+    DisposableEffect(activity) {
+        onDispose {
+            org.modafox.browser.privacy.PrivacyGuard.incognitoTabSwitcherVisible = false
+            org.modafox.browser.privacy.PrivacyGuard.refreshScreenGuard(activity)
+        }
+    }
+
     LaunchedEffect(incognitoLocked) {
         if (incognitoLocked && uiState.selectionMode) uiState.exitSelectionMode()
     }
@@ -359,9 +370,15 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
                     message = toastMsg,
                     actionLabel = activity.getString(R.string.action_undo),
                     onAction = {
-                        if (selectedIncognito) org.modafox.browser.privacy.PrivacyGuard.unlockIncognito()
-                        undoAction()
-                        syncFromManager()
+                        if (selectedIncognito && org.modafox.browser.privacy.PrivacyGuard.isIncognitoLocked(true)) {
+                            activity.runAfterIncognitoUnlock {
+                                undoAction()
+                                syncFromManager()
+                            }
+                        } else {
+                            undoAction()
+                            syncFromManager()
+                        }
                     }
                 )
             }

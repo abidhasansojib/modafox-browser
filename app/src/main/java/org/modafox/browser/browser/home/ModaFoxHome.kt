@@ -239,14 +239,15 @@ internal fun ModaFoxHomeScreen(
         )
     }
 
-    val captureThumbnail: suspend () -> Unit = {
-        val tabId = state.activeTabId
-        if (tabId != null) {
+    val captureThumbnail: suspend (String?, Boolean) -> Unit = { targetTabId, targetIncognito ->
+        if (targetTabId != null) {
+            val matchingTab = activity.tabManager.tabs.firstOrNull { it.id == targetTabId }
+            val actualIncognito = matchingTab?.isIncognito ?: targetIncognito
             val bitmap = runCatching { thumbnailLayer.toImageBitmap().asAndroidBitmap() }.getOrNull()
-            if (bitmap != null) {
+            if (bitmap != null && actualIncognito == targetIncognito) {
                 withContext(Dispatchers.Default) {
-                    TabThumbnailCache.put(context, tabId, bitmap, isIncognito)
-                    if (!isIncognito) {
+                    TabThumbnailCache.put(context, targetTabId, bitmap, targetIncognito)
+                    if (!targetIncognito) {
                         TabThumbnailCache.put(context, TabThumbnailCache.HOME_FALLBACK_KEY, bitmap, false)
                     }
                 }
@@ -254,20 +255,27 @@ internal fun ModaFoxHomeScreen(
         }
     }
     DisposableEffect(state.activeTabId, isIncognito) {
-        val trigger = { captureScope.launch { captureThumbnail() }; Unit }
+        val capturedTabId = state.activeTabId
+        val capturedIncognito = isIncognito
+        val trigger = {
+            captureScope.launch { captureThumbnail(capturedTabId, capturedIncognito) }
+            Unit
+        }
         state.homeThumbnailCapture = trigger
         onDispose {
             if (state.homeThumbnailCapture === trigger) state.homeThumbnailCapture = null
         }
     }
-    LaunchedEffect(state.tabSwitcherOpen) {
-        if (state.tabSwitcherOpen) captureThumbnail()
+    LaunchedEffect(state.tabSwitcherOpen, state.activeTabId, isIncognito) {
+        if (state.tabSwitcherOpen) captureThumbnail(state.activeTabId, isIncognito)
     }
     val tileUrls = remember(tiles) { tiles.allSites().map { it.url }.toSet() }
     val recentShown = remember(recent, tileUrls) { recent.filter { it.url !in tileUrls }.take(DEFAULT_RECENT_COUNT) }
     LaunchedEffect(state.activeTabId, isIncognito, colors.background, tiles, bookmarks, recentShown) {
+        val capturedTabId = state.activeTabId
+        val capturedIncognito = isIncognito
         delay(480)
-        captureThumbnail()
+        captureThumbnail(capturedTabId, capturedIncognito)
     }
     val hideStatusBar = remember { activity.prefs.getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { activity.prefs.getBoolean("hide_system_navigation", false) }

@@ -197,7 +197,8 @@ internal fun <T> T.showDownloadStartedSnackbar(
 
 internal fun android.content.Context.copyDownloadRequestLink(text: String) {
     val clipboard = getSystemService(ClipboardManager::class.java)
-    clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.download_dialog_link_clip_label), text))
+    val clip = ClipData.newPlainText(getString(R.string.download_dialog_link_clip_label), text)
+    clipboard.setPrimaryClip((this as? MainActivity)?.markSensitiveIfIncognito(clip) ?: clip)
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) {
         Toast.makeText(this, getString(R.string.download_dialog_link_copied), Toast.LENGTH_SHORT).show()
     }

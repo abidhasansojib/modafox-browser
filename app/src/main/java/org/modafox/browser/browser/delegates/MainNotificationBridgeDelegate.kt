@@ -78,7 +78,7 @@ internal fun MainActivity.requestNativeWebNotificationPermission(
             message = getString(R.string.notification_web_request_message, displayOrigin),
             isIncognito = isIncognito,
             isSecure = isSecure,
-            canRemember = true,
+            canRemember = !isIncognito,
             tabId = tabId,
             onAllow = { remember ->
                 ensureSystemNotificationPermission { granted ->

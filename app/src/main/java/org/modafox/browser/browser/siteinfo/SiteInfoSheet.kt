@@ -463,7 +463,7 @@ private fun PermissionsCard(
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp)
             )
-            if (request.permissions.isNotEmpty()) {
+            if (request.canManageCookies && request.permissions.isNotEmpty()) {
                 TextButton(onClick = onResetPermissions) {
                     Text(stringResource(R.string.site_info_reset_permissions), color = colors.primary, fontWeight = FontWeight.Medium)
                 }
@@ -480,7 +480,7 @@ private fun PermissionsCard(
         } else {
             request.permissions.forEachIndexed { index, permission ->
                 if (index > 0) SiteInfoDivider()
-                PermissionRow(permission, onPermissionChange)
+                PermissionRow(permission, editable = request.canManageCookies, onPermissionChange = onPermissionChange)
             }
             Spacer(Modifier.height(4.dp))
         }
@@ -488,7 +488,11 @@ private fun PermissionsCard(
 }
 
 @Composable
-private fun PermissionRow(permission: SiteInfoPermission, onPermissionChange: (type: String, state: String?) -> Unit) {
+private fun PermissionRow(
+    permission: SiteInfoPermission,
+    editable: Boolean,
+    onPermissionChange: (type: String, state: String?) -> Unit
+) {
     val colors = LocalModaFoxColors.current
     var menuOpen by remember { mutableStateOf(false) }
     val allowed = permission.state == SitePermissionDatabase.STATE_ALLOW
@@ -497,7 +501,7 @@ private fun PermissionRow(permission: SiteInfoPermission, onPermissionChange: (t
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { menuOpen = true }
+                .then(if (editable) Modifier.clickable { menuOpen = true } else Modifier)
                 .heightIn(min = 56.dp)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
