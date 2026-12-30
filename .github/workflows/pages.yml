@@ -6,6 +6,10 @@ on:
       - main
     paths:
       - 'docs/index.html'
+      - 'docs/features/**'
+      - 'docs/changelog/**'
+      - 'docs/privacy/**'
+      - 'docs/terms/**'
       - 'docs/assets/**'
       - 'docs/robots.txt'
       - 'docs/sitemap.xml'
@@ -44,7 +48,7 @@ jobs:
         run: |
           mkdir -p _site
           cp docs/index.html docs/robots.txt docs/sitemap.xml docs/.nojekyll _site/
-          cp -r docs/assets _site/assets
+          cp -r docs/assets docs/features docs/changelog docs/privacy docs/terms _site/
 
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v5
