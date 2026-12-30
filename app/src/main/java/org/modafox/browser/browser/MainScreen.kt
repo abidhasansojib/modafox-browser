@@ -144,23 +144,113 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
             modifier = Modifier.fillMaxSize()
         )
 
-        if (state.isHomePage && !state.isFullscreen) {
-            ModaFoxHomeScreen(
-                activity = activity,
-                state = state,
-                topInset = with(density) { state.contentPaddingTopPx.toDp() },
-                bottomInset = with(density) { state.contentPaddingBottomPx.toDp() },
-                modifier = Modifier.fillMaxSize()
-            )
+        val topInsetDp = with(density) { state.contentPaddingTopPx.toDp() }
+        val bottomInsetDp = with(density) { state.contentPaddingBottomPx.toDp() }
+        if (!state.isFullscreen) {
+            when (state.activeInternalPage) {
+                org.modafox.browser.browser.internal.ModaFoxInternalPageKind.HOME -> {
+                    ModaFoxHomeScreen(
+                        activity = activity,
+                        state = state,
+                        topInset = topInsetDp,
+                        bottomInset = bottomInsetDp,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                org.modafox.browser.browser.internal.ModaFoxInternalPageKind.BOOKMARKS -> {
+                    val tabKey = state.activeTabId ?: "bookmarks"
+                    val maxContentWidth = org.modafox.browser.ui.rememberMaxContentWidth(activity)
+                    val folderIdFromUrl = org.modafox.browser.browser.internal.parseBookmarksFolderId(state.activeInternalUrl)
+                    androidx.compose.runtime.key(tabKey) {
+                        val bookmarksState = remember(tabKey) {
+                            org.modafox.browser.bookmarks.BookmarksUiState().apply { currentFolderId = folderIdFromUrl }
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(colors.background)
+                                .padding(top = topInsetDp, bottom = bottomInsetDp)
+                        ) {
+                            org.modafox.browser.bookmarks.BookmarksPageContent(
+                                host = activity,
+                                uiState = bookmarksState,
+                                maxContentWidth = maxContentWidth,
+                                hideStatusBar = hideStatusBar,
+                                hideSystemNavigation = hideSystemNavigation,
+                                embeddedInTab = true,
+                                onExit = { activity.navGoBack() },
+                                onOpenUrls = { urls, target, background ->
+                                    activity.openUrlsFromInternalPage(urls, target, background)
+                                },
+                                folderIdFromUrl = folderIdFromUrl,
+                                handleFolderBackLocally = !state.canGoBack,
+                                onFolderNavigate = { folderId ->
+                                    activity.loadUrl(org.modafox.browser.browser.internal.modaFoxBookmarksFolderUrl(folderId))
+                                }
+                            )
+                        }
+                    }
+                }
+                org.modafox.browser.browser.internal.ModaFoxInternalPageKind.HISTORY -> {
+                    val tabKey = state.activeTabId ?: "history"
+                    val maxContentWidth = org.modafox.browser.ui.rememberMaxContentWidth(activity)
+                    androidx.compose.runtime.key(tabKey) {
+                        val historyState = remember(tabKey) { org.modafox.browser.history.HistoryUiState() }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(colors.background)
+                                .padding(top = topInsetDp, bottom = bottomInsetDp)
+                        ) {
+                            org.modafox.browser.history.HistoryPageContent(
+                                host = activity,
+                                uiState = historyState,
+                                maxContentWidth = maxContentWidth,
+                                hideStatusBar = hideStatusBar,
+                                hideSystemNavigation = hideSystemNavigation,
+                                embeddedInTab = true,
+                                onExit = { activity.navGoBack() },
+                                onOpenUrls = { urls, target, background ->
+                                    activity.openUrlsFromInternalPage(urls, target, background)
+                                }
+                            )
+                        }
+                    }
+                }
+                org.modafox.browser.browser.internal.ModaFoxInternalPageKind.DOWNLOADS -> {
+                    val tabKey = state.activeTabId ?: "downloads"
+                    val maxContentWidth = org.modafox.browser.ui.rememberMaxContentWidth(activity)
+                    androidx.compose.runtime.key(tabKey) {
+                        val downloadsState = remember(tabKey) { org.modafox.browser.downloads.DownloadsUiState() }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(colors.background)
+                                .padding(top = topInsetDp, bottom = bottomInsetDp)
+                        ) {
+                            org.modafox.browser.downloads.DownloadsPageContent(
+                                host = activity,
+                                uiState = downloadsState,
+                                maxContentWidth = maxContentWidth,
+                                hideStatusBar = hideStatusBar,
+                                hideSystemNavigation = hideSystemNavigation,
+                                embeddedInTab = true,
+                                onExit = { activity.navGoBack() }
+                            )
+                        }
+                    }
+                }
+                null -> Unit
+            }
         }
 
-        if (!state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen) {
+        if (!state.isFullscreen && state.activeInternalPage == null && !state.searchOverlayOpen && !tabSwitcherOpen) {
             org.modafox.browser.browser.video.VideoFloatingBar(activity, state)
         }
         org.modafox.browser.downloads.mega.MegaDownloadFab(
             activity = activity,
             state = state,
-            visible = !state.isFullscreen && !state.isHomePage && !state.searchOverlayOpen && !tabSwitcherOpen,
+            visible = !state.isFullscreen && state.activeInternalPage == null && !state.searchOverlayOpen && !tabSwitcherOpen,
             modifier = Modifier.align(Alignment.BottomEnd)
         )
         if (state.isFullscreen && state.video.active && !state.video.inPip) {
@@ -911,7 +1001,7 @@ private fun PageLoadProgress(
     state: MainUiState,
     modifier: Modifier = Modifier
 ) {
-    val isLoading = state.isPageLoading && !state.isHomePage
+    val isLoading = state.isPageLoading && state.activeInternalPage == null
     var visible by remember { mutableStateOf(isLoading) }
     var wasLoading by remember { mutableStateOf(isLoading) }
     val progressAnim = remember {
@@ -919,7 +1009,7 @@ private fun PageLoadProgress(
     }
     val alphaAnim = remember { Animatable(if (isLoading) 1f else 0f) }
 
-    LaunchedEffect(state.activeTabId, state.isHomePage) {
+    LaunchedEffect(state.activeTabId, state.activeInternalPage) {
         if (isLoading) {
             visible = true
             wasLoading = true

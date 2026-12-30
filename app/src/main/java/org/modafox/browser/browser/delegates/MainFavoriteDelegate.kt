@@ -6,7 +6,7 @@ import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.home.HomeEditRequest
 import org.modafox.browser.browser.home.HomeSiteTile
 import org.modafox.browser.browser.home.HomeTileStore
-import org.modafox.browser.browser.home.isModaFoxHomeUrl
+import org.modafox.browser.browser.internal.isModaFoxInternalUrl
 import org.modafox.browser.browser.home.newHomeTileId
 import org.modafox.browser.browser.home.readHomepageLayout
 import org.modafox.browser.browser.webview.ModaFoxGecko
@@ -16,7 +16,7 @@ import org.modafox.browser.ui.showModaFoxSnackbar
 internal fun MainActivity.openCreateFavorite() {
     val tab = tabManager.activeTab ?: return
     val url = tab.webView.url
-    if (url.isNullOrEmpty() || isModaFoxHomeUrl(url)) return
+    if (url.isNullOrEmpty() || isModaFoxInternalUrl(url)) return
     val title = tab.title.trim().takeIf { it.isNotEmpty() && it != url }.orEmpty()
     uiState.favoriteRequest = HomeEditRequest(null, url, title)
 }

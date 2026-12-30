@@ -366,7 +366,15 @@ internal fun TabMenuCard(
                     enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.6f),
                     exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.6f)
                 ) {
-                    if (favicon != null && !preview.isIncognito) {
+                    val libraryKind = org.modafox.browser.browser.internal.internalPageKindFor(preview.url)?.takeIf { it.isLibrary }
+                    if (libraryKind != null) {
+                        Icon(
+                            org.modafox.browser.browser.internal.internalPageIcon(libraryKind),
+                            contentDescription = null,
+                            tint = if (isActive) onAccentColor else onCardSecondary,
+                            modifier = Modifier.size(17.dp)
+                        )
+                    } else if (favicon != null && !preview.isIncognito) {
                         val faviconBitmap = remember(favicon) { favicon.asImageBitmap() }
                         val faviconShape = RoundedCornerShape(6.dp)
                         Box(
@@ -446,7 +454,15 @@ internal fun TabMenuCard(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
-                        if (preview.isIncognito) {
+                        val libraryKind = org.modafox.browser.browser.internal.internalPageKindFor(preview.url)?.takeIf { it.isLibrary }
+                        if (libraryKind != null) {
+                            Icon(
+                                org.modafox.browser.browser.internal.internalPageIcon(libraryKind),
+                                contentDescription = null,
+                                tint = onCardSecondary.copy(alpha = 0.45f),
+                                modifier = Modifier.size(44.dp)
+                            )
+                        } else if (preview.isIncognito) {
                             Icon(
                                 org.modafox.browser.ui.IncognitoIcon,
                                 contentDescription = null,
@@ -463,7 +479,7 @@ internal fun TabMenuCard(
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = domain.ifEmpty { stringResource(R.string.new_tab) },
+                            text = if (libraryKind != null) preview.url else domain.ifEmpty { stringResource(R.string.new_tab) },
                             color = onCardSecondary.copy(alpha = if (domain.isNotEmpty()) 0.6f else 0.52f),
                             fontSize = 11.sp,
                             fontWeight = if (domain.isEmpty()) FontWeight.Medium else FontWeight.Normal,
@@ -1068,7 +1084,7 @@ internal fun rememberTabThumbnail(tab: TabPreview): Bitmap? {
 
 @Composable
 internal fun rememberTabFavicon(tab: TabPreview): Bitmap? {
-    if (tab.isIncognito) return null
+    if (tab.isIncognito || org.modafox.browser.browser.internal.isModaFoxInternalUrl(tab.url)) return null
     return rememberModaFoxFavicon(tab.url)
 }
 

@@ -211,7 +211,7 @@ private fun MainActivity.reopenLastClosedTabShortcut() {
 private fun MainActivity.reloadActiveTabShortcut(bypassCache: Boolean) {
     val tab = tabManager.activeTab ?: return
     val url = tab.webView.url
-    if (!url.isNullOrEmpty() && !isModaFoxHomeUrl(url)) {
+    if (!url.isNullOrEmpty() && !org.modafox.browser.browser.internal.isModaFoxInternalUrl(url)) {
         reloadTabWithDesktopSync(tab, bypassCache)
     }
 }

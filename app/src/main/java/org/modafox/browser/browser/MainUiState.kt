@@ -50,6 +50,8 @@ internal class MainUiState {
     var isBookmarked by mutableStateOf(false)
     var hasActiveUrl by mutableStateOf(false)
     var isHomePage by mutableStateOf(false)
+    var activeInternalPage by mutableStateOf<org.modafox.browser.browser.internal.ModaFoxInternalPageKind?>(null)
+    var activeInternalUrl by mutableStateOf("")
     var isDesktopMode by mutableStateOf(false)
     var homepageRefresh by mutableIntStateOf(0)
 

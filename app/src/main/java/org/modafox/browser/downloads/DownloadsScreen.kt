@@ -83,7 +83,8 @@ fun DownloadsScreen(
     onMultiCopyLink: (List<DownloadItem>) -> Unit,
     onMultiCopyFilename: (List<DownloadItem>) -> Unit,
     onMultiCopyPath: (List<DownloadItem>) -> Unit,
-    onSubmitManualDownload: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit
+    onSubmitManualDownload: (ManualDownloadSubmission, onDismiss: () -> Unit, onRename: () -> Unit) -> Unit,
+    embeddedInTab: Boolean = false
 ) {
     val colors = LocalModaFoxColors.current
     val unfinished = remember(allItems) {
@@ -139,9 +140,10 @@ fun DownloadsScreen(
 
     Surface(color = colors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            Column(Modifier.background(colors.background).statusBarsPadding()) {
+            Column(Modifier.background(colors.background).then(if (embeddedInTab) Modifier else Modifier.statusBarsPadding())) {
                 DownloadsToolbar(
                     state = state,
+                    embeddedInTab = embeddedInTab,
                     selectedItems = selectedItems,
                     itemActions = itemActions,
                     onBack = ::handleBack,
@@ -181,6 +183,7 @@ fun DownloadsScreen(
                     SelectionActionBar(
                         enabled = selectedItems.isNotEmpty(),
                         canRedownload = redownloadableSelected.isNotEmpty(),
+                        embeddedInTab = embeddedInTab,
                         onRedownload = { onMultiRedownload(redownloadableSelected) },
                         onCopyLink = { onMultiCopyLink(selectedItems) },
                         onCopyName = { onMultiCopyFilename(selectedItems) },
@@ -199,7 +202,10 @@ fun DownloadsScreen(
                         text = { Text(stringResource(R.string.download_manual_fab_desc), fontWeight = FontWeight.Bold) },
                         shape = RoundedCornerShape(20.dp),
                         containerColor = colors.primary, contentColor = colors.onPrimary,
-                        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 20.dp, end = 16.dp)
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .then(if (embeddedInTab) Modifier else Modifier.navigationBarsPadding())
+                            .padding(bottom = 20.dp, end = 16.dp)
                     )
                 }
             }
@@ -296,6 +302,7 @@ fun DownloadsScreen(
 @Composable
 private fun DownloadsToolbar(
     state: DownloadsUiState,
+    embeddedInTab: Boolean,
     selectedItems: List<DownloadItem>,
     itemActions: DownloadItemActions,
     onBack: () -> Unit,
@@ -318,14 +325,17 @@ private fun DownloadsToolbar(
         DownloadAppearance.saveSort(prefs, key, order)
     }
     val showToolbarIcons = !state.isInSelectionMode && !state.isSearchMode
+    val showBackButton = !embeddedInTab || state.isInSelectionMode || state.isSearchMode
 
-    Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(
-                if (state.isInSelectionMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = stringResource(if (state.isInSelectionMode) R.string.history_cancel_selection_desc else R.string.back),
-                tint = colors.onSurface
-            )
+    Row(Modifier.fillMaxWidth().height(if (embeddedInTab) 56.dp else 60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (showBackButton) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    if (state.isInSelectionMode) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(if (state.isInSelectionMode) R.string.history_cancel_selection_desc else R.string.back),
+                    tint = colors.onSurface
+                )
+            }
         }
 
         if (state.isSearchMode) {
@@ -340,7 +350,7 @@ private fun DownloadsToolbar(
                 text = if (state.isInSelectionMode) stringResource(R.string.downloads_selected_count, state.selectedCount) else stringResource(R.string.downloads_title),
                 color = colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(start = 4.dp)
+                modifier = Modifier.weight(1f).padding(start = if (showBackButton) 4.dp else 14.dp)
             )
         }
 
@@ -402,6 +412,7 @@ private fun DownloadsToolbar(
 private fun SelectionActionBar(
     enabled: Boolean,
     canRedownload: Boolean,
+    embeddedInTab: Boolean,
     onRedownload: () -> Unit,
     onCopyLink: () -> Unit,
     onCopyName: () -> Unit,
@@ -412,7 +423,7 @@ private fun SelectionActionBar(
     val colors = LocalModaFoxColors.current
     Row(
         modifier
-            .navigationBarsPadding()
+            .then(if (embeddedInTab) Modifier else Modifier.navigationBarsPadding())
             .padding(horizontal = 16.dp, vertical = 16.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(24.dp))

@@ -59,6 +59,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isTertiaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -126,7 +129,9 @@ fun HistoryScreen(
     onDeleteSelectedClick: () -> Unit,
     onClearAllClick: () -> Unit,
     onDeleteBrowsingDataClick: () -> Unit,
-    onSyncNowClick: (() -> Unit)? = null
+    onSyncNowClick: (() -> Unit)? = null,
+    embeddedInTab: Boolean = false,
+    onMiddleClickItem: ((HistoryItem) -> Unit)? = null
 ) {
     val colors = LocalModaFoxColors.current
     val displayed = remember(state.items, state.searchQuery, state.sortKey, state.sortOrder) {
@@ -155,6 +160,7 @@ fun HistoryScreen(
         Column(Modifier.fillMaxSize()) {
             HistoryToolbar(
                 state = state,
+                embeddedInTab = embeddedInTab,
                 onBack = ::handleBack,
                 onSelectAll = { state.selectAll(displayed) },
                 onInvertSelection = { state.invertSelection(displayed) },
@@ -203,6 +209,9 @@ fun HistoryScreen(
                                             onClick = {
                                                 if (state.isInSelectionMode) state.toggleSelection(entry.item.query) else onOpenItem(entry.item)
                                             },
+                                            onMiddleClick = if (!state.isInSelectionMode && onMiddleClickItem != null) {
+                                                { onMiddleClickItem(entry.item) }
+                                            } else null,
                                             onLongClick = {
                                                 if (!state.isInSelectionMode) {
                                                     state.enterSelectionWith(entry.item.query)
@@ -241,7 +250,10 @@ fun HistoryScreen(
                             )
                         },
                         text = { Text(stringResource(R.string.history_delete_selected), fontWeight = FontWeight.Medium) },
-                        modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(bottom = 24.dp, end = 20.dp)
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .then(if (embeddedInTab) Modifier else Modifier.navigationBarsPadding())
+                            .padding(bottom = 24.dp, end = 20.dp)
                     )
                 }
             }
@@ -252,6 +264,7 @@ fun HistoryScreen(
 @Composable
 private fun HistoryToolbar(
     state: HistoryUiState,
+    embeddedInTab: Boolean,
     onBack: () -> Unit,
     onSelectAll: () -> Unit,
     onInvertSelection: () -> Unit,
@@ -269,14 +282,20 @@ private fun HistoryToolbar(
         label = "historyToolbarColor"
     )
 
-    Surface(color = toolbarColor, modifier = Modifier.statusBarsPadding()) {
-        Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    if (state.isInSelectionMode) androidx.compose.material.icons.Icons.Filled.Close else androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(if (state.isInSelectionMode) R.string.history_cancel_selection_desc else R.string.back),
-                    tint = colors.onSurface
-                )
+    val showBackButton = !embeddedInTab || state.isInSelectionMode || state.isSearchMode
+    Surface(
+        color = toolbarColor,
+        modifier = if (embeddedInTab) Modifier else Modifier.statusBarsPadding()
+    ) {
+        Row(Modifier.fillMaxWidth().height(if (embeddedInTab) 56.dp else 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showBackButton) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        if (state.isInSelectionMode) androidx.compose.material.icons.Icons.Filled.Close else androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(if (state.isInSelectionMode) R.string.history_cancel_selection_desc else R.string.back),
+                        tint = colors.onSurface
+                    )
+                }
             }
 
             if (state.isSearchMode) {
@@ -291,7 +310,7 @@ private fun HistoryToolbar(
                     text = if (state.isInSelectionMode) stringResource(R.string.history_selected_count, state.selectedCount) else stringResource(R.string.history_title),
                     color = colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(start = 4.dp)
+                    modifier = Modifier.weight(1f).padding(start = if (showBackButton) 4.dp else 14.dp)
                 )
             }
 
@@ -380,7 +399,9 @@ private fun HistoryActionsMenu(
     onDismiss: () -> Unit,
     onClearAllClick: () -> Unit,
     onDeleteBrowsingDataClick: () -> Unit,
-    onSyncNowClick: (() -> Unit)? = null
+    onSyncNowClick: (() -> Unit)? = null,
+    embeddedInTab: Boolean = false,
+    onMiddleClickItem: ((HistoryItem) -> Unit)? = null
 ) {
     val colors = LocalModaFoxColors.current
     DropdownMenu(
@@ -437,6 +458,7 @@ private fun HistoryRow(
     isSelected: Boolean,
     isInSelectionMode: Boolean,
     onClick: () -> Unit,
+    onMiddleClick: (() -> Unit)? = null,
     onLongClick: () -> Unit,
     onOpenInNewTab: () -> Unit,
     onOpenInIncognito: () -> Unit,
@@ -462,12 +484,26 @@ private fun HistoryRow(
         label = "historyRowColor"
     )
 
+    val currentMiddleClick = androidx.compose.runtime.rememberUpdatedState(onMiddleClick)
     Row(
         modifier
             .fillMaxWidth()
             .padding(vertical = 1.dp)
             .clip(shape)
             .background(cardColor)
+            .pointerInput(item.query) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        if (event.type == PointerEventType.Press && event.buttons.isTertiaryPressed) {
+                            currentMiddleClick.value?.let { handler ->
+                                event.changes.forEach { it.consume() }
+                                handler()
+                            }
+                        }
+                    }
+                }
+            }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 64.dp)
             .padding(start = 14.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),

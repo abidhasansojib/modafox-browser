@@ -18,6 +18,12 @@ import org.modafox.browser.R
 import org.modafox.browser.browser.dialogs.JsDialogType
 import org.modafox.browser.browser.home.MODAFOX_HOME_URL
 import org.modafox.browser.browser.home.isModaFoxHomeUrl
+import org.modafox.browser.browser.internal.fromInternalBackingUri
+import org.modafox.browser.browser.internal.internalPageTitleForUrl
+import org.modafox.browser.browser.internal.isInternalBackingUri
+import org.modafox.browser.browser.internal.isModaFoxInternalUrl
+import org.modafox.browser.browser.internal.isModaFoxLibraryUrl
+import org.modafox.browser.browser.internal.toInternalBackingUri
 import org.modafox.browser.media.MediaPlaybackController
 import org.modafox.browser.media.TabAudioState
 import org.json.JSONArray
@@ -132,6 +138,7 @@ class ModaFoxWebView(
     var touchObserver: ((MotionEvent) -> Unit)? = null
     var cookieStoreId: String? = null
     private var htmlDataUri: String? = null
+    @Volatile private var authorizedInternalBackingUri: String? = null
     @Volatile internal var allowedContentUri: String? = null
         private set
     private var localDocumentDisplayUrl: String? = null
@@ -606,7 +613,7 @@ class ModaFoxWebView(
 
     fun runBookmarklet(url: String) {
         val scriptUrl = url.trim()
-        if (destroyed || !session.isOpen || homeShown || isModaFoxHomeUrl(currentUrl)) return
+        if (destroyed || !session.isOpen || homeShown || isModaFoxInternalUrl(currentUrl)) return
         if (!scriptUrl.startsWith("javascript:", ignoreCase = true)) return
         session.loadUri(scriptUrl)
     }
@@ -628,8 +635,10 @@ class ModaFoxWebView(
             doLoad(fallbackUrl)
             return
         }
+        val isLibrary = isModaFoxLibraryUrl(fallbackUrl)
         clearNetworkRetryWatcher()
         htmlDataUri = null
+        authorizedInternalBackingUri = if (isLibrary) toInternalBackingUri(fallbackUrl) else null
         localDocumentDisplayUrl = null
         localDocumentSourceUri = null
         allowedContentUri = null
@@ -637,11 +646,16 @@ class ModaFoxWebView(
         homeShown = false
         lastFailedUrl = null
         crashRestoreState = null
-        rawUrl = null
-        progress = 0
+        rawUrl = if (isLibrary) toInternalBackingUri(fallbackUrl) else null
+        progress = if (isLibrary) 100 else 0
+        if (isLibrary) {
+            currentUrl = fallbackUrl
+            currentTitle = internalPageTitleForUrl(context, fallbackUrl).orEmpty()
+            hideCover()
+        }
         lastSessionState = parsed
-        awaitingRealLoad = true
-        if (!pagePainted) showCover()
+        awaitingRealLoad = !isLibrary
+        if (!isLibrary && !pagePainted) showCover()
         ensureOpen()
         session.restoreState(parsed)
     }
@@ -675,6 +689,7 @@ class ModaFoxWebView(
         if (destroyed) return
         clearNetworkRetryWatcher()
         htmlDataUri = null
+        authorizedInternalBackingUri = null
         homeShown = false
         lastFailedUrl = null
         crashRestoreState = null
@@ -691,6 +706,7 @@ class ModaFoxWebView(
         if (destroyed) return
         clearNetworkRetryWatcher()
         htmlDataUri = null
+        authorizedInternalBackingUri = null
         homeShown = false
         lastFailedUrl = null
         crashRestoreState = null
@@ -739,12 +755,17 @@ class ModaFoxWebView(
         session.settings.allowJavascript = settings.javaScriptEnabled
         clearNetworkRetryWatcher()
         htmlDataUri = null
+        authorizedInternalBackingUri = null
         localDocumentDisplayUrl = null
         localDocumentSourceUri = null
         allowedContentUri = null
         awaitingLocalDataUri = false
         if (isModaFoxHomeUrl(url)) {
             showHome()
+            return
+        }
+        if (isModaFoxLibraryUrl(url)) {
+            showLibraryPage(url)
             return
         }
         homeShown = false
@@ -812,6 +833,7 @@ class ModaFoxWebView(
 
     private fun showHome() {
         clearNetworkRetryWatcher()
+        authorizedInternalBackingUri = null
         localDocumentDisplayUrl = null
         localDocumentSourceUri = null
         allowedContentUri = null
@@ -837,8 +859,37 @@ class ModaFoxWebView(
         }
     }
 
+    private fun showLibraryPage(url: String) {
+        val backingUri = toInternalBackingUri(url) ?: return
+        clearNetworkRetryWatcher()
+        htmlDataUri = null
+        localDocumentDisplayUrl = null
+        localDocumentSourceUri = null
+        allowedContentUri = null
+        awaitingLocalDataUri = false
+        homeShown = false
+        lastFailedUrl = null
+        crashRestoreState = null
+        awaitingRealLoad = false
+        progress = 100
+        currentUrl = url
+        rawUrl = backingUri
+        currentTitle = internalPageTitleForUrl(context, url).orEmpty()
+        authorizedInternalBackingUri = backingUri
+        hideCover()
+        ensureOpen()
+        session.loadUri(backingUri)
+        ModaFoxGecko.main.post {
+            if (destroyed || currentUrl != url) return@post
+            webViewClient?.onPageStarted(this, url)
+            webChromeClient?.onReceivedTitle(this, currentTitle.orEmpty())
+            webChromeClient?.onProgressChanged(this, 100)
+            webViewClient?.onPageFinished(this, url)
+        }
+    }
+
     fun reload(bypassCache: Boolean = false) {
-        if (isModaFoxHomeUrl(currentUrl)) return
+        if (isModaFoxInternalUrl(currentUrl)) return
         clearNetworkRetryWatcher()
         if (recoverIfNeeded()) return
         if (destroyed || !session.isOpen) return
@@ -1199,6 +1250,7 @@ class ModaFoxWebView(
     private fun mapUrl(raw: String?): String? {
         if (raw == null) return null
         rawUrl = raw
+        fromInternalBackingUri(raw)?.let { return it }
         if (raw == "about:blank") return if (homeShown || homeInSessionHistory) MODAFOX_HOME_URL else null
         if (raw.startsWith(ERROR_PAGE_PREFIX) && lastFailedUrl != null) return lastFailedUrl
         localDocumentDisplayUrl?.let { displayUrl ->
@@ -1261,9 +1313,11 @@ class ModaFoxWebView(
             for (i in 0 until historyList.size) {
                 val item = historyList[i]
                 val raw = item.uri
-                val isHomeEntry = raw == "about:blank" && homeInSessionHistory
-                val mappedUrl = if (isHomeEntry) MODAFOX_HOME_URL else raw
+                val libraryUrl = fromInternalBackingUri(raw)
+                val isHomeEntry = libraryUrl == null && raw == "about:blank" && homeInSessionHistory
+                val mappedUrl = libraryUrl ?: if (isHomeEntry) MODAFOX_HOME_URL else raw
                 val title = when {
+                    libraryUrl != null -> internalPageTitleForUrl(context, libraryUrl) ?: mappedUrl
                     isHomeEntry -> homeLabel
                     !item.title.isNullOrBlank() -> item.title.trim()
                     else -> mappedUrl
@@ -1284,7 +1338,13 @@ class ModaFoxWebView(
             hasUserGesture: Boolean
         ) {
             if (url == "about:blank" && (awaitingRealLoad || recoveryPending || !session.isOpen)) return
-            if (url != null && url != "about:blank") {
+            val libraryUrl = fromInternalBackingUri(url)
+            if (libraryUrl != null) {
+                awaitingRealLoad = false
+                homeShown = false
+                currentTitle = internalPageTitleForUrl(context, libraryUrl).orEmpty()
+                webChromeClient?.onReceivedTitle(this@ModaFoxWebView, currentTitle.orEmpty())
+            } else if (url != null && url != "about:blank") {
                 awaitingRealLoad = false
                 homeShown = false
             } else if (url == "about:blank" && homeInSessionHistory) {
@@ -1317,6 +1377,14 @@ class ModaFoxWebView(
             request: GeckoSession.NavigationDelegate.LoadRequest
         ): GeckoResult<AllowOrDeny>? {
             if (request.hasUserGesture) noteUserInteraction()
+            if (request.uri.startsWith("modafox:", ignoreCase = true)) {
+                return GeckoResult.fromValue(AllowOrDeny.DENY)
+            }
+            if (isInternalBackingUri(request.uri)) {
+                val allowed = request.isDirectNavigation && request.uri == authorizedInternalBackingUri
+                if (allowed) authorizedInternalBackingUri = null
+                return GeckoResult.fromValue(if (allowed) AllowOrDeny.ALLOW else AllowOrDeny.DENY)
+            }
             if (crashRestoreState != null && request.uri == lastFailedUrl &&
                 request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_CURRENT
             ) {
@@ -1357,6 +1425,9 @@ class ModaFoxWebView(
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession>? {
             val chrome = webChromeClient ?: return GeckoResult.fromValue(null)
             val targetUri = uri.ifBlank { "about:blank" }
+            if (targetUri.startsWith("modafox:", ignoreCase = true) || isInternalBackingUri(targetUri)) {
+                return GeckoResult.fromValue(null)
+            }
             if (destroyed || !chrome.acceptsNewWindow(targetUri)) return GeckoResult.fromValue(null)
             val trusted = org.modafox.browser.extensions.ModaFoxExtensions.hasRequestBlocker(isPrivate)
             val (popup, result) = createPopupWindow(targetUri, skipPrompt = trusted)
@@ -1388,6 +1459,18 @@ class ModaFoxWebView(
 
         override fun onPageStart(session: GeckoSession, url: String) {
             if (url == "about:blank" && (awaitingRealLoad || recoveryPending || !session.isOpen)) return
+            val isLibraryBacking = isInternalBackingUri(url)
+            if (isLibraryBacking) {
+                homeShown = false
+                progress = 100
+                hideCover()
+                lastFailedUrl = null
+                clearNetworkRetryWatcher()
+                val mapped = mapUrl(url) ?: return
+                currentUrl = mapped
+                webViewClient?.onPageStarted(this@ModaFoxWebView, mapped)
+                return
+            }
             if (url == "about:blank" && homeInSessionHistory) {
                 homeShown = true
             } else if (url != "about:blank") {
@@ -1405,7 +1488,7 @@ class ModaFoxWebView(
         }
 
         override fun onPageStop(session: GeckoSession, success: Boolean) {
-            if ((awaitingRealLoad && (rawUrl.isNullOrEmpty() || rawUrl == "about:blank" || currentUrl.isNullOrEmpty() || isModaFoxHomeUrl(currentUrl))) || recoveryPending || !session.isOpen) return
+            if ((awaitingRealLoad && (rawUrl.isNullOrEmpty() || rawUrl == "about:blank" || isInternalBackingUri(rawUrl) || currentUrl.isNullOrEmpty() || isModaFoxInternalUrl(currentUrl))) || recoveryPending || !session.isOpen) return
             awaitingRealLoad = false
             progress = 100
             if (!isModaFoxHomeUrl(currentUrl)) hideCover()
@@ -1414,7 +1497,7 @@ class ModaFoxWebView(
         }
 
         override fun onProgressChange(session: GeckoSession, progress: Int) {
-            if (awaitingRealLoad && (rawUrl.isNullOrEmpty() || rawUrl == "about:blank")) return
+            if (awaitingRealLoad && (rawUrl.isNullOrEmpty() || rawUrl == "about:blank" || isInternalBackingUri(rawUrl))) return
             this@ModaFoxWebView.progress = progress
             webChromeClient?.onProgressChanged(this@ModaFoxWebView, progress)
         }
@@ -1473,14 +1556,14 @@ class ModaFoxWebView(
         }
 
         override fun onFirstContentfulPaint(session: GeckoSession) {
-            if (!isModaFoxHomeUrl(currentUrl)) {
+            if (!isModaFoxInternalUrl(currentUrl)) {
                 pagePainted = true
                 hideCover()
             }
         }
 
         override fun onTitleChange(session: GeckoSession, title: String?) {
-            if (isModaFoxHomeUrl(currentUrl)) return
+            if (isModaFoxInternalUrl(currentUrl)) return
             currentTitle = title.orEmpty()
             webChromeClient?.onReceivedTitle(this@ModaFoxWebView, currentTitle.orEmpty())
         }
@@ -1584,19 +1667,24 @@ class ModaFoxWebView(
         recoveryPending = false
         reopenSession()
         val target = currentUrl
-        if (!target.isNullOrEmpty() && !isModaFoxHomeUrl(target)) showCover()
+        if (!target.isNullOrEmpty() && !isModaFoxInternalUrl(target)) showCover()
         val state = lastSessionState
-        if (crashLoop && !target.isNullOrEmpty() && !isModaFoxHomeUrl(target)) {
+        if (crashLoop && !target.isNullOrEmpty() && !isModaFoxInternalUrl(target)) {
             crashLoop = false
             showCrashedPage(target, state)
             activateSession()
             return
         }
         crashLoop = false
-        awaitingRealLoad = !(target.isNullOrEmpty() || isModaFoxHomeUrl(target))
+        awaitingRealLoad = !(target.isNullOrEmpty() || isModaFoxInternalUrl(target))
         when {
             target.isNullOrEmpty() || isModaFoxHomeUrl(target) -> session.loadUri("about:blank")
             state != null -> session.restoreState(state)
+            isModaFoxLibraryUrl(target) -> {
+                val backing = toInternalBackingUri(target)
+                authorizedInternalBackingUri = backing
+                session.loadUri(backing ?: "about:blank")
+            }
             else -> session.loadUri(target)
         }
         activateSession()
