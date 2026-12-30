@@ -2,6 +2,34 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.9.0
+
+### Features
+
+- **home:** Add optional Bookmarks section to homepage
+- **browser:** Open Bookmarks, History, and Downloads in tabs on large screens
+- **backup:** Add passwords, payment methods, addresses, strength meter, and last-backup timestamp
+- **ui:** Remove remaining stray borders and convert outlined buttons to tonal pills
+- **ui:** Polish non-blocking popup alert snackbar with icon and host preview
+- **ui:** Polish web permission sheet to match dynamic Material 3 theme
+- **ui:** Align floating browser dialogs to dynamic Material 3 theme
+- **sync:** Add close remote tabs, synced tabs search, and autofill UX polish
+- **autofill:** Add payment methods and addresses autofill with Firefox Sync
+- **settings:** Promote Passwords & Autofill pane and streamline Privacy & Security
+- **passwords:** Add built-in encrypted password manager, smart autofill, and Firefox Sync
+
+### Bug Fixes
+
+- **app:** Resolve security, concurrency, lifecycle, backup, and UI audit bugs
+- **tabs:** Update tab switcher list when switching Normal/Incognito mode
+- **browser:** Harden internal library tabs and fix lifecycle and routing bugs
+- **ui:** Remove border line from translate bar and toolbar edge dividers
+- **customtab:** Improve OAuth, app-link, and custom-scheme return handoff and window.close support
+
+### Performance
+
+- **deps:** Drop Material Components and Markwon, clean release workflow and unused strings
+
 # v1.8.0
 
 ### Features

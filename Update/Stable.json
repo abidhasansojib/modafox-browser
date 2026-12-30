@@ -1,17 +1,17 @@
 {
-  "version": "1.8.0",
-  "changelog": "### Features\n\n- **video:** Add video orientation setting and fix subtitle re-enable and YouTube CC sync\n- **sync:** Polish Send Tab delivery, notifications, and device management\n- **sync:** Add Firefox Account and Sync support\n\n### Bug Fixes\n\n- **sync:** Harden sync bridges, performance, caching, and UX\n- **extensions:** Open extension options pages and persist new installs\n\n### Performance\n\n- **app:** Reduce RAM footprint, drop unused deps, and speed up Synced Tabs\n- **update:** Use adaptive HTTP/1.1 parallel downloads and background service",
+  "version": "1.9.0",
+  "changelog": "### Features\n\n- **home:** Add optional Bookmarks section to homepage\n- **browser:** Open Bookmarks, History, and Downloads in tabs on large screens\n- **backup:** Add passwords, payment methods, addresses, strength meter, and last-backup timestamp\n- **ui:** Remove remaining stray borders and convert outlined buttons to tonal pills\n- **ui:** Polish non-blocking popup alert snackbar with icon and host preview\n- **ui:** Polish web permission sheet to match dynamic Material 3 theme\n- **ui:** Align floating browser dialogs to dynamic Material 3 theme\n- **sync:** Add close remote tabs, synced tabs search, and autofill UX polish\n- **autofill:** Add payment methods and addresses autofill with Firefox Sync\n- **settings:** Promote Passwords & Autofill pane and streamline Privacy & Security\n- **passwords:** Add built-in encrypted password manager, smart autofill, and Firefox Sync\n\n### Bug Fixes\n\n- **app:** Resolve security, concurrency, lifecycle, backup, and UI audit bugs\n- **tabs:** Update tab switcher list when switching Normal/Incognito mode\n- **browser:** Harden internal library tabs and fix lifecycle and routing bugs\n- **ui:** Remove border line from translate bar and toolbar edge dividers\n- **customtab:** Improve OAuth, app-link, and custom-scheme return handoff and window.close support\n\n### Performance\n\n- **deps:** Drop Material Components and Markwon, clean release workflow and unused strings",
   "downloads": {
-    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.8.0/ModaFox-1.8.0-arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.8.0/ModaFox-1.8.0-armeabi-v7a.apk",
-    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.8.0/ModaFox-1.8.0-x86_64.apk",
-    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.8.0/ModaFox-1.8.0-universal.apk"
+    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.0/ModaFox-1.9.0-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.0/ModaFox-1.9.0-armeabi-v7a.apk",
+    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.0/ModaFox-1.9.0-x86_64.apk",
+    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.0/ModaFox-1.9.0-universal.apk"
   },
-  "versionCode": 1080099,
+  "versionCode": 1090099,
   "sha256": {
-    "arm64-v8a": "bdee40a78c0badf7338e833931beb35d8b97cdeaa2aaf42b71c1bf2333d240d5",
-    "armeabi-v7a": "07bcf2f9d97e44d1378adddffc28ef64b77284298e0433975e63b0bd817acd7d",
-    "x86_64": "22e6fbef9470b92565eb308bb4cbc55cdf558fbf5c0d09715e4e53f795292802",
-    "universal": "6a1bc3486dbb9f77bd34e8bb02d9bbb7fe1dfb189922e605797005af4d360cad"
+    "arm64-v8a": "f29a36af8055b017e45c20fcc35a5935f2f173139baad757f8898853a28f4167",
+    "armeabi-v7a": "a49d4e884bba1ec95ded86c72051a52a544e067de1a9a3da836ec95f2832377d",
+    "x86_64": "f2ec40ecaab01384d3f55935134ba7f314d46bd9d1fd7243f50bb9e626944964",
+    "universal": "73c83e923e3aa9157b93e1135fe44d1db5bf84ef88d83153bb79915a8e4c2ea1"
   }
 }
