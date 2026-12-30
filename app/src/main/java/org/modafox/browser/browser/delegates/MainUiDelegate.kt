@@ -729,7 +729,7 @@ internal fun MainActivity.updateTabCount() {
     uiState.tabCountText = if (count > 99) ":D" else count.toString()
     val activeTabId = tabManager.activeTab?.id
     org.modafox.browser.privacy.BrowsingDataCleaner.openTabs = tabManager.tabs
-        .filter { !tabManager.isGhostTab(it) }
+        .filter { !tabManager.isGhostTab(it) && !it.isIncognito }
         .map { org.modafox.browser.privacy.OpenTabSnapshot(it.url, it.lastActiveAt, it.id == activeTabId) }
     val anyIncognito = tabManager.tabs.any { it.isIncognito }
     if (!anyIncognito) desktopModeIncognitoOverrides.clear()

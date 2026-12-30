@@ -588,7 +588,7 @@ internal object HomeTileIconFetcher {
         val appContext = context.applicationContext
         scope.launch {
             val loaded = fetchAndStore(appContext, pageUrl, origin, subScope, snapshot, isPrivate)
-            if (loaded != null) {
+            if (loaded != null && !isPrivate) {
                 _iconUpdates.tryEmit(primaryScope)
                 if (subScope != null && canShareOrigin(origin, subScope, loaded.first)) {
                     _iconUpdates.tryEmit(origin)

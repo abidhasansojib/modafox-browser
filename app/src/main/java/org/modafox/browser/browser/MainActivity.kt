@@ -1130,10 +1130,7 @@ class MainActivity : ModaFoxActivity(), OverlayHostActivity, SnackbarHostActivit
         val closedProfile = tab?.takeIf { !it.isIncognito }?.profileId
         tabManager.closeTab(index)
         if (closedIncognito && tabManager.tabs.none { it.isIncognito }) {
-            org.modafox.browser.ui.FaviconCache.clearPrivate()
-            org.modafox.browser.ui.SharpFavicon.clearPrivate()
-            org.modafox.browser.browser.home.HomeTileIconFetcher.clearPrivate()
-            org.modafox.browser.privacy.PrivacyGuard.onIncognitoTabsCleared()
+            onAllIncognitoTabsClosed()
         }
         resetProgressBar()
         if (tabManager.previews().isEmpty()) {

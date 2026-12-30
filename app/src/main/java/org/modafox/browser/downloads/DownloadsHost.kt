@@ -70,11 +70,13 @@ internal fun <T> DownloadsPageContent(
     val activeTabIncognito = mainActivity?.uiState?.isIncognito == true
     var activeProfileId by remember { mutableStateOf(ActiveProfile.id(context)) }
     val effectiveProfileId = if (embeddedInTab && !activeTabProfileId.isNullOrBlank()) activeTabProfileId else activeProfileId
-    val allItems = remember(everyItem, effectiveProfileId, embeddedInTab, activeTabIncognito) {
-        if (embeddedInTab && !activeTabIncognito) {
-            everyItem.filter { !it.isIncognito && it.profileId == effectiveProfileId }
-        } else {
+    val allowIncognitoDownloads = embeddedInTab && activeTabIncognito &&
+        !org.modafox.browser.privacy.PrivacyGuard.isIncognitoLocked(true)
+    val allItems = remember(everyItem, effectiveProfileId, allowIncognitoDownloads) {
+        if (allowIncognitoDownloads) {
             everyItem.filter { it.isIncognito || it.profileId == effectiveProfileId }
+        } else {
+            everyItem.filter { !it.isIncognito && it.profileId == effectiveProfileId }
         }
     }
 

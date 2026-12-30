@@ -181,16 +181,20 @@ internal object DownloadNotificationHelper {
         if (ModaFoxDownloadManager.isRemoved(item.id)) return
         takeGlobalSlot(force = true)
         val nm = context.getSystemService(NotificationManager::class.java)
+        val hideIncognitoDetails = item.isIncognito && !ModaFoxDownloadManager.recordsHistory(context, true)
         val builder = NotificationCompat.Builder(context, ModaFoxDownloadManager.CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_download_24)
             .setColor(resolveNotificationAccentColor(context))
-            .setContentTitle(item.filename)
+            .setContentTitle(if (hideIncognitoDetails) context.getString(R.string.incognito) else item.filename)
             .setContentText(context.getString(R.string.download_status_queued))
             .setContentIntent(downloadsPendingIntent(context, item.id + 50000))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setProgress(0, 0, false)
+        if (item.isIncognito) {
+            builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+        }
         if (activeWorkingItems().size > 1) {
             builder.setGroup(DOWNLOAD_GROUP_KEY)
                 .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
@@ -539,6 +543,7 @@ internal object DownloadNotificationHelper {
         val sizeSubText = if (item.bytesDownloaded > 0L) formatFileSize(item.bytesDownloaded) else null
 
         val appearance = appearance(context)
+        val hideIncognitoDetails = item.isIncognito && !ModaFoxDownloadManager.recordsHistory(context, true)
         fun buildComplete(thumb: Bitmap?): Notification {
             val builder = NotificationCompat.Builder(
                 context,
@@ -546,7 +551,7 @@ internal object DownloadNotificationHelper {
             )
                 .setSmallIcon(R.drawable.ic_stat_download_done_24)
                 .setColor(resolveNotificationAccentColor(context))
-                .setContentTitle(item.filename)
+                .setContentTitle(if (hideIncognitoDetails) context.getString(R.string.incognito) else item.filename)
                 .setContentText(completeLabel)
                 .setSubText(sizeSubText)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -554,7 +559,10 @@ internal object DownloadNotificationHelper {
                 .setOngoing(false)
                 .setOnlyAlertOnce(true)
                 .setContentIntent(downloadsPi)
-            if (thumb != null) {
+            if (item.isIncognito) {
+                builder.setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+            }
+            if (thumb != null && !hideIncognitoDetails) {
                 builder.setLargeIcon(thumb)
                 if (downloadFileKind(item.filename) == DownloadFileKind.IMAGE) {
                     builder.setStyle(
@@ -572,7 +580,7 @@ internal object DownloadNotificationHelper {
         takeGlobalSlot(force = true)
         nm.notify(COMPLETE_TAG, item.id, buildComplete(null))
 
-        val thumbKey = DownloadThumbnailLoader.keyFor(item, COMPLETE_THUMB_PX)
+        val thumbKey = if (hideIncognitoDetails) null else DownloadThumbnailLoader.keyFor(item, COMPLETE_THUMB_PX)
         if (thumbKey != null) {
             val appCtx = context.applicationContext
             ModaFoxDownloadManager.applicationScope.launch(Dispatchers.IO) {

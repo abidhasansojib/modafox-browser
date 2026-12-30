@@ -93,7 +93,9 @@ object PrivacyGuard {
 
     fun onIncognitoTabsCleared() {
         incognitoUnlocked = false
+        incognitoTabSwitcherVisible = false
         org.modafox.browser.browser.devtools.DevToolsController.closeIncognitoSessions()
+        org.modafox.browser.downloads.ModaFoxDownloadManager.clearUnrecordedIncognito()
         application?.let { app ->
             Thread {
                 runQuietly { java.io.File(app.cacheDir, "image_cache").deleteRecursively() }
@@ -249,10 +251,13 @@ object PrivacyGuard {
     }
 
     @Volatile internal var sensitiveSettingsPaneActive: Boolean = false
+    @Volatile internal var incognitoTabSwitcherVisible: Boolean = false
 
     private fun applyScreenGuard(activity: Activity) {
         val blockSetting = prefs(activity).getBoolean(PrivacyPrefs.SCREENSHOT_BLOCKING, PrivacyPrefs.DEFAULT_SCREENSHOT_BLOCKING)
-        val isIncognitoVisible = (activity as? org.modafox.browser.browser.MainActivity)?.uiState?.isIncognito == true
+        val mainActivity = activity as? org.modafox.browser.browser.MainActivity
+        val isIncognitoVisible = mainActivity?.uiState?.isIncognito == true ||
+            (mainActivity != null && incognitoTabSwitcherVisible)
         val isSensitiveVault = activity is org.modafox.browser.passwords.PasswordsActivity ||
             activity is org.modafox.browser.autofill.PaymentMethodsActivity ||
             activity is org.modafox.browser.autofill.AddressesActivity ||

@@ -74,6 +74,7 @@ internal fun MainActivity.openSiteInfo(): Boolean {
 }
 
 internal fun MainActivity.changeSiteInfoPermission(host: String, type: String, state: String?) {
+    if (uiState.siteInfoRequest?.canManageCookies == false) return
     lifecycleScope.launch {
         val permissions = withContext(Dispatchers.IO) {
             if (state == null) {
@@ -88,6 +89,7 @@ internal fun MainActivity.changeSiteInfoPermission(host: String, type: String, s
 }
 
 internal fun MainActivity.resetSiteInfoPermissions(host: String) {
+    if (uiState.siteInfoRequest?.canManageCookies == false) return
     lifecycleScope.launch {
         withContext(Dispatchers.IO) {
             SiteInfoPermissionTypes.forEach { SitePermissionManager.deleteEntry(this@resetSiteInfoPermissions, host, it) }

@@ -287,7 +287,7 @@ internal fun MainActivity.onWebPermissionRequest(request: PermissionRequest) {
             message = message,
             isIncognito = isIncognito,
             isSecure = isSecure,
-            canRemember = true,
+            canRemember = !isIncognito,
             tabId = tabId,
             onAllow = { remember ->
                 grantMediaWithSystemPermissions(
@@ -370,7 +370,7 @@ internal fun MainActivity.onWebGeolocationRequest(origin: String, callback: Geol
             message = getString(R.string.location_web_request_message, displayOrigin),
             isIncognito = isIncognito,
             isSecure = isSecureOriginString(origin),
-            canRemember = true,
+            canRemember = !isIncognito,
             tabId = tabId,
             onAllow = { remember ->
                 grantWebLocation(origin, callback) { granted ->

@@ -53,7 +53,7 @@ internal fun MainActivity.closeAllIncognitoTabs() {
     }
     if (tabManager.activeTab?.isIncognito != false && !uiState.tabSwitcherOpen) switchToTabMode(false)
     if (tabManager.tabs.none { it.isIncognito }) {
-        org.modafox.browser.privacy.PrivacyGuard.onIncognitoTabsCleared()
+        onAllIncognitoTabsClosed()
     }
     onTabGroupsChanged()
     recordBrowsingMode()
@@ -240,8 +240,18 @@ internal fun MainActivity.closeInactiveTabs() {
     }
     val activeIndex = tabManager.tabs.indexOfFirst { it.id == activeId }
     if (activeIndex != -1) tabManager.activeIndex = activeIndex
+    if (expired.any { it.isIncognito } && tabManager.tabs.none { it.isIncognito }) {
+        onAllIncognitoTabsClosed()
+    }
     updateTabCount()
     saveTabs()
+}
+
+internal fun MainActivity.onAllIncognitoTabsClosed() {
+    org.modafox.browser.ui.FaviconCache.clearPrivate()
+    org.modafox.browser.ui.SharpFavicon.clearPrivate()
+    org.modafox.browser.browser.home.HomeTileIconFetcher.clearPrivate()
+    org.modafox.browser.privacy.PrivacyGuard.onIncognitoTabsCleared()
 }
 
 internal fun MainActivity.captureActiveTabThumbnail() {

@@ -255,6 +255,10 @@ object ModaFoxDownloadManager {
     @Volatile var incognitoSource: (() -> Boolean)? = null
     private val unrecordedItems: MutableMap<Int, DownloadItem> = ConcurrentHashMap()
 
+    fun clearUnrecordedIncognito() {
+        unrecordedItems.entries.removeIf { it.value.isIncognito }
+    }
+
     private fun startedInIncognito(): Boolean = incognitoSource?.invoke() == true
 
     private fun startedInProfile(): String = org.modafox.browser.profiles.ActiveProfile.current()

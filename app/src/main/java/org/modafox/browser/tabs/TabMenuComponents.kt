@@ -1066,17 +1066,19 @@ internal fun rememberTabThumbnail(tab: TabPreview): Bitmap? {
     val context = LocalContext.current
     val cacheRevision by TabThumbnailCache.revision.collectAsState()
     val fallbackKey = if (tab.url.isBlank() && !tab.isIncognito) TabThumbnailCache.HOME_FALLBACK_KEY else null
-    val initial = TabThumbnailCache.peek(tab.id) ?: fallbackKey?.let { TabThumbnailCache.peek(it) }
+    val initial = TabThumbnailCache.peek(tab.id, tab.isIncognito)
+        ?: fallbackKey?.let { TabThumbnailCache.peek(it, false) }
     val thumbnail by produceState(
         initial,
         tab.id,
+        tab.isIncognito,
         fallbackKey,
         cacheRevision
     ) {
-        value = TabThumbnailCache.peek(tab.id)
-            ?: withContext(Dispatchers.IO) { TabThumbnailCache.get(context, tab.id) }
+        value = TabThumbnailCache.peek(tab.id, tab.isIncognito)
+            ?: withContext(Dispatchers.IO) { TabThumbnailCache.get(context, tab.id, tab.isIncognito) }
             ?: fallbackKey?.let { fk ->
-                TabThumbnailCache.peek(fk) ?: withContext(Dispatchers.IO) { TabThumbnailCache.get(context, fk) }
+                TabThumbnailCache.peek(fk, false) ?: withContext(Dispatchers.IO) { TabThumbnailCache.get(context, fk, false) }
             }
     }
     return thumbnail

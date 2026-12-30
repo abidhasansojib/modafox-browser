@@ -316,6 +316,14 @@ internal fun DevToolsEmptyState(
 
 internal fun copyDevToolsText(context: Context, text: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    cm.setPrimaryClip(ClipData.newPlainText("DevTools", text))
+    val clip = ClipData.newPlainText("DevTools", text)
+    if ((context as? org.modafox.browser.browser.MainActivity)?.uiState?.isIncognito == true &&
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+    ) {
+        clip.description.extras = android.os.PersistableBundle().apply {
+            putBoolean(android.content.ClipDescription.EXTRA_IS_SENSITIVE, true)
+        }
+    }
+    cm.setPrimaryClip(clip)
     Toast.makeText(context, R.string.about_copied, Toast.LENGTH_SHORT).show()
 }
