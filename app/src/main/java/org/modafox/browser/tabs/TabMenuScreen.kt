@@ -244,8 +244,8 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
             ?: (tabManager.activeTab?.isIncognito == true)
         mutableStateOf(if (initialIncognito) TabSwitcherMode.INCOGNITO else TabSwitcherMode.NORMAL)
     }
-    val selectedIncognito = selectedMode == TabSwitcherMode.INCOGNITO
-    val selectedSynced = selectedMode == TabSwitcherMode.SYNCED
+    val selectedIncognito by remember { derivedStateOf { selectedMode == TabSwitcherMode.INCOGNITO } }
+    val selectedSynced by remember { derivedStateOf { selectedMode == TabSwitcherMode.SYNCED } }
     val accessibilityManager = remember {
         activity.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
     }
@@ -582,9 +582,8 @@ fun TabMenuScreen(activity: MainActivity, onDismiss: () -> Unit) {
         val dragState = remember(gridState) { TabDragState(gridState) }
         val renderList by remember(columns) {
             derivedStateOf {
-                val scoped = if (selectedIncognito) tabs.filter { it.isIncognito } else tabs.filter { !it.isIncognito }
                 buildRenderList(
-                    scoped,
+                    modeTabs,
                     groups,
                     columns,
                     forceCollapsed = dragState.draggingGroupId != null,
