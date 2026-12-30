@@ -1261,6 +1261,13 @@
     <string name="homepage_show_favorites_summary">Закреплённые сайты и папки на домашней странице ModaFox</string>
     <string name="homepage_show_recent_title">Показывать недавно посещённые</string>
     <string name="homepage_show_recent_summary">Сайты, которые вы недавно открывали, на домашней странице ModaFox</string>
+    <string name="homepage_show_bookmarks_title">Показывать закладки</string>
+    <string name="homepage_show_bookmarks_summary">Отображать отдельные закладки со значками на домашней странице ModaFox</string>
+    <string name="homepage_bookmarks_folder_title">Папка закладок</string>
+    <string name="homepage_bookmarks_folder_all">Все закладки</string>
+    <string name="homepage_bookmarks_folder_root">Без папки</string>
+    <string name="homepage_bookmarks_limit_title">Количество закладок</string>
+    <string name="home_see_all">Показать все</string>
     <string name="homepage_action_mode">Переключатель «Инкогнито»</string>
     <string name="homepage_columns_title">Столбцы избранного</string>
     <string name="homepage_columns_auto">Авто</string>

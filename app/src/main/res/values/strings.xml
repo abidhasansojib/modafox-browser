@@ -1441,6 +1441,13 @@
     <string name="homepage_show_favorites_summary">Display your pinned sites and folders on the ModaFox homepage</string>
     <string name="homepage_show_recent_title">Show Recently Visited</string>
     <string name="homepage_show_recent_summary">Display sites you visited lately on the ModaFox homepage</string>
+    <string name="homepage_show_bookmarks_title">Show Bookmarks</string>
+    <string name="homepage_show_bookmarks_summary">Display individual bookmarks with icons on the ModaFox homepage</string>
+    <string name="homepage_bookmarks_folder_title">Bookmarks Folder</string>
+    <string name="homepage_bookmarks_folder_all">All bookmarks</string>
+    <string name="homepage_bookmarks_folder_root">No folder</string>
+    <string name="homepage_bookmarks_limit_title">Bookmarks Shown</string>
+    <string name="home_see_all">See all</string>
     <string name="homepage_action_mode">Incognito switch</string>
     <string name="homepage_columns_title">Favorites Columns</string>
     <string name="homepage_columns_auto">Auto</string>

@@ -1188,6 +1188,13 @@
     <string name="homepage_show_favorites_summary">Tampilkan situs dan folder yang Anda sematkan di beranda ModaFox</string>
     <string name="homepage_show_recent_title">Tampilkan Baru Dikunjungi</string>
     <string name="homepage_show_recent_summary">Tampilkan situs yang baru-baru ini Anda kunjungi di beranda ModaFox</string>
+    <string name="homepage_show_bookmarks_title">Tampilkan Bookmark</string>
+    <string name="homepage_show_bookmarks_summary">Tampilkan bookmark satu per satu dengan ikon di beranda ModaFox</string>
+    <string name="homepage_bookmarks_folder_title">Folder Bookmark</string>
+    <string name="homepage_bookmarks_folder_all">Semua bookmark</string>
+    <string name="homepage_bookmarks_folder_root">Tanpa folder</string>
+    <string name="homepage_bookmarks_limit_title">Bookmark yang Ditampilkan</string>
+    <string name="home_see_all">Lihat semua</string>
     <string name="homepage_action_mode">Tombol Samaran</string>
     <string name="homepage_columns_title">Kolom Favorit</string>
     <string name="homepage_columns_auto">Otomatis</string>

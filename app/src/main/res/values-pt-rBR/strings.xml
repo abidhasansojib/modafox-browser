@@ -1204,6 +1204,13 @@
     <string name="homepage_show_favorites_summary">Mostrar os sites e pastas fixados na página inicial do ModaFox</string>
     <string name="homepage_show_recent_title">Mostrar visitados recentemente</string>
     <string name="homepage_show_recent_summary">Mostrar os sites visitados recentemente na página inicial do ModaFox</string>
+    <string name="homepage_show_bookmarks_title">Mostrar marcadores</string>
+    <string name="homepage_show_bookmarks_summary">Exibir marcadores individuais com ícones na página inicial do ModaFox</string>
+    <string name="homepage_bookmarks_folder_title">Pasta de marcadores</string>
+    <string name="homepage_bookmarks_folder_all">Todos os marcadores</string>
+    <string name="homepage_bookmarks_folder_root">Sem pasta</string>
+    <string name="homepage_bookmarks_limit_title">Marcadores exibidos</string>
+    <string name="home_see_all">Ver tudo</string>
     <string name="homepage_action_mode">Alternar para anônimo</string>
     <string name="homepage_columns_title">Colunas dos favoritos</string>
     <string name="homepage_columns_auto">Automático</string>

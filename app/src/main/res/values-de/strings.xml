@@ -1172,6 +1172,13 @@
     <string name="homepage_show_favorites_summary">Deine angehefteten Websites und Ordner auf der ModaFox-Startseite anzeigen</string>
     <string name="homepage_show_recent_title">Zuletzt besuchte Websites anzeigen</string>
     <string name="homepage_show_recent_summary">Kürzlich besuchte Websites auf der ModaFox-Startseite anzeigen</string>
+    <string name="homepage_show_bookmarks_title">Lesezeichen anzeigen</string>
+    <string name="homepage_show_bookmarks_summary">Einzelne Lesezeichen mit Symbolen auf der ModaFox-Startseite anzeigen</string>
+    <string name="homepage_bookmarks_folder_title">Lesezeichenordner</string>
+    <string name="homepage_bookmarks_folder_all">Alle Lesezeichen</string>
+    <string name="homepage_bookmarks_folder_root">Kein Ordner</string>
+    <string name="homepage_bookmarks_limit_title">Angezeigte Lesezeichen</string>
+    <string name="home_see_all">Alle anzeigen</string>
     <string name="homepage_action_mode">Inkognito-Umschalter</string>
     <string name="homepage_columns_title">Spalten der Favoriten</string>
     <string name="homepage_columns_auto">Automatisch</string>

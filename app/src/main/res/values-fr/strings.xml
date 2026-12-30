@@ -1172,6 +1172,13 @@
     <string name="homepage_show_favorites_summary">Afficher vos sites et dossiers épinglés sur la page d\'accueil de ModaFox</string>
     <string name="homepage_show_recent_title">Afficher les sites récemment visités</string>
     <string name="homepage_show_recent_summary">Afficher les sites visités récemment sur la page d\'accueil de ModaFox</string>
+    <string name="homepage_show_bookmarks_title">Afficher les marque-pages</string>
+    <string name="homepage_show_bookmarks_summary">Afficher les marque-pages individuellement avec leurs icônes sur la page d\'accueil de ModaFox</string>
+    <string name="homepage_bookmarks_folder_title">Dossier de marque-pages</string>
+    <string name="homepage_bookmarks_folder_all">Tous les marque-pages</string>
+    <string name="homepage_bookmarks_folder_root">Sans dossier</string>
+    <string name="homepage_bookmarks_limit_title">Marque-pages affichés</string>
+    <string name="home_see_all">Tout voir</string>
     <string name="homepage_action_mode">Bascule en navigation privée</string>
     <string name="homepage_columns_title">Colonnes des favoris</string>
     <string name="homepage_columns_auto">Auto</string>

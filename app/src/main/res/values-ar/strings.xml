@@ -1236,6 +1236,13 @@
     <string name="homepage_show_favorites_summary">عرض مواقعك ومجلداتك المثبّتة في الصفحة الرئيسية لـ ModaFox</string>
     <string name="homepage_show_recent_title">إظهار المواقع المزارة مؤخرًا</string>
     <string name="homepage_show_recent_summary">عرض المواقع التي زرتها مؤخرًا في الصفحة الرئيسية لـ ModaFox</string>
+    <string name="homepage_show_bookmarks_title">إظهار الإشارات المرجعية</string>
+    <string name="homepage_show_bookmarks_summary">عرض الإشارات المرجعية الفردية بأيقونات على الصفحة الرئيسية لـ ModaFox</string>
+    <string name="homepage_bookmarks_folder_title">مجلد الإشارات المرجعية</string>
+    <string name="homepage_bookmarks_folder_all">كل الإشارات المرجعية</string>
+    <string name="homepage_bookmarks_folder_root">بلا مجلد</string>
+    <string name="homepage_bookmarks_limit_title">عدد الإشارات المعروضة</string>
+    <string name="home_see_all">عرض الكل</string>
     <string name="homepage_action_mode">مبدّل التصفح المتخفي</string>
     <string name="homepage_columns_title">أعمدة المفضلة</string>
     <string name="homepage_columns_auto">تلقائي</string>

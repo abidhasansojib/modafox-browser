@@ -65,7 +65,21 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
     val context = LocalContext.current
     val tileProfile = if (layout.separateTiles) profileId else null
     val historyRevision by org.modafox.browser.history.SearchHistoryManager.revision.collectAsState()
+    val bookmarksRevision by org.modafox.browser.bookmarks.BookmarkManager.revision.collectAsState()
     val tiles by produceState<List<HomeTile>>(emptyList(), tileProfile) { value = loadHomeTiles(context, tileProfile) }
+    val bookmarks by produceState<List<HomeSite>>(
+        emptyList(),
+        layout.showBookmarks,
+        layout.bookmarksFolderId,
+        layout.bookmarksLimit,
+        bookmarksRevision
+    ) {
+        value = if (layout.showBookmarks) {
+            loadHomeBookmarks(context, layout.bookmarksFolderId, layout.bookmarksLimit)
+        } else {
+            emptyList()
+        }
+    }
     val recent by produceState<List<HomeSite>>(emptyList(), historyRevision) { value = loadRecentSites(context) }
     val tileUrls = remember(tiles) { tiles.allSites().map { it.url }.toSet() }
     val recentShown = remember(recent, tileUrls) { recent.filter { it.url !in tileUrls }.take(5) }
@@ -105,8 +119,20 @@ private fun HomepagePreviewContent(layout: HomepageLayout, profileId: String?) {
                     }
                 }
             }
-            if (layout.showRecent && recentShown.isNotEmpty()) {
+            if (layout.showBookmarks && bookmarks.isNotEmpty()) {
                 if (layout.showFavorites) Spacer(Modifier.height(18.dp))
+                Column(Modifier.fillMaxWidth()) {
+                    HomeBookmarksSection(
+                        bookmarks = bookmarks,
+                        columns = columns,
+                        onOpen = {},
+                        onSeeAll = {},
+                        menuFor = { emptyList() }
+                    )
+                }
+            }
+            if (layout.showRecent && recentShown.isNotEmpty()) {
+                if (layout.showFavorites || (layout.showBookmarks && bookmarks.isNotEmpty())) Spacer(Modifier.height(18.dp))
                 Column(Modifier.fillMaxWidth()) {
                     HomeSectionTitle(stringResource(R.string.home_recent))
                     HomeRecentCard(recentShown, {}, { emptyList() })

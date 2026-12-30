@@ -1377,6 +1377,13 @@
     <string name="homepage_show_favorites_summary">Sabitlenmiş sitelerinizi ve klasörlerinizi ModaFox ana sayfasında göster</string>
     <string name="homepage_show_recent_title">Son Ziyaret Edilenleri Göster</string>
     <string name="homepage_show_recent_summary">Yakın zamanda ziyaret ettiğiniz siteleri ModaFox ana sayfasında göster</string>
+    <string name="homepage_show_bookmarks_title">Yer İmlerini Göster</string>
+    <string name="homepage_show_bookmarks_summary">Tekil yer imlerini simgeleriyle ModaFox ana sayfasında göster</string>
+    <string name="homepage_bookmarks_folder_title">Yer İmi Klasörü</string>
+    <string name="homepage_bookmarks_folder_all">Tüm yer imleri</string>
+    <string name="homepage_bookmarks_folder_root">Klasör yok</string>
+    <string name="homepage_bookmarks_limit_title">Gösterilen Yer İmleri</string>
+    <string name="home_see_all">Tümünü gör</string>
     <string name="homepage_action_mode">Gizli mod anahtarı</string>
     <string name="homepage_columns_title">Favori Sütunları</string>
     <string name="homepage_columns_auto">Otomatik</string>

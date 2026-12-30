@@ -66,6 +66,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.layer.*
@@ -91,6 +92,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import org.modafox.browser.R
+import org.modafox.browser.bookmarks.BookmarkManager
+import org.modafox.browser.bookmarks.isBookmarkletUrl
 import org.modafox.browser.browser.MainActivity
 import org.modafox.browser.browser.MainUiState
 import org.modafox.browser.browser.delegates.loadUrl
@@ -146,6 +149,27 @@ internal suspend fun loadRecentSites(context: Context): List<HomeSite> =
 internal suspend fun loadHomeTiles(context: Context, profileId: String?): List<HomeTile> =
     withContext(Dispatchers.IO) { HomeTileStore.load(context, profileId) }
 
+internal suspend fun loadHomeBookmarks(
+    context: Context,
+    folderId: Long,
+    limit: Int
+): List<HomeSite> = withContext(Dispatchers.IO) {
+    val all = runCatching { BookmarkManager.getAll(context) }.getOrElse { emptyList() }
+    val filtered = when (folderId) {
+        HOMEPAGE_BOOKMARKS_ALL -> all
+        HOMEPAGE_BOOKMARKS_ROOT -> all.filter { it.folderId == null }
+        else -> {
+            val folders = runCatching { BookmarkManager.getAllFoldersFlat(context) }.getOrElse { emptyList() }
+            if (folders.any { it.id == folderId }) all.filter { it.folderId == folderId } else all
+        }
+    }
+    filtered
+        .filter { it.url.isNotBlank() && !isBookmarkletUrl(it.url) }
+        .distinctBy { it.url }
+        .take(limit.coerceAtLeast(1))
+        .map { HomeSite(it.url, it.title, it.faviconUrl) }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ModaFoxHomeScreen(
@@ -162,8 +186,10 @@ internal fun ModaFoxHomeScreen(
     val layout = remember(state.homepageRefresh, profileId) { readHomepageLayout(activity.prefs, profileId) }
     val tileProfile = if (layout.separateTiles) profileId else null
     val historyRevision by SearchHistoryManager.revision.collectAsState()
+    val bookmarksRevision by BookmarkManager.revision.collectAsState()
     val tilesRevision by HomeTileStore.revision.collectAsState()
     var tiles by remember { mutableStateOf<List<HomeTile>>(emptyList()) }
+    var bookmarks by remember { mutableStateOf<List<HomeSite>>(emptyList()) }
     var recent by remember { mutableStateOf<List<HomeSite>>(emptyList()) }
     var iconVersion by remember { mutableIntStateOf(0) }
     var showAddShortcutSheet by remember { mutableStateOf(false) }
@@ -182,6 +208,21 @@ internal fun ModaFoxHomeScreen(
     }
     LaunchedEffect(state.activeTabId, isIncognito, tileProfile, state.homepageRefresh, historyRevision) {
         recent = if (isIncognito) emptyList() else loadRecentSites(context)
+    }
+    LaunchedEffect(
+        state.activeTabId,
+        isIncognito,
+        layout.showBookmarks,
+        layout.bookmarksFolderId,
+        layout.bookmarksLimit,
+        state.homepageRefresh,
+        bookmarksRevision
+    ) {
+        bookmarks = if (isIncognito || !layout.showBookmarks) {
+            emptyList()
+        } else {
+            loadHomeBookmarks(context, layout.bookmarksFolderId, layout.bookmarksLimit)
+        }
     }
     LaunchedEffect(state.activeTabId) {
         revealAnim.snapTo(0.08f)
@@ -217,7 +258,7 @@ internal fun ModaFoxHomeScreen(
     }
     val tileUrls = remember(tiles) { tiles.allSites().map { it.url }.toSet() }
     val recentShown = remember(recent, tileUrls) { recent.filter { it.url !in tileUrls }.take(DEFAULT_RECENT_COUNT) }
-    LaunchedEffect(state.activeTabId, isIncognito, colors.background, tiles, recentShown) {
+    LaunchedEffect(state.activeTabId, isIncognito, colors.background, tiles, bookmarks, recentShown) {
         delay(480)
         captureThumbnail()
     }
@@ -232,6 +273,8 @@ internal fun ModaFoxHomeScreen(
     val renameLabel = stringResource(R.string.home_folder_rename)
     val ungroupLabel = stringResource(R.string.home_folder_ungroup)
     val addToFavoritesLabel = stringResource(R.string.home_tile_add_to_favorites)
+    val openIncognitoLabel = stringResource(R.string.link_open_incognito)
+    val removeBookmarkLabel = stringResource(R.string.menu_remove_bookmark)
 
     fun commitTiles(updated: List<HomeTile>, icon: Pair<String, Bitmap>? = null) {
         tiles = updated
@@ -290,6 +333,18 @@ internal fun ModaFoxHomeScreen(
             HomeMenuEntry(Icons.AutoMirrored.Filled.OpenInNew, openNewTabLabel) { activity.openNewTab(false, site.url) }
         )
     }
+    val bookmarkMenu: (HomeSite) -> List<HomeMenuEntry> = { site ->
+        buildList {
+            add(HomeMenuEntry(Icons.AutoMirrored.Filled.OpenInNew, openNewTabLabel) { activity.openNewTab(false, site.url) })
+            add(HomeMenuEntry(IncognitoIcon, openIncognitoLabel) { activity.openNewTab(true, site.url) })
+            if (site.url !in tileUrls) {
+                add(HomeMenuEntry(Icons.Filled.Add, addToFavoritesLabel) { pinRecent(site) })
+            }
+            add(HomeMenuEntry(Icons.Filled.Delete, removeBookmarkLabel) {
+                captureScope.launch(Dispatchers.IO) { BookmarkManager.remove(context, site.url) }
+            })
+        }
+    }
 
     BoxWithConstraints(
         modifier = modifier
@@ -304,6 +359,7 @@ internal fun ModaFoxHomeScreen(
         val compact = viewportHeight < 480.dp
         val contentWidth = if (maxWidth < ContentMaxWidth) maxWidth else ContentMaxWidth
         val showFavorites = !isIncognito && layout.showFavorites
+        val showBookmarks = !isIncognito && layout.showBookmarks && bookmarks.isNotEmpty()
         val showRecent = !isIncognito && layout.showRecent && recentShown.isNotEmpty()
         val gridWidth = contentWidth - 40.dp
         val columns = if (layout.columns > 0) layout.columns else (gridWidth / 84.dp).toInt().coerceIn(3, 6)
@@ -342,8 +398,18 @@ internal fun ModaFoxHomeScreen(
                 if (showFavorites) {
                     HomeTilesSection(tiles, columns, iconVersion, openTile, dropTiles, addTile, { tileMenu(it) })
                 }
-                if (showRecent) {
+                if (showBookmarks) {
                     if (showFavorites) Spacer(Modifier.height(if (compact) 16.dp else 22.dp))
+                    HomeBookmarksSection(
+                        bookmarks = bookmarks,
+                        columns = columns,
+                        onOpen = openSite,
+                        onSeeAll = { activity.onMenuBookmarks() },
+                        menuFor = bookmarkMenu
+                    )
+                }
+                if (showRecent) {
+                    if (showFavorites || showBookmarks) Spacer(Modifier.height(if (compact) 16.dp else 22.dp))
                     HomeRecentSection(recentShown, openSite, recentMenu)
                 }
                 Spacer(Modifier.height(24.dp))
@@ -709,4 +775,123 @@ private fun HomeTilesSection(
 private fun HomeRecentSection(recent: List<HomeSite>, onOpen: (HomeSite) -> Unit, menuFor: (HomeSite) -> List<HomeMenuEntry>) {
     HomeSectionTitle(stringResource(R.string.home_recent))
     HomeRecentCard(sites = recent, onOpen = onOpen, menuFor = menuFor)
+}
+
+@Composable
+internal fun HomeBookmarksSection(
+    bookmarks: List<HomeSite>,
+    columns: Int,
+    onOpen: (HomeSite) -> Unit,
+    onSeeAll: () -> Unit,
+    menuFor: (HomeSite) -> List<HomeMenuEntry>
+) {
+    val colors = LocalModaFoxColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.menu_bookmarks).uppercase(),
+            color = colors.primary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.sp,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = stringResource(R.string.home_see_all),
+            color = colors.secondaryText,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onSeeAll)
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+    HomeBookmarkGrid(bookmarks = bookmarks, columns = columns, onOpen = onOpen, menuFor = menuFor)
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun HomeBookmarkGrid(
+    bookmarks: List<HomeSite>,
+    columns: Int,
+    onOpen: (HomeSite) -> Unit,
+    menuFor: (HomeSite) -> List<HomeMenuEntry>
+) {
+    val colors = LocalModaFoxColors.current
+    var menuUrl by remember { mutableStateOf<String?>(null) }
+    val size = 58.dp
+    val corner = size * 0.32f
+    val shape = RoundedCornerShape(corner)
+    val outline = if (colors.cardBackground == colors.background) {
+        Modifier.border(1.dp, colors.divider.copy(alpha = 0.45f), shape)
+    } else {
+        Modifier
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        bookmarks.chunked(columns.coerceAtLeast(1)).forEach { row ->
+            Row(modifier = Modifier.fillMaxWidth()) {
+                row.forEach { site ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(16.dp))
+                            .combinedClickable(
+                                onClick = { onOpen(site) },
+                                onLongClick = { if (menuFor(site).isNotEmpty()) menuUrl = site.url }
+                            )
+                            .padding(vertical = 8.dp)
+                    ) {
+                        Box {
+                            val bitmap = rememberModaFoxFavicon(site.url, site.faviconUrl)
+                            Box(
+                                modifier = Modifier
+                                    .size(size)
+                                    .clip(shape)
+                                    .background(colors.cardBackground)
+                                    .then(outline),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (bitmap != null) {
+                                    val imageBitmap = remember(bitmap) { bitmap.asImageBitmap() }
+                                    Image(
+                                        bitmap = imageBitmap,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Fit,
+                                        filterQuality = FilterQuality.High,
+                                        modifier = Modifier.size(size * 0.52f).clip(RoundedCornerShape(size * 0.14f))
+                                    )
+                                } else {
+                                    Text(
+                                        text = labelOf(site).take(1).uppercase(),
+                                        color = colors.primary,
+                                        fontSize = (size.value * 0.36f).sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                            }
+                            if (menuUrl == site.url) {
+                                HomeTileMenu(menuFor(site)) { menuUrl = null }
+                            }
+                        }
+                        Text(
+                            text = labelOf(site),
+                            color = colors.onSurface.copy(alpha = 0.92f),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(top = 7.dp, start = 4.dp, end = 4.dp)
+                        )
+                    }
+                }
+                repeat((columns.coerceAtLeast(1)) - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
 }

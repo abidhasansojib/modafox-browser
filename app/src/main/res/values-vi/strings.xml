@@ -1156,6 +1156,13 @@
     <string name="homepage_show_favorites_summary">Hiển thị các trang web và thư mục đã ghim trên trang chủ ModaFox</string>
     <string name="homepage_show_recent_title">Hiện trang đã truy cập gần đây</string>
     <string name="homepage_show_recent_summary">Hiển thị các trang web bạn đã truy cập gần đây trên trang chủ ModaFox</string>
+    <string name="homepage_show_bookmarks_title">Hiện dấu trang</string>
+    <string name="homepage_show_bookmarks_summary">Hiển thị từng dấu trang kèm biểu tượng trên trang chủ ModaFox</string>
+    <string name="homepage_bookmarks_folder_title">Thư mục dấu trang</string>
+    <string name="homepage_bookmarks_folder_all">Tất cả dấu trang</string>
+    <string name="homepage_bookmarks_folder_root">Không có thư mục</string>
+    <string name="homepage_bookmarks_limit_title">Số dấu trang hiển thị</string>
+    <string name="home_see_all">Xem tất cả</string>
     <string name="homepage_action_mode">Chuyển chế độ ẩn danh</string>
     <string name="homepage_columns_title">Số cột mục yêu thích</string>
     <string name="homepage_columns_auto">Tự động</string>

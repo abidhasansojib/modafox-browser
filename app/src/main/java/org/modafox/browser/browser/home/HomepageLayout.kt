@@ -20,6 +20,14 @@ import java.io.File
 
 const val PREF_HOMEPAGE_COLUMNS = "homepage_columns"
 const val PREF_HOMEPAGE_SEPARATE_TILES = "homepage_separate_tiles"
+const val PREF_HOMEPAGE_SHOW_BOOKMARKS = "homepage_show_bookmarks"
+const val PREF_HOMEPAGE_BOOKMARKS_FOLDER = "homepage_bookmarks_folder"
+const val PREF_HOMEPAGE_BOOKMARKS_LIMIT = "homepage_bookmarks_limit"
+
+const val HOMEPAGE_BOOKMARKS_ALL = -1L
+const val HOMEPAGE_BOOKMARKS_ROOT = 0L
+const val HOMEPAGE_BOOKMARKS_DEFAULT_LIMIT = 8
+val HOMEPAGE_BOOKMARK_LIMIT_CHOICES = listOf(4, 8, 12, 16)
 
 const val HOMEPAGE_ACTION_BOOKMARKS = "bookmarks"
 const val HOMEPAGE_ACTION_HISTORY = "history"
@@ -66,6 +74,9 @@ internal val HomepageOpticalCenterArrangement = object : Arrangement.Vertical {
 
 data class HomepageLayout(
     val showFavorites: Boolean = true,
+    val showBookmarks: Boolean = false,
+    val bookmarksFolderId: Long = HOMEPAGE_BOOKMARKS_ALL,
+    val bookmarksLimit: Int = HOMEPAGE_BOOKMARKS_DEFAULT_LIMIT,
     val showRecent: Boolean = false,
     val columns: Int = 0,
     val separateTiles: Boolean = false
@@ -91,12 +102,18 @@ private class HomeScope(val prefs: SharedPreferences, val profileId: String?) {
 
     fun int(base: String, default: Int): Int =
         prefs.getInt(homepageResolvedKey(prefs, base, profileId), default)
+
+    fun long(base: String, default: Long): Long =
+        prefs.getLong(homepageResolvedKey(prefs, base, profileId), default)
 }
 
 fun readHomepageLayout(prefs: SharedPreferences, profileId: String? = null): HomepageLayout {
     val scope = HomeScope(prefs, profileId)
     return HomepageLayout(
         showFavorites = scope.bool(PREF_HOMEPAGE_SHOW_FAVORITES, true),
+        showBookmarks = scope.bool(PREF_HOMEPAGE_SHOW_BOOKMARKS, false),
+        bookmarksFolderId = scope.long(PREF_HOMEPAGE_BOOKMARKS_FOLDER, HOMEPAGE_BOOKMARKS_ALL),
+        bookmarksLimit = scope.int(PREF_HOMEPAGE_BOOKMARKS_LIMIT, HOMEPAGE_BOOKMARKS_DEFAULT_LIMIT).coerceIn(1, 32),
         showRecent = scope.bool(PREF_HOMEPAGE_SHOW_RECENT, false),
         columns = scope.int(PREF_HOMEPAGE_COLUMNS, 4).coerceIn(0, 6),
         separateTiles = !isDefaultHomepageProfile(profileId) && prefs.getBoolean(homepageKey(PREF_HOMEPAGE_SEPARATE_TILES, profileId), false)
