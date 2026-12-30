@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Features — ModaFox Browser</title>
+  <meta name="description" content="Full feature overview of ModaFox Browser: Firefox add-ons, encrypted password manager, autofill, Firefox Sync, parallel download manager, media capture, DevTools, and zero telemetry." />
+  <meta name="author" content="abidhasansojib" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="canonical" href="https://abidhasansojib.github.io/modafox-browser/features/" />
+  <link rel="icon" type="image/png" sizes="48x48" href="https://abidhasansojib.github.io/modafox-browser/assets/favicon-48x48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="https://abidhasansojib.github.io/modafox-browser/assets/favicon-192x192.png" />
+  <link rel="icon" type="image/svg+xml" href="https://abidhasansojib.github.io/modafox-browser/assets/logo.svg" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="ModaFox" />
+  <meta property="og:title" content="Features — ModaFox Browser" />
+  <meta property="og:description" content="Full feature overview of ModaFox Browser: Firefox add-ons, encrypted password manager, autofill, Firefox Sync, parallel download manager, media capture, DevTools, and zero telemetry." />
+  <meta property="og:url" content="https://abidhasansojib.github.io/modafox-browser/features/" />
+  <meta property="og:image" content="https://abidhasansojib.github.io/modafox-browser/assets/preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Features — ModaFox Browser" />
+  <meta name="twitter:description" content="Full feature overview of ModaFox Browser: Firefox add-ons, encrypted password manager, autofill, Firefox Sync, parallel download manager, media capture, DevTools, and zero telemetry." />
+  <meta name="twitter:image" content="https://abidhasansojib.github.io/modafox-browser/assets/preview.png" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "ModaFox Browser",
+      "item": "https://abidhasansojib.github.io/modafox-browser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Features",
+      "item": "https://abidhasansojib.github.io/modafox-browser/features/"
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121216;
+      --surface-2: #18181f;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(249, 115, 22, 0.48);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --accent: #f97316;
+      --accent-light: #fb923c;
+      --max-w: 880px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { color-scheme: dark; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(640px 280px at 50% -80px, rgba(249, 115, 22, 0.14), transparent 72%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent-light); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+    .header { border-bottom: 1px solid var(--border); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; color: var(--text); }
+    .brand:hover { text-decoration: none; }
+    .brand > span > span { color: var(--accent); }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.9rem; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover, .nav-links a.active { color: var(--text); text-decoration: none; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+      border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text) !important; font-weight: 500;
+    }
+    .nav-btn:hover { border-color: var(--border-hover); }
+    .crumb { font-size: 0.85rem; color: var(--dim); margin: 28px 0 8px; }
+    .crumb a { color: var(--muted); }
+    article { padding-bottom: 56px; }
+    article h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); letter-spacing: -0.025em; margin: 8px 0 18px; line-height: 1.2; }
+    article h2 { font-size: 1.35rem; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    article h3 { font-size: 1.08rem; margin: 24px 0 10px; color: var(--accent-light); }
+    article p { color: var(--muted); margin: 12px 0; }
+    article ul { margin: 10px 0 16px; padding-left: 22px; color: var(--muted); }
+    article li { margin: 7px 0; }
+    article strong { color: var(--text); }
+    article code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em; background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 6px; border-radius: 6px; color: var(--text);
+    }
+    article pre {
+      overflow-x: auto; padding: 14px 16px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    article pre code { background: none; border: none; padding: 0; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--muted); }
+    th { color: var(--text); font-weight: 600; background: var(--surface); }
+    footer { border-top: 1px solid var(--border); padding: 26px 0 36px; font-size: 0.85rem; color: var(--dim); }
+    .footer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+    .footer-links a { color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+    @media (max-width: 600px) { .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container nav">
+      <a class="brand" href="../" aria-label="ModaFox Home">
+        <img src="../assets/logo.svg" width="26" height="26" alt="" aria-hidden="true" />
+        <span>Moda<span>Fox</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a class="hide-sm active" href="../features/">Features</a>
+        <a class="hide-sm" href="../changelog/">Changelog</a>
+        <a href="../#download">Download</a>
+        <a class="nav-btn" href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <div class="crumb"><a href="../">ModaFox Browser</a> / Features</div>
+    <article>
+<h1 id="features">Features</h1>
+<p>Implemented capabilities in ModaFox and upstream features intentionally removed.</p>
+<h2 id="implemented-features">Implemented Features</h2>
+<h3 id="browsing-navigation">Browsing &amp; Navigation</h3>
+<ul>
+<li><strong>Engine:</strong> Mozilla GeckoView <code>162.x</code> with telemetry, studies, and captive portal checks disabled.</li>
+<li><strong>Address Bar:</strong> Top or bottom placement, quick New Tab (<code>+</code>) button (deduplicated when <code>TabStrip</code> is shown), adaptive wide-screen desktop toolbar (<code>screenWidthDp &gt;= 600</code> with Back/Forward/Reload cluster, long-press tab history dropdowns on Back/Forward, and inline Bookmark star), horizontal tab-swipe with haptics and adjacent-tab preview, and strict URL validation (<code>HttpUrl</code> + public suffixes).</li>
+<li><strong>Search Overlay:</strong> Brave Search default with custom engines, keyword shortcuts (<code>@b</code>, <code>@g</code>, <code>@ddg</code>, <code>@e</code>, <code>@w</code>, <code>@gh</code>, <code>@yt</code>, plus custom prefixes and fetched website icons in Search Settings), engine-matched suggestions, clickable current-page card (<code>Share</code>/<code>Copy</code>/<code>Edit URL</code>), built-in CameraX QR scanner with torch toggle and local gallery image decoding, quick Home button, cached IME position, and a privacy-safe clipboard card (metadata-only detection with optional preview and fill).</li>
+<li><strong>OS Search &amp; Share Integrations:</strong> System text-selection "Search with ModaFox" (<code>ACTION_PROCESS_TEXT</code>), external web search intents (<code>ACTION_WEB_SEARCH</code> / <code>ACTION_SEARCH</code>), Digital Assistant launch (<code>ACTION_ASSIST</code>), static launcher icon shortcuts (<code>Search</code>, <code>New Incognito Tab</code>, <code>Scan QR</code>), Material You resizable home screen search widgets (Pill and Rounded Square variants with Search, Incognito, Voice Search, and QR Scanner), optional "Open in ModaFox Incognito" system share target (<code>Privacy &amp; Security</code> toggle), shareable/saveable QR code generator, and Android 14+ Share Sheet custom actions (<code>Copy link</code>, <code>QR code</code>).</li>
+<li><strong>Homepage:</strong> Responsive layout with Fox-M branding, customizable shortcut grid (folders, drag-reorder, live preview fetch on add/edit), optional Bookmarks section (<code>browser/home/ModaFoxHome.kt</code>, <code>loadHomeBookmarks</code>, configurable folder source, tile limit, live <code>BookmarkManager.revision</code> updates, and <code>See all</code> link; off by default), and optional Recently Visited card synced with history.</li>
+<li><strong>Error Pages:</strong> Material-themed error illustrations, automatic retry when connectivity returns, crash-loop detection with <code>SessionState</code> recovery, and web-search fallback on DNS/connection errors.</li>
+<li><strong>Reader Mode (<code>browser/reader/</code>):</strong> Mozilla Readability extraction in a full-screen adaptive viewer (<code>ContentPreviewSheet</code>, edge-to-edge across phones, foldables, tablets, and landscape windows) with article header and live typography/theme controls.</li>
+<li><strong>Bookmarks &amp; History (<code>bookmarks/</code>, <code>history/</code>, <code>browser/internal/</code>):</strong> Nested bookmark folders, recursive search, tap to open in current tab, <code>javascript:</code> bookmarklets (run in-place on the active webpage via native GeckoView <code>session.loadUri</code>, gated to saved bookmarks from Bookmarks or Search Bar suggestions), <code>⋮</code> and multi-select actions for <strong>Open in new tab(s)</strong>, <strong>Open in incognito (tabs)</strong>, and folder <strong>Open all in new tabs</strong>, History Undo on single delete, multi-delete, and Clear All, create/edit/move dialogs, sorting, HTML/JSON bookmark import/export, and Chromium-style in-tab library pages (<code>modafox://bookmarks</code>, <code>modafox://bookmarks/folder/&lt;id&gt;</code>, <code>modafox://history</code>, and <code>modafox://downloads</code>) opened automatically in tabs on tablets/large screens (<code>smallestScreenWidthDp &gt;= 600</code>) or via direct address-bar URL on any device (with native Back/Forward history, pointer middle-click to open in background tab, and standalone Activities kept on phones).</li>
+</ul>
+<h3 id="web-platform-custom-tabs">Web Platform &amp; Custom Tabs</h3>
+<ul>
+<li><strong>Auth &amp; Autofill (<code>passwords/</code>, <code>autofill/</code>, <code>ModaFoxAutofill</code>):</strong> Dedicated top-level <strong>Passwords &amp; Autofill</strong> settings pane (<code>PasswordsSettingsPane</code>) backed by per-profile encrypted Mozilla Application Services <code>logins</code> (<code>LoginStore</code>) and <code>autofill</code> (<code>Store</code>) databases with Android Keystore AES-256-GCM wrapped keys: biometric/device-lock <code>PasswordsActivity</code> vault (<code>FLAG_SECURE</code>, search, sort, strong password generator, strength indicator, sensitive clipboard copy, never-saved site exceptions, Firefox/Chrome CSV import &amp; export), biometric/device-lock <code>PaymentMethodsActivity</code> (<code>FLAG_SECURE</code>, Luhn validation, card network detection, masked display, sensitive clipboard copy) and <code>AddressesActivity</code>, GeckoView <code>Autocomplete.StorageDelegate</code> + Material 3 Expressive save/update/autofill bottom sheets (<code>GeckoLoginBridge</code>, <code>PasswordPromptSheets</code>, <code>AutofillPromptSheets</code>, mandatory biometric/device-lock gate before credit card autofill), smart collision-free <code>PasswordAutofillMode</code> (<code>Smart (Auto)</code> detects active Android Autofill services like Bitwarden/1Password to prevent double prompts, alongside explicit <code>ModaFox built-in</code>, <code>External app</code>, <code>Both</code>, and <code>Off</code> modes plus optional biometric gate before password autofill), and Android 14+ Credential Manager WebAuthn passkeys.</li>
+<li><strong>Permissions &amp; Notifications:</strong> Queued Material 3 web permission bottom sheet (camera, mic, location, notifications, clipboard, local network, storage access) and native Gecko Web Notifications.</li>
+<li><strong>Web APIs &amp; Tools:</strong> Web Share API, form resubmission prompt, folder upload picker, native per-tab GeckoView Desktop Mode (automatic large-screen default on <code>smallestScreenWidthDp &gt;= 600</code>, public-suffix-safe <code>m.</code>/<code>mobile.</code>/<code>&lt;lang&gt;.m.</code> stripping &amp; pre-desktop URL restoration, instant resume sync, and per-site Desktop/Mobile overrides in <code>DesktopModeActivity</code>), Find in Page, Link "Preview Page" peek sheet (<code>ContentPreviewSheet</code>, promotable to full tab), grouped-card link/image/preview long-press sheets (<code>browser/sheets/</code> — <code>Link | Image</code> switcher on linked images, CSP-immune <code>image_hit_test.js</code> &amp; <code>preventDefault</code>-safe Gecko hit-test gating), full hardware keyboard shortcuts (<code>Ctrl+T</code>, <code>Ctrl+Shift+N</code>, <code>Ctrl+W</code>, <code>Ctrl+Shift+T</code>, <code>Ctrl+L</code>/<code>Alt+D</code>/<code>F6</code>, <code>Ctrl+R</code>/<code>F5</code>, <code>Ctrl+Tab</code>/<code>PageUp</code>/<code>PageDown</code>, <code>Alt+Left</code>/<code>Right</code>, <code>F12</code>/<code>Ctrl+Shift+I</code>/<code>J</code>/<code>C</code>), Site Info, per-site Cookies Control, Built-in DevTools (<code>browser/devtools/</code> — lazy-loaded <code>devtools_agent.js</code>, docked Console + REPL with autocomplete, Info/Logs/Timestamps chips, <code>console.table</code>/<code>group</code>, CSP &amp; network error forwarding, and <code>.log</code> export; Elements/DOM tree (shared-scroll syntax-colored viewer, indent guides, closing tags, breadcrumb bar, Edit HTML, Copy XPath, Undo, pseudo-state forcing, inline style toggles, CSS color swatches, tap-to-edit Box Model &amp; element picker); Network waterfall with sort, timing breakdown, safe raster image preview, capped body capture, Replay confirmation, HAR export &amp; secret-redacted cURL/fetch export; Sources tab with syntax highlighting, pretty-print &amp; in-file search; Storage &amp; <code>HttpOnly</code>/<code>SameSite</code>/expiry cookie editor plus App sub-tab (Service Workers, Cache Storage, IndexedDB, Manifest &amp; Clear site data); Audit tab (Web Vitals &amp; SEO/a11y/mixed-content checks, Security Headers &amp; Meta/OpenGraph/JSON-LD, viewport/color-scheme/reduced-motion/print media emulation); gated via General Settings → Advanced), Remote USB Debugging (<code>about:debugging</code>), and local file viewing from file managers (<code>.html</code>, <code>.htm</code>, <code>.xhtml</code>, <code>.pdf</code>, <code>.md</code>/<code>.markdown</code> with themed rendering, <code>.svg</code>, <code>.xml</code>, <code>.json</code>).</li>
+<li><strong>Custom Tabs (<code>customtab/</code>):</strong> Background <code>CustomTabsService</code> warmup &amp; DNS prefetch, downloads, file uploads, JS dialogs, HTTPS-Only prompt, cross-origin popup guard, OAuth/app-link &amp; custom-scheme return handoff with automatic Custom Tab closure on caller return (<code>CustomTabLauncherActivity</code>, <code>ModaFoxWebViewClient</code>), <code>window.close()</code> support, fullscreen video, per-site Desktop Mode, and active-session extension binding.</li>
+</ul>
+<h3 id="tabs-groups-tabs">Tabs &amp; Groups (<code>tabs/</code>)</h3>
+<ul>
+<li><strong>Tab Switcher:</strong> Normal/Incognito segmented switcher with separate tab counts, active-tab highlight, homepage previews for New Tabs, drag reorder, multi-select, recently closed tabs, empty state without auto-spawning, and floating Undo toast.</li>
+<li><strong>Tab Strip (<code>TabStrip</code>):</strong> Desktop-style tab strip (auto-enabled on <code>smallestScreenWidthDp &gt;= 600</code>), pinned tabs, group chips, inline New Tab (<code>+</code>) button next to the last tab (pinned at the right edge on overflow), pointer middle-click close / right-click menu / hover highlight, and touch long-press context menu.</li>
+<li><strong>Tab Groups:</strong> Chrome-style 2×2 preview folder cards with a floating inline-editable group modal and an optional <code>TabGroupBar</code> with an inline close button on the active tab tile and long-press actions (<code>Remove from Group</code>, <code>Close tab</code>).</li>
+<li><strong>Suspension &amp; Session Restore:</strong> Manual and automatic inactive tab suspension (<code>InactiveTabsPolicy</code>), Sleeping badges, and persisted GeckoView <code>SessionState</code> across restarts (back/forward history, scroll position, and form state).</li>
+</ul>
+<h3 id="extensions-extensions">Extensions (<code>extensions/</code>)</h3>
+<ul>
+<li><strong>Install &amp; Updates:</strong> Install from Mozilla Add-ons (AMO) or local <code>.xpi</code> files (including direct <code>ACTION_VIEW</code> intents) with install progress, <code>DebuggerDelegate</code> sync for <code>about:debugging</code>, preserved enabled/incognito/profile state across restarts for sideloaded unsigned <code>.xpi</code> add-ons, and parallel WorkManager auto-updates (<code>ExtensionUpdateWorker</code>).</li>
+<li><strong>Process Isolation:</strong> Isolated extension process with auto-respawn and crash recovery dialog.</li>
+<li><strong>WebExtension API Delegates (<code>ExtensionDelegates</code>, <code>ModaFoxExtensions</code>):</strong> <code>DownloadDelegate</code> (<code>browser.downloads</code> routed to <code>ModaFoxDownloadManager</code> / <code>GeckoWebExecutor</code> with active-profile cookie isolation and live status updates), <code>BrowsingDataDelegate</code> (<code>browser.browsingData</code> history/downloads clearing), <code>SessionTabDelegate</code> (<code>onCloseTab</code>, <code>onUpdateTab</code> with URL validation, Desktop Mode sync, and <code>highlighted</code> focus), <code>TabDelegate</code> (active/private/pinned/index/profile/<code>discarded</code>/<code>openInReaderMode</code> tab creation), <code>ActionDelegate</code> (<code>browserAction</code> + <code>pageAction</code> with per-tab dynamic icons and custom badge colors), <code>window.close()</code> support for <code>moz-extension://</code> tabs, Custom Tabs active-session binding, manifest <code>incognito: not_allowed</code> enforcement, and MV3 optional host &amp; data-collection permission prompts and quick-grant banners.</li>
+<li><strong>Popup &amp; Options Parity (<code>ExtensionHost</code>):</strong> <code>&lt;select&gt;</code> choice, color, date/time, HTTP auth, file/folder upload, Web Share, camera/mic/location/notification permissions, text selection/copy/paste (<code>BasicSelectionActionDelegate</code>), embedded/OAuth navigation without hijacking non-user-gesture loads, Incognito-aware linked <code>window.open()</code> tabs, always-on popup JS, live title updates, IME-aware layout, and back navigation.</li>
+<li><strong>Controls &amp; Isolation:</strong> Per-extension incognito toggle, pinned toolbar buttons, custom menu ordering, and per-profile state (<code>ProfileExtensions</code>).</li>
+</ul>
+<h3 id="on-device-translations-translation">On-Device Translations (<code>translation/</code>)</h3>
+<ul>
+<li>Startup engine warmup and metadata caching (<code>ModaFoxTranslations.warmup</code>).</li>
+<li>Flat, fast-appearing address-bar translate indicator (with optional automatic popup) and bottom-aware <code>TranslateBar</code> with one-tap language swap.</li>
+<li>Auto-Detect → Target flow, <code>Translate Into</code> picker, auto-translate toggle, <code>preferredLanguages</code> filtering, mobile-data download prompt, model storage management, and suspended-tab recovery.</li>
+</ul>
+<h3 id="download-manager-downloads">Download Manager (<code>downloads/</code>)</h3>
+<ul>
+<li>Unified Queue + Library list (<code>DownloadsScreen</code>) with category filters, List/Compact/Grid view modes (dropdown switcher + pinch-to-step), grouped Material 3 cards, Material 3 add-download and manual-download sheets, auto-detected external downloader handoff, and direct APK installer launch.</li>
+<li>Multi-part <code>ParallelDownloader</code> (up to 128 dynamic parts and 20 auto-tuned parallel connections via <code>DownloadAutoTuner</code>), background disk writes (<code>DownloadFileWriter</code>), range probing, and stall recovery.</li>
+<li>Consolidated Pause/Resume/Cancel/Retry notifications with live <code>% · ETA</code> progress subtext, automatic duplicate filename numbering, non-destructive redownload for completed/failed items (keeps original and saves a numbered copy), speed and per-host limiters, scheduler, custom SAF folders, Android 14+ transfer progress, and MEGA link support.</li>
+</ul>
+<h3 id="media-capture-playback-mediacapture-media-browser-video">Media Capture &amp; Playback (<code>mediacapture/</code>, <code>media/</code>, <code>browser/video/</code>)</h3>
+<ul>
+<li>Detects video, audio, subtitle, HLS/M3U8 (including muxed <code>#EXT-X-MEDIA</code> audio and forced/CC tracks), and DASH (including <code>wvtt</code>/<code>stpp</code> fragmented subtitles, <code>&lt;Label&gt;</code>, and <code>&lt;Role&gt;</code>) streams; enriches network-captured subtitles; probes resolution/codecs; previews media; and downloads/muxes streams with Media3.</li>
+<li>CSP-immune content-script video takeover (<code>video_takeover.js</code> bundled in <code>modafox_runtime.js</code> with <code>openOrClosedShadowRoot</code> support), borderless floating video toolbar (auto-fades when idle, wakes on video tap, double-tap handle resets position, persists dragged screen-space position across videos/rotations), configurable default video orientation (<code>VideoOrientation</code> in General Settings → Video player: sensor-driven <code>Automatic</code> default, <code>Portrait</code>, or <code>Landscape</code> across in-browser fullscreen, <code>VideoPreviewActivity</code>, and Custom Tabs), and custom fullscreen overlay (<code>VideoPlayerOverlay</code>) with adaptive tablet/large-screen layout, buffering indicator, hardware keyboard shortcuts (<code>Space</code>/<code>K</code>, <code>J</code>/<code>L</code>, <code>←</code>/<code>→</code>, <code>↑</code>/<code>↓</code>, <code>M</code>, <code>F</code>, <code>C</code>, <code>Esc</code>, <code>[</code>/<code>]</code>, <code>0</code>–<code>9</code>), edge-safe gestures (including pinch-to-zoom Fit/Zoom and smart long-press speed boost), accumulating double-tap skip, duration-scaled scrub, mute/unmute, site-agnostic Prev/Next &amp; Episode/Playlist picker (URL-number siblings, active list items, player playlists, end-card Next pill, and seamless fullscreen re-entry), and Back-aware Lock/panel handling.</li>
+<li>Site-agnostic in-browser track switching (W3C <code>audioTracks</code>/<code>textTracks</code> + open-source engine adapters for <code>hls.js</code>, <code>dash.js</code>, Shaka, Video.js, JW, Plyr, and ArtPlayer), unified Compose subtitle renderer (<code>VideoSubtitleOverlay</code> + <code>SubtitleCueEngine</code> supporting UTF-8/UTF-16/Windows-1252 <code>.vtt</code>/<code>.srt</code>/<code>.ass</code>/<code>.ttml</code> with <code>[V4+ Styles]</code> alignment and vector-drawing filtering, live VTT sanitization, zero-reload external &amp; local file loading, S/M/L/XL sizing, Box/Outline/Yellow styling, and DOM/JASSUB canvas caption preservation in both in-browser fullscreen and <code>VideoPreviewActivity</code>), and Media3 Audio Focus + becoming-noisy handling.</li>
+<li>Background audio/video playback (<code>MediaPlaybackService</code>) with media notification controls and Android 12+ seamless auto-enter Picture-in-Picture.</li>
+</ul>
+<h3 id="privacy-sync-profiles-theming-updates">Privacy, Sync, Profiles, Theming &amp; Updates</h3>
+<ul>
+<li><strong>Firefox Account &amp; Sync (<code>sync/</code>):</strong> Per-profile Mozilla Account sign-in and bidirectional Firefox Sync 1.5 powered by Mozilla Application Services <code>162.0</code> (<code>init_rust_components</code>, <code>fxaclient</code>, <code>syncmanager</code>, <code>places</code>, <code>tabs</code>, <code>logins</code>, <code>autofill</code>, <code>viaduct</code> over OkHttp, with Glean excluded/disabled), supporting email OAuth via a dedicated GeckoView WebChannel (<code>fxa-webchannel@modafox.org</code>) and Firefox Desktop QR code pairing via the built-in CameraX scanner (<code>QrScannerDialog</code>), Android Keystore AES-256-GCM encrypted account/sync state, custom/self-hosted FxA and Sync TokenServer URLs, 2-way Bookmarks sync (mapping Mobile bookmarks to root and Desktop's Toolbar/Menu/Other roots under <code>Desktop Bookmarks</code> via <code>BookmarksSyncBridge</code> with <code>sync_guid</code> &amp; tombstone tracking), 2-way History sync (<code>HistorySyncBridge</code>), 2-way Synced Open Tabs (<code>TabsSyncBridge</code> + 3rd <code>Synced</code> segment in <code>TabMenuScreen</code> with live search, collapsible per-device tab cards, and Close Remote Tabs send/receive via FxA <code>CLOSE_TABS</code> device commands), 2-way Passwords sync (direct Rust <code>LoginStore</code> registration via <code>PasswordRepository.beginSync</code>), 2-way Payment Methods &amp; Addresses sync (direct Rust <code>autofill.Store</code> registration via <code>AutofillRepository.beginSync</code> for <code>"creditcards"</code> and <code>"addresses"</code>), Send Tab to Device (<code>SendTabSheet</code> customizable browser menu item + incoming command polling on resume and <code>SyncWorker</code> with tap-to-open notifications via <code>SendTabNotifications</code>), configurable periodic <code>WorkManager</code> background sync with Wi-Fi-only option, manual <code>Sync now</code> in Settings / Bookmarks / History / Passwords / Synced Tabs, device naming, connected devices list, account reconnect, direct in-page profile switching (<code>SyncSettingsPane</code>), and disk-cached Firefox Account profile pictures &amp; display names integrated into <code>ProfileAvatar</code>, <code>ProfileToolbarButton</code>, <code>ProfilePickerDialog</code>, and <code>ProfilesScreen</code>.</li>
+<li><strong>Privacy &amp; Profiles:</strong> Enhanced Tracking Protection, Total Cookie Protection, tracking parameter stripping, fingerprinting protection, Global Privacy Control, WebRTC protection, DNS-over-HTTPS, biometric/device-credential App Lock (<code>Off</code>, <code>Lock entire app</code>, or <code>Lock Incognito tabs only</code>), screenshot blocking, incognito keyboard, isolated multi-profile support, and zero-dependency Backup &amp; Restore (<code>backup/</code> — SAF <code>.modafox</code> versioned JSON/ZIP archives with optional AES-256-GCM password encryption + live strength meter and last-backup timestamp, selective Material 3 bottom-sheet preview (<code>RestorePreviewSheet</code>) &amp; Merge/Replace restore for bookmarks, favorites/home shortcuts + custom icons with side-by-side Merge or exact-position Replace and live <code>HomeTileStore</code> refresh, settings, profiles &amp; site permissions, open tabs/groups, browsing &amp; search history, passwords/payment methods/addresses with mandatory encryption &amp; biometric/device-credential verification for vaults, and in-Settings AMO extension reinstall with enabled/private-browsing state restore).</li>
+<li><strong>Theming &amp; UI:</strong> Material You dynamic color, curated accents, surface intensity options, pure Compose HSV custom color picker, customizable toolbar/menu/shortcuts (bottom-sheet menu defaults nav row off, conditionally showing a top <strong>Bookmark page</strong> / <strong>Remove bookmark</strong> row whenever the nav row doesn't include Bookmark, with Media capture under <code>More</code>), adaptive list-detail Settings (<code>NavigableListDetailPaneScaffold</code> for tablets and foldables), a "Star on GitHub" row in About, and onboarding flow.</li>
+<li><strong>Updates (<code>github</code> flavor):</strong> Checks <code>Update/Stable.json</code> via <code>BrandConfig.kt</code> on startup (3h cooldown; silent checks skipped in <code>debug</code>) and from About via a modal update dialog, with cache bypass, HTTP validation, adaptive HTTP/1.1 parallel range downloads via <code>UpdateDownloader</code> (auto-tuning up to 20 connections via <code>DownloadAutoTuner</code>, dynamic slice splitting, per-slice stall/retry recovery, SAS URL refresh, and resumable <code>.part</code> checkpoints with single-stream fallback), background foreground-service execution (<code>UpdateDownloadService</code>) with live progress and tap-to-install notifications, native-ABI preference for universal installs, SHA-256 + signing-certificate APK verification, and install-permission handling.</li>
+</ul>
+<p>---</p>
+<h2 id="intentionally-removed-upstream-features">Intentionally Removed Upstream Features</h2>
+<p>Do not reintroduce these removed Clint Gecko features unless explicitly requested:</p>
+<ul>
+<li><strong>Native &amp; Bloat:</strong> C++ Website Blocker (<code>native/websiteblocker-cpp</code>), NDK/CMake pipeline, CI native cache, <code>SupportClint</code> donation/promo links, <code>RecyclerView</code>/<code>ViewPager2</code>, BouncyCastle, and Google warning dialogs.</li>
+<li><strong>Replaced UI Modes:</strong> Split address bar mode (Top/Bottom only), popup browser menu style (Material 3 bottom sheet only), Custom Theme Builder / <code>colorpicker-compose</code> (replaced by pure Compose HSV picker), and separate Queue/Library split tabs in Downloads.</li>
+<li><strong>Removed Tools &amp; Settings:</strong> Legacy BouncyCastle/raw-profile Backup &amp; Restore (replaced by lightweight SAF <code>.modafox</code> backup in <code>backup/</code>), Parental Controls, LongShot full-page screenshot, Data Saver, Performance Boost, Beta / Dev prerelease update channel, and the Misc settings category (Default Browser moved to Browser Settings).</li>
+<li><strong>Removed Download &amp; Privacy Micro-Settings:</strong> Debug/Download Log Viewer, Download Appearance screen, compact download dialogs, manual thread/segment sliders, measurement system toggle, external download manager setting, speed/segment graphs, Do Not Track toggle (superseded by Global Privacy Control), strip URL scheme toggle (always on), popup alert dialog style, extension popup toggle, and niche search suggestion micro-settings.</li>
+</ul>
+    </article>
+  </main>
+  <footer>
+    <div class="container footer-row">
+      <span>ModaFox Browser (<code>org.modafox.browser</code>) · GPLv3 Open Source</span>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="../features/">Features</a>
+        <a href="../changelog/">Changelog</a>
+        <a href="../privacy/">Privacy Policy</a>
+        <a href="../terms/">Terms</a>
+        <a href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

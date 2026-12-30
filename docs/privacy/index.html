@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — ModaFox Browser</title>
+  <meta name="description" content="Privacy Policy for ModaFox Browser (org.modafox.browser). Zero telemetry, no analytics SDKs, no tracking, and local-first browsing data." />
+  <meta name="author" content="abidhasansojib" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="canonical" href="https://abidhasansojib.github.io/modafox-browser/privacy/" />
+  <link rel="icon" type="image/png" sizes="48x48" href="https://abidhasansojib.github.io/modafox-browser/assets/favicon-48x48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="https://abidhasansojib.github.io/modafox-browser/assets/favicon-192x192.png" />
+  <link rel="icon" type="image/svg+xml" href="https://abidhasansojib.github.io/modafox-browser/assets/logo.svg" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="ModaFox" />
+  <meta property="og:title" content="Privacy Policy — ModaFox Browser" />
+  <meta property="og:description" content="Privacy Policy for ModaFox Browser (org.modafox.browser). Zero telemetry, no analytics SDKs, no tracking, and local-first browsing data." />
+  <meta property="og:url" content="https://abidhasansojib.github.io/modafox-browser/privacy/" />
+  <meta property="og:image" content="https://abidhasansojib.github.io/modafox-browser/assets/preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Privacy Policy — ModaFox Browser" />
+  <meta name="twitter:description" content="Privacy Policy for ModaFox Browser (org.modafox.browser). Zero telemetry, no analytics SDKs, no tracking, and local-first browsing data." />
+  <meta name="twitter:image" content="https://abidhasansojib.github.io/modafox-browser/assets/preview.png" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "ModaFox Browser",
+      "item": "https://abidhasansojib.github.io/modafox-browser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Privacy Policy",
+      "item": "https://abidhasansojib.github.io/modafox-browser/privacy/"
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121216;
+      --surface-2: #18181f;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(249, 115, 22, 0.48);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --accent: #f97316;
+      --accent-light: #fb923c;
+      --max-w: 880px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { color-scheme: dark; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(640px 280px at 50% -80px, rgba(249, 115, 22, 0.14), transparent 72%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent-light); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+    .header { border-bottom: 1px solid var(--border); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; color: var(--text); }
+    .brand:hover { text-decoration: none; }
+    .brand > span > span { color: var(--accent); }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.9rem; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover, .nav-links a.active { color: var(--text); text-decoration: none; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+      border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text) !important; font-weight: 500;
+    }
+    .nav-btn:hover { border-color: var(--border-hover); }
+    .crumb { font-size: 0.85rem; color: var(--dim); margin: 28px 0 8px; }
+    .crumb a { color: var(--muted); }
+    article { padding-bottom: 56px; }
+    article h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); letter-spacing: -0.025em; margin: 8px 0 18px; line-height: 1.2; }
+    article h2 { font-size: 1.35rem; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    article h3 { font-size: 1.08rem; margin: 24px 0 10px; color: var(--accent-light); }
+    article p { color: var(--muted); margin: 12px 0; }
+    article ul { margin: 10px 0 16px; padding-left: 22px; color: var(--muted); }
+    article li { margin: 7px 0; }
+    article strong { color: var(--text); }
+    article code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em; background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 6px; border-radius: 6px; color: var(--text);
+    }
+    article pre {
+      overflow-x: auto; padding: 14px 16px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    article pre code { background: none; border: none; padding: 0; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--muted); }
+    th { color: var(--text); font-weight: 600; background: var(--surface); }
+    footer { border-top: 1px solid var(--border); padding: 26px 0 36px; font-size: 0.85rem; color: var(--dim); }
+    .footer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+    .footer-links a { color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+    @media (max-width: 600px) { .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container nav">
+      <a class="brand" href="../" aria-label="ModaFox Home">
+        <img src="../assets/logo.svg" width="26" height="26" alt="" aria-hidden="true" />
+        <span>Moda<span>Fox</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a class="hide-sm" href="../features/">Features</a>
+        <a class="hide-sm" href="../changelog/">Changelog</a>
+        <a href="../#download">Download</a>
+        <a class="nav-btn" href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <div class="crumb"><a href="../">ModaFox Browser</a> / Privacy Policy</div>
+    <article>
+<h1 id="privacy-policy">Privacy Policy</h1>
+<p><em>Last updated: December 14, 2026</em></p>
+<p>ModaFox (<code>org.modafox.browser</code>) is an open-source Android browser. It does not collect, store, sell, or transmit your personal data to the developer. There are no analytics SDKs, ad libraries, crash-reporting servers, or developer backend services.</p>
+<h2 id="1-browser-engine-telemetry">1. Browser Engine &amp; Telemetry</h2>
+<p>ModaFox renders pages with Mozilla <strong>GeckoView</strong> (MPL 2.0). ModaFox is an independent project and is not affiliated with or endorsed by Mozilla.</p>
+<ul>
+<li><strong>Disabled by ModaFox:</strong> Engine telemetry, health reports, usage pings, Mozilla crash auto-submission, Normandy/Shield studies, captive portal probes, and remote debugging.</li>
+<li><strong>Engine defaults:</strong> Features managed internally by GeckoView (such as Enhanced Tracking Protection list updates or Safe Browsing when enabled) may contact Mozilla's servers directly. Your IP address is visible to Mozilla for those requests; ModaFox adds no account or tracking identifiers.</li>
+<li><strong><code>about:config</code>:</strong> Disabled by default. Enabling it in Settings allows modifying raw engine preferences, including privacy defaults.</li>
+</ul>
+<h2 id="2-local-data">2. Local Data</h2>
+<p>All browsing data stays on your device:</p>
+<ul>
+<li><strong>Stored locally:</strong> History, bookmarks, cookies, site storage, cache, tabs, tab groups, pinned tabs, recently closed tabs, profiles, search history, Find-in-Page history, preferences, and local crash logs.</li>
+<li><strong>Incognito mode:</strong> Uses GeckoView private sessions. Cookies, cache, history, recently closed tabs, and Find-in-Page entries from incognito tabs are not saved to disk. Files you download in incognito still save to device storage unless disabled in settings.</li>
+<li><strong>Deletion:</strong> Clear selected data by time range in <strong>Delete Browsing Data</strong>, enable <strong>Clear data on exit</strong>, or clear app storage in Android Settings.</li>
+</ul>
+<h2 id="3-on-device-privacy-controls">3. On-Device Privacy Controls</h2>
+<p>Built-in protections run locally on your device:</p>
+<ul>
+<li><strong>Tracking &amp; Cookies:</strong> Enhanced Tracking Protection (Standard, Strict, or Off), per-site exceptions, Total Cookie Protection / third-party cookie blocking, tracking parameter stripping (<code>utm_*</code>, <code>fbclid</code>, etc.), fingerprinting protection, Global Privacy Control, and WebRTC leak protection.</li>
+<li><strong>Device Protections:</strong> Biometric/device-credential <strong>App Lock</strong> (verified by Android; ModaFox never sees your biometrics or PIN), screenshot blocking, incognito keyboard hint, optional clipboard auto-clear, and strict certificate checks.</li>
+<li><strong>Autofill &amp; Passkeys:</strong> WebAuthn passkeys and autofill delegate directly to Android Credential Manager and your system autofill provider.</li>
+<li><strong>Clipboard:</strong> ModaFox checks clipboard metadata (ignoring sensitive clips on Android 13+) to offer clipboard actions, and reads clipboard text only when you explicitly tap Paste or reveal/use the clipboard suggestion card.</li>
+</ul>
+<h2 id="4-network-requests-to-third-parties">4. Network Requests to Third Parties</h2>
+<p>ModaFox only makes network requests required by features you use:</p>
+<ul>
+<li><strong>Websites you visit:</strong> Receive standard requests, site permissions you grant (camera, mic, location, notifications, local network, storage), and data you submit.</li>
+<li><strong>Search &amp; Suggestions:</strong> Queries and suggestion lookups go to your chosen search engine (Brave Search by default). Suggestions can be disabled in Settings.</li>
+<li><strong>Favicons:</strong> Fallback favicons may be fetched from DuckDuckGo or Google's public favicon services when a site provides none locally.</li>
+<li><strong>Secure DNS (DoH):</strong> Disabled by default. When enabled, DNS queries go to your selected provider (Cloudflare, Google, Quad9, or a custom DoH URL). App-level requests (such as update checks) may still use the system resolver.</li>
+<li><strong>On-Device Translations:</strong> Language models download from Mozilla when needed; page translation itself runs locally.</li>
+<li><strong>Firefox Extensions:</strong> Installing add-ons from Mozilla Add-ons (AMO), checking for add-on updates, or running extensions contacts AMO or third-party servers controlled by extension authors. Extensions are governed by their own privacy policies.</li>
+<li><strong>Downloads &amp; Media:</strong></li>
+</ul>
+<p>  - <strong>MEGA downloads</strong> connect directly to MEGA's servers.</p>
+<p>  - <strong>External download managers</strong> receive the URL and request headers (cookies, User-Agent, Referer) when you hand off a download.</p>
+<p>  - <strong>Media Capture</strong> inspects webpage streams locally; on YouTube pages it can optionally hand off the page URL to YTDLnis if installed.</p>
+<ul>
+<li><strong>Update Checks (<code>github</code> flavor only):</strong> Fetches <code>Update/Stable.json</code> from GitHub to check for new releases and downloads signed APKs from GitHub Releases only when you choose to update.</li>
+<li><strong>Custom Tabs:</strong> Apps opening links in ModaFox via Android Custom Tabs know the URL they passed.</li>
+</ul>
+<h2 id="5-android-permissions">5. Android Permissions</h2>
+<p>Permissions are requested only when needed by a feature: network access (browsing/downloads), notifications (downloads, media controls, incognito close, and approved site notifications), storage/SAF access (saving/opening downloads), camera/microphone/location (only when you approve a website), biometrics (only if App Lock is enabled), and install-packages (only when installing downloaded APKs or updates).</p>
+<h2 id="6-children-s-privacy">6. Children's Privacy</h2>
+<p>ModaFox has no accounts or server-side data collection and does not knowingly collect personal information from anyone, including children under 13.</p>
+<h2 id="7-updates-contact">7. Updates &amp; Contact</h2>
+<p>Changes to this policy are published in <a href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">abidhasansojib/modafox-browser</a>.</p>
+<ul>
+<li><strong>Email:</strong> <code>abidhasansojib.xz@gmail.com</code></li>
+<li><strong>Issues:</strong> <a href="https://github.com/abidhasansojib/modafox-browser/issues" rel="noopener">https://github.com/abidhasansojib/modafox-browser/issues</a></li>
+</ul>
+    </article>
+  </main>
+  <footer>
+    <div class="container footer-row">
+      <span>ModaFox Browser (<code>org.modafox.browser</code>) · GPLv3 Open Source</span>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="../features/">Features</a>
+        <a href="../changelog/">Changelog</a>
+        <a href="../privacy/">Privacy Policy</a>
+        <a href="../terms/">Terms</a>
+        <a href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

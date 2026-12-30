@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Changelog — ModaFox Browser</title>
+  <meta name="description" content="Release history and changelog for ModaFox Browser, an open-source Android browser built on Mozilla GeckoView." />
+  <meta name="author" content="abidhasansojib" />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="theme-color" content="#09090b" />
+  <link rel="canonical" href="https://abidhasansojib.github.io/modafox-browser/changelog/" />
+  <link rel="icon" type="image/png" sizes="48x48" href="https://abidhasansojib.github.io/modafox-browser/assets/favicon-48x48.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="https://abidhasansojib.github.io/modafox-browser/assets/favicon-192x192.png" />
+  <link rel="icon" type="image/svg+xml" href="https://abidhasansojib.github.io/modafox-browser/assets/logo.svg" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="ModaFox" />
+  <meta property="og:title" content="Changelog — ModaFox Browser" />
+  <meta property="og:description" content="Release history and changelog for ModaFox Browser, an open-source Android browser built on Mozilla GeckoView." />
+  <meta property="og:url" content="https://abidhasansojib.github.io/modafox-browser/changelog/" />
+  <meta property="og:image" content="https://abidhasansojib.github.io/modafox-browser/assets/preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Changelog — ModaFox Browser" />
+  <meta name="twitter:description" content="Release history and changelog for ModaFox Browser, an open-source Android browser built on Mozilla GeckoView." />
+  <meta name="twitter:image" content="https://abidhasansojib.github.io/modafox-browser/assets/preview.png" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "ModaFox Browser",
+      "item": "https://abidhasansojib.github.io/modafox-browser/"
+    },
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "Changelog",
+      "item": "https://abidhasansojib.github.io/modafox-browser/changelog/"
+    }
+  ]
+}
+  </script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121216;
+      --surface-2: #18181f;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(249, 115, 22, 0.48);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --dim: #71717a;
+      --accent: #f97316;
+      --accent-light: #fb923c;
+      --max-w: 880px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { color-scheme: dark; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(640px 280px at 50% -80px, rgba(249, 115, 22, 0.14), transparent 72%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent-light); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { width: 100%; max-width: var(--max-w); margin: 0 auto; padding: 0 20px; }
+    .header { border-bottom: 1px solid var(--border); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 60px; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.05rem; color: var(--text); }
+    .brand:hover { text-decoration: none; }
+    .brand > span > span { color: var(--accent); }
+    .nav-links { display: flex; align-items: center; gap: 18px; font-size: 0.9rem; }
+    .nav-links a { color: var(--muted); }
+    .nav-links a:hover, .nav-links a.active { color: var(--text); text-decoration: none; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px;
+      border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text) !important; font-weight: 500;
+    }
+    .nav-btn:hover { border-color: var(--border-hover); }
+    .crumb { font-size: 0.85rem; color: var(--dim); margin: 28px 0 8px; }
+    .crumb a { color: var(--muted); }
+    article { padding-bottom: 56px; }
+    article h1 { font-size: clamp(1.8rem, 4vw, 2.4rem); letter-spacing: -0.025em; margin: 8px 0 18px; line-height: 1.2; }
+    article h2 { font-size: 1.35rem; margin: 36px 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+    article h3 { font-size: 1.08rem; margin: 24px 0 10px; color: var(--accent-light); }
+    article p { color: var(--muted); margin: 12px 0; }
+    article ul { margin: 10px 0 16px; padding-left: 22px; color: var(--muted); }
+    article li { margin: 7px 0; }
+    article strong { color: var(--text); }
+    article code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em; background: var(--surface-2); border: 1px solid var(--border);
+      padding: 1px 6px; border-radius: 6px; color: var(--text);
+    }
+    article pre {
+      overflow-x: auto; padding: 14px 16px; border-radius: 12px;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    article pre code { background: none; border: none; padding: 0; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--muted); }
+    th { color: var(--text); font-weight: 600; background: var(--surface); }
+    footer { border-top: 1px solid var(--border); padding: 26px 0 36px; font-size: 0.85rem; color: var(--dim); }
+    .footer-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; }
+    .footer-links a { color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+    @media (max-width: 600px) { .hide-sm { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div class="container nav">
+      <a class="brand" href="../" aria-label="ModaFox Home">
+        <img src="../assets/logo.svg" width="26" height="26" alt="" aria-hidden="true" />
+        <span>Moda<span>Fox</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Primary Navigation">
+        <a class="hide-sm" href="../features/">Features</a>
+        <a class="hide-sm active" href="../changelog/">Changelog</a>
+        <a href="../#download">Download</a>
+        <a class="nav-btn" href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    <div class="crumb"><a href="../">ModaFox Browser</a> / Changelog</div>
+    <article>
+<h1 id="changelog">Changelog</h1>
+<p>All notable changes to ModaFox are documented here.</p>
+<h1 id="v1-8-0">v1.8.0</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>video:</strong> Add video orientation setting and fix subtitle re-enable and YouTube CC sync</li>
+<li><strong>sync:</strong> Polish Send Tab delivery, notifications, and device management</li>
+<li><strong>sync:</strong> Add Firefox Account and Sync support</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>sync:</strong> Harden sync bridges, performance, caching, and UX</li>
+<li><strong>extensions:</strong> Open extension options pages and persist new installs</li>
+</ul>
+<h3 id="performance">Performance</h3>
+<ul>
+<li><strong>app:</strong> Reduce RAM footprint, drop unused deps, and speed up Synced Tabs</li>
+<li><strong>update:</strong> Use adaptive HTTP/1.1 parallel downloads and background service</li>
+</ul>
+<h1 id="v1-7-1">v1.7.1</h1>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>video:</strong> Ignore ambient and blurred backdrop canvases in subtitle overlay detection</li>
+</ul>
+<h1 id="v1-7-0">v1.7.0</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>backup:</strong> Add zero-dependency SAF backup and restore</li>
+<li><strong>i18n:</strong> Add full Turkish (tr) language support</li>
+<li><strong>bookmarks:</strong> Add native GeckoView bookmarklet support</li>
+<li><strong>menu:</strong> Add conditional Bookmark page row when menu nav bar is off</li>
+<li><strong>bookmarks:</strong> Add open in new tab and incognito actions to bookmarks and history</li>
+<li><strong>ui:</strong> Optimize large-screen toolbar, tab strip, and auto desktop mode</li>
+<li><strong>release:</strong> Add side-by-side dev prerelease channel</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>settings:</strong> Add IME inset padding to settings screen scaffold</li>
+<li><strong>backup:</strong> Redesign restore preview sheet and fix favorites and extension restore</li>
+<li><strong>video:</strong> Prevent fullscreen subtitle blinking on caption refresh</li>
+<li><strong>video:</strong> Harden streaming subtitles, add buffering indicator and pinch-to-zoom</li>
+<li><strong>downloads:</strong> Reset idle parallel speed and keep stall recovery under speed limits</li>
+<li><strong>navigation:</strong> Handle back gesture in media capture, link preview, and fullscreen</li>
+<li><strong>downloads:</strong> Remove border from category filter chips</li>
+<li><strong>navigation:</strong> Fix back gesture handling across downloads, site lists, translate bar, and library screens</li>
+<li><strong>setup:</strong> Remove Bitwarden recommendation and enable welcome swipe</li>
+<li><strong>ui:</strong> Show ModaFox Dev title in About screen for dev builds</li>
+<li><strong>ui:</strong> Unify snackbar styling, dynamic positioning, and history undo</li>
+<li><strong>browser:</strong> Sync back/forward state on subpages and add tab history menus</li>
+<li><strong>ui:</strong> Remove redundant QR button from search overlay current-page card</li>
+<li><strong>browser:</strong> Harden mobile-subdomain stripping, async open-in-app write, and desktop host sync</li>
+<li><strong>extensions:</strong> Improve WebExtension tabs, popup, download, and manifest handling</li>
+<li><strong>ui:</strong> Polish desktop mode sync, async writes, and tab strip pointer input</li>
+<li><strong>video:</strong> Polish tablet and large-screen video player layout and keyboard controls</li>
+<li><strong>video:</strong> Overhaul video player tracks, subtitles, playlists, and fullscreen UI</li>
+<li><strong>reader:</strong> Render reader mode full-screen across all displays</li>
+</ul>
+<h3 id="performance">Performance</h3>
+<ul>
+<li><strong>update:</strong> Use non-blocking parallel range downloads and native ABI updates</li>
+<li><strong>browser:</strong> Move page helpers and image hit-testing into CSP-immune runtime</li>
+</ul>
+<h1 id="v1-6-0">v1.6.0</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>extensions:</strong> Expand WebExtension API delegates, popup parity, and MV3 controls</li>
+<li><strong>downloads:</strong> Make redownload non-destructive and scope to completed/failed items</li>
+<li><strong>tabs:</strong> Allow closing and ungrouping tabs from group bar</li>
+<li><strong>video:</strong> Persist floating bar position in screen space</li>
+<li><strong>sheets:</strong> Redesign link and image long-press sheets with grouped cards</li>
+<li><strong>devtools:</strong> Localize Audit/Emulate UI labels and update summary</li>
+<li><strong>navigation:</strong> Enable reactive and gesture-driven predictive back</li>
+<li><strong>devtools:</strong> Replace Elements edit dialogs with responsive in-panel editors</li>
+<li><strong>devtools:</strong> Add Box Model position ring and layer highlight isolation</li>
+<li><strong>devtools:</strong> Add App sub-tab and Audit/Security/Emulate tab</li>
+<li><strong>devtools:</strong> Upgrade Elements DOM viewer, styles, box model, and picker icon</li>
+<li><strong>devtools:</strong> Add Sources tab and upgrade Network and Console</li>
+<li><strong>devtools:</strong> Lazy-load agent, harden capture, preserve cookies, and polish UI</li>
+<li><strong>setup:</strong> Add TWP, promote SponsorBlock, and move Google Search Fixer</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>browser:</strong> Fix Desktop Mode resume/incognito edge cases and Open in app state</li>
+<li><strong>browser:</strong> Sync saved Desktop Mode across tabs and restore mobile URL on refresh</li>
+<li><strong>webview:</strong> Restore Open in app prompt for direct navigations</li>
+<li><strong>browser:</strong> Use native per-tab GeckoView Desktop Mode and restore pre-desktop URL</li>
+<li><strong>downloads,update:</strong> Prevent redirect cookie leaks, RLO spoofing, and harden updater</li>
+<li><strong>security:</strong> Harden JS bridges, postMessage, local docs, and unsigned XPI installs</li>
+<li><strong>privacy:</strong> Fix App Lock bypass and harden incognito isolation</li>
+<li><strong>security:</strong> Harden local file viewer, Reader Mode sanitizer/CSP, and preview isolation</li>
+<li><strong>security:</strong> Harden intent schemes, FileProvider paths, uploads, and exported components</li>
+<li><strong>core:</strong> Harden Gecko agent injection, shortcut loading, fullscreen, tabs, and video drag</li>
+<li><strong>sheets:</strong> Harden image thumbnail loading and long-press hit resolution</li>
+<li><strong>js:</strong> Fix cross-compartment DevTools helpers, Web Vitals, and runtime deferral</li>
+<li><strong>devtools:</strong> Fix panel crashes, zombie close, storage keys, and editor state</li>
+<li><strong>sheets:</strong> Separate linked-image tabs and restore card contrast</li>
+<li><strong>contextmenu:</strong> Respect preventDefault and gate long-press sheets on Gecko</li>
+<li><strong>search:</strong> Remove border from suggestion long-press menu</li>
+<li><strong>navigation:</strong> Revert predictive back changes to restore normal back behavior</li>
+<li><strong>devtools:</strong> Fix Console REPL IME focus and add BackHandler to viewers</li>
+<li><strong>devtools:</strong> Stop repeated CSP script retries and deduplicate violations</li>
+<li><strong>devtools:</strong> Release GeckoView focus and force IME for in-panel editors</li>
+<li><strong>devtools:</strong> Cap large HTML previews, align dialog footers, and localize editors</li>
+<li><strong>devtools:</strong> Harden Edit HTML and Edit Attr with full values, undo, and validation</li>
+<li><strong>devtools:</strong> Declutter Styles/Box, sort CSS rules, and add action fade</li>
+<li><strong>devtools:</strong> Fix rounded top corners seam and polish Sources badges</li>
+<li><strong>devtools:</strong> Center scroll-into-view above dock with highlight pulse</li>
+<li><strong>devtools:</strong> Persist element highlight, auto-scroll picker, and polish editors</li>
+<li><strong>devtools:</strong> Keep image previews in Gecko, avoid duplicate fetches, and harden Phase 2</li>
+</ul>
+<h3 id="performance">Performance</h3>
+<ul>
+<li><strong>app:</strong> Add debug StrictMode, predictive back, and async shortcut loading</li>
+<li><strong>startup:</strong> Expand baseline profile for UI overlays, DevTools, and library screens</li>
+<li><strong>memory:</strong> Tighten background tab trim policy on low-RAM devices</li>
+<li><strong>library:</strong> Stop idle Downloads ticks and remember favicons in Bookmarks/History</li>
+<li><strong>devtools:</strong> Render docked shell before attaching WebExtension agent</li>
+<li><strong>startup:</strong> Load frameless shortcut IDs off the main thread</li>
+<li><strong>browser:</strong> Avoid Search pill recomposition and cache Menu Sheet groups and bitmaps</li>
+<li><strong>video:</strong> Defer fullscreen orientation and offset floating bar above controls</li>
+<li><strong>tabs:</strong> Eliminate drag shadow, border relayout, and uncached favicon passes</li>
+</ul>
+<h1 id="v1-5-1">v1.5.1</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>about:</strong> Add Star on GitHub row in About screen</li>
+<li><strong>qr:</strong> Add local gallery image QR decoding</li>
+<li><strong>settings:</strong> Adopt Material 3 NavigableListDetailPaneScaffold for adaptive &amp; foldable panes</li>
+<li><strong>downloads:</strong> Unify active download queue rows with library cards</li>
+<li><strong>tabs:</strong> Redesign tab menu overflow popups with expressive dynamic theming</li>
+<li><strong>downloads:</strong> Redesign library cards, file formatting, and view modes</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>ui:</strong> Remove borders from popup menus and find bar</li>
+<li><strong>customtab:</strong> Remove border around overflow menu</li>
+<li><strong>i18n:</strong> Add missing QR gallery and About star strings to all locales</li>
+<li><strong>downloads:</strong> Polish progress notifications, duplicate naming, and concurrency</li>
+<li><strong>downloads:</strong> Consolidate active notifications and add cancel/retry actions</li>
+<li><strong>browser:</strong> Prevent webpage progress bar from flashing on new home tabs</li>
+</ul>
+<h3 id="performance">Performance</h3>
+<ul>
+<li><strong>startup:</strong> Optimize cold start, external links, CustomTabsService warmup, and baseline profile</li>
+</ul>
+<h1 id="v1-5-0">v1.5.0</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>localfile:</strong> Fix nested image-link placeholders and upgrade safe Markdown renderer</li>
+<li><strong>devtools:</strong> Add built-in Web Inspector and remote USB debugging</li>
+<li><strong>widget:</strong> Add second rounded-square search bar widget variant</li>
+<li><strong>widget:</strong> Support vertical resize with semi-rounded corners at fixed height</li>
+<li><strong>widget:</strong> Add Material You resizable home screen search widget</li>
+<li><strong>search:</strong> Show and fetch website icons in keyword shortcuts settings</li>
+<li>Include Brave and Ecosia in default keyword shortcuts</li>
+<li>Add search engine keyword shortcuts with inline chip and settings manager</li>
+<li>Add full hardware keyboard shortcuts for tabs, address bar, and navigation</li>
+<li>Add Scan QR launcher icon shortcut</li>
+<li>Add QR code generator, CameraX QR scanner, and Android 14+ share sheet actions</li>
+<li>Add Lock Incognito Tabs Only biometric lock mode</li>
+<li>Add optional Open in Incognito system share target</li>
+<li>Add static launcher shortcuts for Search and New Incognito Tab</li>
+<li>Add OS text-selection search, web search, and assistant intents</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>privacy:</strong> Enable STP in standard ETP, init cookie policy, and show HTTPS-Only dialog in Custom Tabs</li>
+<li><strong>security:</strong> Clear DevTools incognito sessions on lock/close and gate incognito intents</li>
+<li><strong>privacy:</strong> Make incognito unlock button reliable and defer auto-prompt to resume</li>
+<li><strong>widget:</strong> Keep inner elements pill/circle on rounded widget and add launcher previewImages</li>
+<li><strong>shortcuts:</strong> Generate shortcuts.xml per variant so targetPackage is concrete</li>
+<li>Give light transparent shortcut favicons a dark backdrop</li>
+</ul>
+<h1 id="v1-4-3">v1.4.3</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>localfile:</strong> Support opening local HTML, PDF, Markdown, SVG, XML, and JSON files with hardened GFM renderer</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>webview:</strong> Align app-link, redirect, popup, and FPP handling with browser standards</li>
+<li><strong>security:</strong> Resolve CodeQL JS scheme and double-escaping alerts</li>
+<li><strong>favicon:</strong> Support sub-path sites, two-tier caching, live-DOM icons, and incognito isolation</li>
+</ul>
+<h3 id="performance">Performance</h3>
+<ul>
+<li><strong>localfile:</strong> Eliminate cold-start stalls when opening local files</li>
+</ul>
+<h1 id="v1-4-0">v1.4.0</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>translation:</strong> Make address-bar translate button flat and appear faster</li>
+<li><strong>tabs:</strong> Render New Tab homepage previews and add tab open micro-animations</li>
+<li><strong>video:</strong> Auto-fade floating toolbar and sync wake on video tap</li>
+<li><strong>video:</strong> Polish player overlay, borderless bar, and Prev/Next switching</li>
+<li><strong>core:</strong> Adapt downloader, Gecko recovery, and Custom Tab upgrades</li>
+<li><strong>tabs:</strong> Drop close-toast border, separate tab counts, and open search overlay</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>search:</strong> Validate URLs with HttpUrl and known public suffixes</li>
+<li><strong>security:</strong> Harden external intents, NotificationBridge, backups, thumbnails, and updates</li>
+<li><strong>update:</strong> Check on start with cache bypass and replace Updates page with dialog</li>
+</ul>
+<h3 id="performance">Performance</h3>
+<ul>
+<li><strong>core:</strong> Optimize memory pressure trimming, caches, WAL databases, and cold startup</li>
+</ul>
+<h1 id="v1-3-2">v1.3.2</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>home:</strong> Polish add/edit site dialog with live preview fetch and suggestions</li>
+<li><strong>tabs:</strong> Persist and restore GeckoView SessionState across app restarts</li>
+<li><strong>permissions:</strong> Redesign web permission bottom sheet, add queue, and streamline runtime prompts</li>
+<li><strong>downloads:</strong> Redesign add-download bottom sheet and simplify download settings</li>
+<li><strong>toolbar:</strong> Add New Tab (+) button before tab counter</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>downloads:</strong> Harden download sheet probing, validation, IO work, and UI polish</li>
+</ul>
+<h3 id="performance">Performance</h3>
+<ul>
+<li><strong>browser:</strong> Optimize startup profile wipes, trimMemory caching, and layout updates</li>
+<li><strong>extensions:</strong> Avoid XPI double-download, parallelize updates, and show install progress</li>
+</ul>
+<h1 id="v1-2-0">v1.2.0</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>bookmarks:</strong> Redesign UI, add item menus, edit dialog, and folder search</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>update:</strong> Invoke onFinished on busy check, respect inline mode, and remove beta strings</li>
+</ul>
+<h3 id="performance">Performance</h3>
+<ul>
+<li><strong>translation:</strong> Cache metadata, warm up engine, and parallelize UI checks</li>
+</ul>
+<h1 id="v1-1-1">v1.1.1</h1>
+<h3 id="changes">Changes</h3>
+<ul>
+<li><strong>settings,update:</strong> Redesign About, Updates, and DocumentViewer; remove Beta channel</li>
+<li><strong>browser:</strong> Polish current-page actions, homepage search hint, and error page</li>
+</ul>
+<h1 id="v1-1-0">v1.1.0</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>browser:</strong> Add search current-page card, engine chips, swipe haptics, and error auto-retry</li>
+<li><strong>translation:</strong> Replace auto translate popup with quiet address bar indicator</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>downloads:</strong> Default to 3 concurrent downloads and keep paused items in place</li>
+</ul>
+<h1 id="v1-0-1">v1.0.1</h1>
+<h3 id="features">Features</h3>
+<ul>
+<li><strong>downloads:</strong> Set Compact list as default and simplify library view modes</li>
+<li><strong>home:</strong> Update default homepage shortcuts to Facebook, YouTube, and GitHub</li>
+<li><strong>search:</strong> Replace Paste &amp; Go chip with privacy-safe clipboard card</li>
+<li><strong>video,media:</strong> Move Media Capture to floating video pill, fullscreen player, and menu sheet</li>
+<li><strong>tabs:</strong> Redesign Tab Menu cards, empty state, and floating Undo toast</li>
+<li><strong>ui,video:</strong> Fix add-on store navigation, first-load video detection, draggable player bar, and simplify settings</li>
+<li><strong>notifications:</strong> Wire native Gecko WebNotificationDelegate and desktop notification permissions</li>
+<li><strong>web:</strong> Implement Web Share API, form resubmission, and folder upload prompts</li>
+<li><strong>permissions:</strong> Handle GeckoView Android runtime, local network, storage access, and vibrate permissions</li>
+<li><strong>search:</strong> Add home button beside engine switcher and cache overlay IME position</li>
+<li><strong>reader:</strong> Add live appearance controls, article header, and improved extraction</li>
+<li><strong>ui:</strong> Complete ModaFox rebrand, UI redesigns, bloat removal, and extension/tab/translation upgrades</li>
+<li>Rebrand to ModaFox, add BrandConfig, replace icons, remove donations, update docs (Phase 2)</li>
+</ul>
+<h3 id="bug-fixes">Bug Fixes</h3>
+<ul>
+<li><strong>home,history:</strong> Sync homepage recent sites immediately on history changes</li>
+<li><strong>auth:</strong> Enable WebAuthn passkeys and Android autofill integration</li>
+</ul>
+<h1 id="v1-0-0">v1.0.0</h1>
+<p>Initial release of ModaFox (<code>org.modafox.browser</code>), forked from <a href="https://github.com/jhaiian/ClintGecko" rel="noopener">Clint Gecko</a> (<code>v1.0.6-r2</code>, commit <code>143d24c</code>).</p>
+<h2 id="highlights">Highlights</h2>
+<ul>
+<li><strong>Independent Fork &amp; Rebrand:</strong> Migrated package ID, namespace, ProGuard rules, broadcast/intent actions, built-in WebExtension (<code>modafox@modafox.org</code>), launcher icons, and localized strings across 12 languages to ModaFox.</li>
+<li><strong>UI Redesign:</strong> Redesigned onboarding, home shortcuts, browser menu sheet, tab switcher, Chrome-style 2×2 tab group folders, and unified Downloads screen with Material 3 add-download sheet and direct APK installer launch.</li>
+<li><strong>Extensions &amp; Translations:</strong> Isolated extension process with crash recovery, full <code>SessionTabDelegate</code> and <code>onPageAction</code> support, direct <code>.xpi</code> opening, WorkManager auto-updates, and upgraded on-device GeckoView translations.</li>
+<li><strong>Browsing &amp; Web Platform:</strong> Tab suspension for inactive tabs, Reader Mode live appearance controls, WebAuthn passkeys (Android 14+ Credential Manager) and Autofill integration, native Gecko Web Notifications, Web Share API, and updated runtime permissions.</li>
+<li><strong>Leaner Codebase:</strong> Removed unused upstream modules and native NDK/C++ dependencies, set Brave as default search engine with matched search suggestions, and added SHA-256 verification to the update checker.</li>
+</ul>
+    </article>
+  </main>
+  <footer>
+    <div class="container footer-row">
+      <span>ModaFox Browser (<code>org.modafox.browser</code>) · GPLv3 Open Source</span>
+      <div class="footer-links">
+        <a href="../">Home</a>
+        <a href="../features/">Features</a>
+        <a href="../changelog/">Changelog</a>
+        <a href="../privacy/">Privacy Policy</a>
+        <a href="../terms/">Terms</a>
+        <a href="https://github.com/abidhasansojib/modafox-browser" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
