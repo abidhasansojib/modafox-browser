@@ -301,7 +301,7 @@ fun BookmarksScreen(
             state.isFabMenuOpen -> state.isFabMenuOpen = false
             state.isSearchMode -> { state.isSearchMode = false; state.searchQuery = "" }
             state.isInSelectionMode -> state.exitSelectionMode()
-            state.currentFolderId != null -> navigateUpFolder()
+            state.currentFolderId != null -> if (handleFolderBackLocally) navigateUpFolder() else onExit()
             else -> onExit()
         }
     }

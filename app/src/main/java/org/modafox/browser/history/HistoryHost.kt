@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.drop
@@ -122,7 +123,7 @@ internal fun <T> HistoryPageContent(
             message = context.getString(R.string.sync_status_syncing),
             icon = Icons.Rounded.Sync
         )
-        scope.launch {
+        host.lifecycleScope.launch {
             try {
                 val outcome = SyncAccountManager.syncNow(
                     context = appContext,
@@ -148,7 +149,7 @@ internal fun <T> HistoryPageContent(
     }
 
     fun restoreItems(items: List<HistoryItem>, removedClosed: List<ClosedTab>) {
-        scope.launch {
+        host.lifecycleScope.launch {
             withContext(Dispatchers.IO) {
                 SearchHistoryManager.restoreAll(context, items)
                 if (removedClosed.isNotEmpty()) {
@@ -165,7 +166,7 @@ internal fun <T> HistoryPageContent(
 
     fun deleteItem(item: HistoryItem) {
         uiState.items = uiState.items.filterNot { it.query == item.query }
-        scope.launch {
+        host.lifecycleScope.launch {
             val removedClosed = withContext(Dispatchers.IO) {
                 SearchHistoryManager.delete(context, item.query)
                 TabSessionManager.deleteClosedMatching(context, setOf(item.query), ActiveProfile.id(context))
@@ -186,7 +187,7 @@ internal fun <T> HistoryPageContent(
         if (removedItems.isEmpty()) return
         uiState.items = uiState.items.filterNot { it.query in toDelete }
         uiState.exitSelectionMode()
-        scope.launch {
+        host.lifecycleScope.launch {
             val removedClosed = withContext(Dispatchers.IO) {
                 for (query in toDelete) SearchHistoryManager.delete(context, query)
                 TabSessionManager.deleteClosedMatching(context, toDelete, ActiveProfile.id(context))
@@ -218,7 +219,7 @@ internal fun <T> HistoryPageContent(
         if (snapshotItems.isEmpty()) return
         uiState.items = emptyList()
         uiState.exitSelectionMode()
-        scope.launch {
+        host.lifecycleScope.launch {
             val removedClosed = withContext(Dispatchers.IO) {
                 SearchHistoryManager.clear(context)
                 TabSessionManager.clearClosedForProfile(context, ActiveProfile.id(context))

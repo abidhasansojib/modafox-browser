@@ -862,10 +862,21 @@ internal object BackupImporter {
     private fun restoreProfiles(context: Context, bytes: ByteArray, replace: Boolean): Int {
         val arr = JSONObject(String(bytes, Charsets.UTF_8)).optJSONArray("profiles") ?: return 0
         var restored = 0
+        val keptIds = mutableSetOf<String>()
+        val removedIds = mutableListOf<String>()
         ProfileDatabase(context).writableDatabase.use { db ->
             db.beginTransaction()
             try {
                 if (replace) {
+                    db.query(
+                        ProfileDatabase.TABLE,
+                        arrayOf(ProfileDatabase.COL_ID),
+                        "${ProfileDatabase.COL_ID} != ?",
+                        arrayOf(WebProfiles.DEFAULT_ID),
+                        null, null, null
+                    ).use { cursor ->
+                        while (cursor.moveToNext()) removedIds += cursor.getString(0)
+                    }
                     db.delete(ProfileDatabase.TABLE, "${ProfileDatabase.COL_ID} != ?", arrayOf(WebProfiles.DEFAULT_ID))
                 }
                 for (i in 0 until arr.length()) {
@@ -873,6 +884,7 @@ internal object BackupImporter {
                     val id = o.optString("id").trim()
                     val name = o.optString("name").trim()
                     if (id.isEmpty() || name.isEmpty()) continue
+                    keptIds += id
                     val cv = ContentValues().apply {
                         put(ProfileDatabase.COL_ID, id)
                         put(ProfileDatabase.COL_NAME, name)
@@ -886,6 +898,10 @@ internal object BackupImporter {
             } finally {
                 db.endTransaction()
             }
+        }
+        removedIds.filter { it !in keptIds }.forEach { oldId ->
+            PasswordRepository.wipeProfile(context, oldId)
+            AutofillRepository.wipeProfile(context, oldId)
         }
         return restored
     }
@@ -986,6 +1002,7 @@ internal object BackupImporter {
         editor.putBoolean("setup_complete", true)
         editor.commit()
         PrivacyPrefs.applyGeckoPrefs(context)
+        org.modafox.browser.browser.webview.ModaFoxGecko.applyPasswordPrefs(context)
     }
 
     private fun nonTemporaryProfileIds(context: Context): Set<String> = buildSet {
@@ -998,7 +1015,31 @@ internal object BackupImporter {
         val loginsArr = root.optJSONArray("logins") ?: JSONArray()
         val neverSaveArr = root.optJSONArray("neverSave") ?: JSONArray()
         val knownProfiles = nonTemporaryProfileIds(context)
-        if (replace) {
+        val parsedLogins = mutableListOf<Pair<String, LoginDraft>>()
+        for (i in 0 until loginsArr.length()) {
+            val item = loginsArr.optJSONObject(i) ?: continue
+            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
+            if (rawPid !in knownProfiles) continue
+            val origin = item.optString("origin", "").trim()
+            val password = item.optString("password", "")
+            if (!isAllowedUrl(origin) || password.isEmpty()) continue
+            parsedLogins += rawPid to LoginDraft(
+                origin = origin,
+                username = item.optString("username", ""),
+                password = password,
+                formActionOrigin = item.optString("formActionOrigin", "").takeIf { it.isNotBlank() && isAllowedUrl(it) },
+                httpRealm = item.optString("httpRealm", "").takeIf { it.isNotBlank() }
+            )
+        }
+        val parsedNeverSave = mutableListOf<Pair<String, String>>()
+        for (i in 0 until neverSaveArr.length()) {
+            val item = neverSaveArr.optJSONObject(i) ?: continue
+            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
+            if (rawPid !in knownProfiles) continue
+            val origin = item.optString("origin", "").trim()
+            if (isAllowedUrl(origin)) parsedNeverSave += rawPid to origin
+        }
+        if (replace && (parsedLogins.isNotEmpty() || parsedNeverSave.isNotEmpty())) {
             for (pid in knownProfiles) {
                 val existing = runCatching { PasswordRepository.list(context, pid) }.getOrDefault(emptyList())
                 if (existing.isNotEmpty()) {
@@ -1008,32 +1049,13 @@ internal object BackupImporter {
             }
         }
         var restored = 0
-        for (i in 0 until loginsArr.length()) {
-            val item = loginsArr.optJSONObject(i) ?: continue
-            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
-            val pid = if (rawPid in knownProfiles) rawPid else WebProfiles.DEFAULT_ID
-            val origin = item.optString("origin", "").trim()
-            val password = item.optString("password", "")
-            if (!isAllowedUrl(origin) || password.isEmpty()) continue
-            val draft = LoginDraft(
-                origin = origin,
-                username = item.optString("username", ""),
-                password = password,
-                formActionOrigin = item.optString("formActionOrigin", "").takeIf { it.isNotBlank() && isAllowedUrl(it) },
-                httpRealm = item.optString("httpRealm", "").takeIf { it.isNotBlank() }
-            )
+        for ((pid, draft) in parsedLogins) {
             if (PasswordRepository.addOrUpdate(context, draft, pid).isSuccess) {
                 restored++
             }
         }
-        for (i in 0 until neverSaveArr.length()) {
-            val item = neverSaveArr.optJSONObject(i) ?: continue
-            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
-            val pid = if (rawPid in knownProfiles) rawPid else WebProfiles.DEFAULT_ID
-            val origin = item.optString("origin", "").trim()
-            if (isAllowedUrl(origin)) {
-                PasswordRepository.addNeverSaveOrigin(context, origin, pid)
-            }
+        for ((pid, origin) in parsedNeverSave) {
+            PasswordRepository.addNeverSaveOrigin(context, origin, pid)
         }
         return restored
     }
@@ -1042,7 +1064,26 @@ internal object BackupImporter {
         val root = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull() ?: return 0
         val cardsArr = root.optJSONArray("creditCards") ?: JSONArray()
         val knownProfiles = nonTemporaryProfileIds(context)
-        if (replace) {
+        val parsedCards = mutableListOf<Pair<String, CreditCardDraft>>()
+        for (i in 0 until cardsArr.length()) {
+            val item = cardsArr.optJSONObject(i) ?: continue
+            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
+            if (rawPid !in knownProfiles) continue
+            val number = AutofillVaultStorage.normalizeCardNumber(item.optString("cardNumber", ""))
+            if (number.length !in 12..19) continue
+            val expMonth = item.optLong("expMonth", 0L)
+            if (expMonth !in 1L..12L) continue
+            val expYear = AutofillVaultStorage.normalizeExpiryYear(item.optLong("expYear", 0L))
+            if (!AutofillVaultStorage.isValidExpiry(expMonth, expYear)) continue
+            parsedCards += rawPid to CreditCardDraft(
+                billingName = item.optString("billingName", "").trim(),
+                cardNumber = number,
+                expMonth = expMonth,
+                expYear = expYear,
+                cardType = item.optString("cardType", "").trim()
+            )
+        }
+        if (replace && parsedCards.isNotEmpty()) {
             for (pid in knownProfiles) {
                 val existing = runCatching { AutofillRepository.listCreditCards(context, pid) }.getOrDefault(emptyList())
                 for (card in existing) {
@@ -1051,22 +1092,7 @@ internal object BackupImporter {
             }
         }
         var restored = 0
-        for (i in 0 until cardsArr.length()) {
-            val item = cardsArr.optJSONObject(i) ?: continue
-            val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
-            val pid = if (rawPid in knownProfiles) rawPid else WebProfiles.DEFAULT_ID
-            val number = AutofillVaultStorage.normalizeCardNumber(item.optString("cardNumber", ""))
-            if (number.length !in 12..19) continue
-            val expMonth = item.optLong("expMonth", 0L).coerceIn(1L, 12L)
-            val expYear = AutofillVaultStorage.normalizeExpiryYear(item.optLong("expYear", 0L))
-            if (expYear !in 2000L..2150L) continue
-            val draft = CreditCardDraft(
-                billingName = item.optString("billingName", "").trim(),
-                cardNumber = number,
-                expMonth = expMonth,
-                expYear = expYear,
-                cardType = item.optString("cardType", "").trim()
-            )
+        for ((pid, draft) in parsedCards) {
             if (AutofillRepository.addOrUpdateCreditCard(context, draft, pid).isSuccess) {
                 restored++
             }
@@ -1078,19 +1104,11 @@ internal object BackupImporter {
         val root = runCatching { JSONObject(String(bytes, Charsets.UTF_8)) }.getOrNull() ?: return 0
         val addressesArr = root.optJSONArray("addresses") ?: JSONArray()
         val knownProfiles = nonTemporaryProfileIds(context)
-        if (replace) {
-            for (pid in knownProfiles) {
-                val existing = runCatching { AutofillRepository.listAddresses(context, pid) }.getOrDefault(emptyList())
-                for (addr in existing) {
-                    AutofillRepository.deleteAddress(context, addr.guid, pid)
-                }
-            }
-        }
-        var restored = 0
+        val parsedAddresses = mutableListOf<Pair<String, AddressDraft>>()
         for (i in 0 until addressesArr.length()) {
             val item = addressesArr.optJSONObject(i) ?: continue
             val rawPid = item.optString("profileId", WebProfiles.DEFAULT_ID).ifBlank { WebProfiles.DEFAULT_ID }
-            val pid = if (rawPid in knownProfiles) rawPid else WebProfiles.DEFAULT_ID
+            if (rawPid !in knownProfiles) continue
             val draft = AddressDraft(
                 name = item.optString("name", "").trim(),
                 organization = item.optString("organization", "").trim(),
@@ -1103,7 +1121,18 @@ internal object BackupImporter {
                 tel = item.optString("tel", "").trim(),
                 email = item.optString("email", "").trim()
             )
-            if (!draft.hasContent()) continue
+            if (draft.hasContent()) parsedAddresses += rawPid to draft
+        }
+        if (replace && parsedAddresses.isNotEmpty()) {
+            for (pid in knownProfiles) {
+                val existing = runCatching { AutofillRepository.listAddresses(context, pid) }.getOrDefault(emptyList())
+                for (addr in existing) {
+                    AutofillRepository.deleteAddress(context, addr.guid, pid)
+                }
+            }
+        }
+        var restored = 0
+        for ((pid, draft) in parsedAddresses) {
             if (AutofillRepository.addOrUpdateAddress(context, draft, pid).isSuccess) {
                 restored++
             }

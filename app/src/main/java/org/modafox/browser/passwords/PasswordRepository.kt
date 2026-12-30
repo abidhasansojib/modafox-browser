@@ -74,6 +74,7 @@ object PasswordRepository {
     private val storeMutex = Mutex()
     private val openVaults = LinkedHashMap<String, LoginStore>(4, 0.75f, true)
     private val pinnedSyncCounts = HashMap<String, Int>()
+    private val pendingWipeApps = HashMap<String, Context>()
 
     private val _revision = MutableStateFlow(0L)
     val revision: StateFlow<Long> = _revision.asStateFlow()
@@ -329,11 +330,21 @@ object PasswordRepository {
         }
 
     internal suspend fun endSync(profileId: String) = withContext(Dispatchers.IO) {
+        var wiped = false
         storeMutex.withLock {
             val current = pinnedSyncCounts[profileId] ?: 0
-            if (current <= 1) pinnedSyncCounts.remove(profileId)
-            else pinnedSyncCounts[profileId] = current - 1
+            if (current <= 1) {
+                pinnedSyncCounts.remove(profileId)
+                pendingWipeApps.remove(profileId)?.let { app ->
+                    closeVaultLocked(profileId)
+                    PasswordVaultStorage.clearProfile(app, profileId)
+                    wiped = true
+                }
+            } else {
+                pinnedSyncCounts[profileId] = current - 1
+            }
         }
+        if (wiped) notifyChanged()
     }
 
     internal suspend fun resetSyncState(context: Context, profileId: String) =
@@ -353,14 +364,24 @@ object PasswordRepository {
     fun wipeProfile(context: Context, profileId: String) {
         val app = context.applicationContext
         trimScope.launch {
-            storeMutex.withLock {
-                if ((pinnedSyncCounts[profileId] ?: 0) == 0) {
-                    closeVaultLocked(profileId)
-                }
+            wipeProfileNow(app, profileId)
+        }
+    }
+
+    internal suspend fun wipeProfileNow(context: Context, profileId: String) = withContext(Dispatchers.IO) {
+        val app = context.applicationContext
+        var wiped = false
+        storeMutex.withLock {
+            if ((pinnedSyncCounts[profileId] ?: 0) > 0) {
+                pendingWipeApps[profileId] = app
+            } else {
+                pendingWipeApps.remove(profileId)
+                closeVaultLocked(profileId)
                 PasswordVaultStorage.clearProfile(app, profileId)
-                notifyChanged()
+                wiped = true
             }
         }
+        if (wiped) notifyChanged()
     }
 
     fun trimMemory() {

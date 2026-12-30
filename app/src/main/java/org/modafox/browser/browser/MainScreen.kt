@@ -178,7 +178,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                                 hideStatusBar = hideStatusBar,
                                 hideSystemNavigation = hideSystemNavigation,
                                 embeddedInTab = true,
-                                onExit = { activity.navGoBack() },
+                                onExit = { activity.onBackPressedDispatcher.onBackPressed() },
                                 onOpenUrls = { urls, target, background ->
                                     activity.openUrlsFromInternalPage(urls, target, background)
                                 },
@@ -209,7 +209,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                                 hideStatusBar = hideStatusBar,
                                 hideSystemNavigation = hideSystemNavigation,
                                 embeddedInTab = true,
-                                onExit = { activity.navGoBack() },
+                                onExit = { activity.onBackPressedDispatcher.onBackPressed() },
                                 onOpenUrls = { urls, target, background ->
                                     activity.openUrlsFromInternalPage(urls, target, background)
                                 }
@@ -235,7 +235,7 @@ internal fun MainScreen(activity: MainActivity, state: MainUiState) {
                                 hideStatusBar = hideStatusBar,
                                 hideSystemNavigation = hideSystemNavigation,
                                 embeddedInTab = true,
-                                onExit = { activity.navGoBack() }
+                                onExit = { activity.onBackPressedDispatcher.onBackPressed() }
                             )
                         }
                     }

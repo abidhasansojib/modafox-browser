@@ -1,7 +1,10 @@
 package org.modafox.browser.profiles
 
 import android.content.Context
+import androidx.preference.PreferenceManager
+import kotlinx.coroutines.runBlocking
 import org.modafox.browser.bookmarks.BookmarkManager
+import org.modafox.browser.browser.home.resetHomepageProfile
 import org.modafox.browser.browser.webview.ModaFoxGecko
 import org.modafox.browser.downloads.ModaFoxDownloadManager
 import org.modafox.browser.extensions.ProfileExtensions
@@ -24,9 +27,10 @@ object ProfileWiper {
             SearchHistoryManager.removeProfile(app, profileId)
             SitePermissionManager.removeProfile(app, profileId)
             ProfileExtensions.forget(app, profileId)
-            org.modafox.browser.passwords.PasswordRepository.wipeProfile(app, profileId)
-            org.modafox.browser.autofill.AutofillRepository.wipeProfile(app, profileId)
+            resetHomepageProfile(app, PreferenceManager.getDefaultSharedPreferences(app), profileId)
             org.modafox.browser.sync.SyncAccountManager.forgetProfile(app, profileId)
+            runBlocking { org.modafox.browser.passwords.PasswordRepository.wipeProfileNow(app, profileId) }
+            org.modafox.browser.autofill.AutofillRepository.wipeProfile(app, profileId)
             if (keepDownloads) ModaFoxDownloadManager.reassignProfile(app, profileId)
             else ModaFoxDownloadManager.removeProfileDownloads(app, profileId)
         }

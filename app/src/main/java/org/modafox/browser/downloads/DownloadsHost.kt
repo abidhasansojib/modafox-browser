@@ -30,6 +30,7 @@ import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -62,9 +63,19 @@ internal fun <T> DownloadsPageContent(
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
     val scope = rememberCoroutineScope()
     val everyItem by ModaFoxDownloadManager.downloadsFlow.collectAsState()
+    val mainActivity = host as? org.modafox.browser.browser.MainActivity
+    val activeTabProfileId = mainActivity?.uiState?.activeTabId?.let { id ->
+        org.modafox.browser.profiles.WebProfiles.profileOfTab(id)
+    }
+    val activeTabIncognito = mainActivity?.uiState?.isIncognito == true
     var activeProfileId by remember { mutableStateOf(ActiveProfile.id(context)) }
-    val allItems = remember(everyItem, activeProfileId) {
-        everyItem.filter { it.isIncognito || it.profileId == activeProfileId }
+    val effectiveProfileId = if (embeddedInTab && !activeTabProfileId.isNullOrBlank()) activeTabProfileId else activeProfileId
+    val allItems = remember(everyItem, effectiveProfileId, embeddedInTab, activeTabIncognito) {
+        if (embeddedInTab && !activeTabIncognito) {
+            everyItem.filter { !it.isIncognito && it.profileId == effectiveProfileId }
+        } else {
+            everyItem.filter { it.isIncognito || it.profileId == effectiveProfileId }
+        }
     }
 
     var pendingApkItem by remember { mutableStateOf<DownloadItem?>(null) }
@@ -115,6 +126,10 @@ internal fun <T> DownloadsPageContent(
     }
 
     var acquiredKeepScreenOn by remember { mutableStateOf(false) }
+    fun shouldKeepScreenOnForVideo(): Boolean {
+        val state = (host as? org.modafox.browser.browser.MainActivity)?.uiState ?: return false
+        return state.isFullscreen || (state.video.active && !state.video.paused)
+    }
     LaunchedEffect(allItems, embeddedInTab) {
         val keepScreenOnEnabled = prefs.getBoolean(DownloadSettingsKeys.PREF_KEEP_SCREEN_ON, DownloadSettingsKeys.DEFAULT_KEEP_SCREEN_ON)
         val hasPendingDownloads = allItems.any { it.status in DownloadStatus.NOT_FINISHED }
@@ -122,8 +137,7 @@ internal fun <T> DownloadsPageContent(
             host.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             acquiredKeepScreenOn = true
         } else if (acquiredKeepScreenOn || !embeddedInTab) {
-            val keepForVideo = (host as? org.modafox.browser.browser.MainActivity)?.uiState?.isFullscreen == true
-            if (!keepForVideo) {
+            if (!shouldKeepScreenOnForVideo()) {
                 host.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             }
             acquiredKeepScreenOn = false
@@ -132,8 +146,7 @@ internal fun <T> DownloadsPageContent(
     DisposableEffect(host, embeddedInTab) {
         onDispose {
             if (acquiredKeepScreenOn) {
-                val keepForVideo = (host as? org.modafox.browser.browser.MainActivity)?.uiState?.isFullscreen == true
-                if (!keepForVideo) {
+                if (!shouldKeepScreenOnForVideo()) {
                     host.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                 }
                 acquiredKeepScreenOn = false
@@ -214,16 +227,19 @@ internal fun <T> DownloadsPageContent(
             return
         }
         if (item.status != DownloadStatus.COMPLETE) return
-        if (!fileStillExists(item)) {
-            Toast.makeText(context, context.getString(R.string.download_file_missing), Toast.LENGTH_SHORT).show()
-            return
+        scope.launch {
+            val exists = withContext(Dispatchers.IO) { fileStillExists(item) }
+            if (!exists) {
+                Toast.makeText(context, context.getString(R.string.download_file_missing), Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val ext = when {
+                item.file != null -> item.file.extension.lowercase()
+                item.contentUri != null -> item.filename.substringAfterLast('.').lowercase()
+                else -> return@launch
+            }
+            if (ext == "apk") handleApkOpen(item) else openFile(item)
         }
-        val ext = when {
-            item.file != null -> item.file.extension.lowercase()
-            item.contentUri != null -> item.filename.substringAfterLast('.').lowercase()
-            else -> return
-        }
-        if (ext == "apk") handleApkOpen(item) else openFile(item)
     }
 
     LaunchedEffect(pendingOpenDownloadId) {
@@ -344,7 +360,7 @@ internal fun <T> DownloadsPageContent(
         val count = toRemove.size
         if (count == 0) return
         uiState.deleteProgress = DeleteProgress(0, count)
-        scope.launch {
+        host.lifecycleScope.launch {
             withContext(Dispatchers.Default) {
                 toRemove.forEachIndexed { index, item ->
                     ModaFoxDownloadManager.remove(context, item.id, deleteFromStorage)

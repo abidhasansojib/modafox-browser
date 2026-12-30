@@ -39,13 +39,12 @@ class CustomTabLauncherActivity : Activity() {
         } else {
             null
         }
-        val ref = referrer
         return org.modafox.browser.browser.webview.ExternalLinkRoutingPolicy.extractCallerPackage(
             ownPackage = packageName,
             launchedFromPackage = launchedFrom,
-            referrerScheme = ref?.scheme,
-            referrerHost = ref?.host,
-            extraApplicationId = source.getStringExtra(Browser.EXTRA_APPLICATION_ID)
+            referrerScheme = null,
+            referrerHost = null,
+            extraApplicationId = null
         )
     }
 

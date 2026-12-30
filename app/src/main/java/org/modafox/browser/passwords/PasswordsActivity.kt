@@ -410,7 +410,7 @@ class PasswordsActivity : ModaFoxActivity(), SnackbarHostActivity {
                 runCatching {
                     val all = PasswordRepository.list(applicationContext)
                     val csv = PasswordCsvCodec.exportCsv(all)
-                    contentResolver.openOutputStream(uri)?.use { stream ->
+                    contentResolver.openOutputStream(uri, "wt")?.use { stream ->
                         OutputStreamWriter(stream, StandardCharsets.UTF_8).use { writer ->
                             writer.write(csv)
                         }
@@ -433,29 +433,38 @@ class PasswordsActivity : ModaFoxActivity(), SnackbarHostActivity {
     }
 
     private fun copyText(label: String, text: String, sensitive: Boolean) {
-        val app = applicationContext
-        val clipboard = app.getSystemService(ClipboardManager::class.java) ?: return
-        val clip = ClipData.newPlainText(label, text)
-        if (sensitive) {
-            val extras = PersistableBundle()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
-            } else {
-                extras.putBoolean("android.content.extra.IS_SENSITIVE", true)
-            }
-            clip.description.extras = extras
-        }
-        clipboard.setPrimaryClip(clip)
-        if (sensitive) {
-            val copiedTimestamp = runCatching { clipboard.primaryClipDescription?.timestamp }.getOrNull()
-            schedulePasswordClipboardClear(app, copiedTimestamp)
-        }
+        copySensitiveText(applicationContext, label, text, sensitive)
     }
 
     companion object {
         private const val PASSWORD_CLIPBOARD_TTL_MS = 60_000L
         private val clipboardHandler = Handler(Looper.getMainLooper())
         private var pendingClipboardClear: Runnable? = null
+
+        internal fun copySensitiveText(
+            context: android.content.Context,
+            label: String,
+            text: String,
+            sensitive: Boolean = true
+        ) {
+            val app = context.applicationContext
+            val clipboard = app.getSystemService(ClipboardManager::class.java) ?: return
+            val clip = ClipData.newPlainText(label, text)
+            if (sensitive) {
+                val extras = PersistableBundle()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
+                } else {
+                    extras.putBoolean("android.content.extra.IS_SENSITIVE", true)
+                }
+                clip.description.extras = extras
+            }
+            clipboard.setPrimaryClip(clip)
+            if (sensitive) {
+                val copiedTimestamp = runCatching { clipboard.primaryClipDescription?.timestamp }.getOrNull()
+                schedulePasswordClipboardClear(app, copiedTimestamp)
+            }
+        }
 
         private fun schedulePasswordClipboardClear(app: android.content.Context, stamp: Long?) {
             pendingClipboardClear?.let { clipboardHandler.removeCallbacks(it) }

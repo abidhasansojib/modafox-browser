@@ -17,10 +17,8 @@ Upstream project, third-party libraries, icons, and acknowledgments used in Moda
 | Mozilla Readability | Mozilla | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/mozilla/readability |
 | AndroidX & Jetpack Compose | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://developer.android.com/jetpack/androidx |
 | AndroidX Media3 | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://developer.android.com/guide/topics/media/media3 |
-| Material Components for Android | Google | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/material-components/material-components-android |
 | Kotlin Coroutines | JetBrains | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/Kotlin/kotlinx.coroutines |
 | OkHttp | Square | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/square/okhttp |
-| Markwon | Noties (Dimitry Ivanov) | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/noties/Markwon |
 | AndroidSVG | BigBadaboom | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) | https://github.com/BigBadaboom/androidsvg |
 
 ## Icons & Assets

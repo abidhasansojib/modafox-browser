@@ -53,6 +53,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
@@ -117,6 +118,14 @@ import java.util.Date
 internal fun BackupSettingsPane(activity: SettingsActivity) {
     val colors = LocalModaFoxColors.current
     val scope = rememberCoroutineScope()
+    DisposableEffect(activity) {
+        org.modafox.browser.privacy.PrivacyGuard.sensitiveSettingsPaneActive = true
+        org.modafox.browser.privacy.PrivacyGuard.refreshScreenGuard(activity)
+        onDispose {
+            org.modafox.browser.privacy.PrivacyGuard.sensitiveSettingsPaneActive = false
+            org.modafox.browser.privacy.PrivacyGuard.refreshScreenGuard(activity)
+        }
+    }
     val prefs = remember { PreferenceManager.getDefaultSharedPreferences(activity) }
     val hideStatusBar = remember { prefs.getBoolean("hide_status_bar", false) }
     val hideSystemNavigation = remember { prefs.getBoolean("hide_system_navigation", false) }
@@ -276,7 +285,8 @@ internal fun BackupSettingsPane(activity: SettingsActivity) {
     fun executeRestore(preview: BackupPreview, selection: BackupSelection, mode: BackupRestoreMode) {
         scope.launch {
             val lockMode = PrivacyPrefs.appLockMode(prefs)
-            if (lockMode != PrivacyPrefs.APP_LOCK_MODE_OFF && DeviceAuthGate.isAuthenticationAvailable(activity)) {
+            val requiresAuth = selection.requiresEncryption || lockMode != PrivacyPrefs.APP_LOCK_MODE_OFF
+            if (requiresAuth && DeviceAuthGate.isAuthenticationAvailable(activity)) {
                 val auth = DeviceAuthGate.authenticate(
                     activity = activity,
                     title = activity.getString(R.string.backup_restore_auth_title),

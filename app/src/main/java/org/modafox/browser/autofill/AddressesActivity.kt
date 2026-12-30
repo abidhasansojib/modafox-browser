@@ -44,6 +44,7 @@ class AddressesActivity : ModaFoxActivity(), SnackbarHostActivity {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         val prefs = PreferenceManager.getDefaultSharedPreferences(this)
@@ -76,8 +77,12 @@ class AddressesActivity : ModaFoxActivity(), SnackbarHostActivity {
                     onBack = { finish() },
                     onSyncNowClick = { syncNow() },
                     onCopyText = { label, text, isFullAddress ->
-                        val cm = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText(label, text))
+                        org.modafox.browser.passwords.PasswordsActivity.copySensitiveText(
+                            context = applicationContext,
+                            label = label,
+                            text = text,
+                            sensitive = true
+                        )
                         showModaFoxSnackbar(
                             message = getString(
                                 if (isFullAddress) R.string.autofill_address_copied

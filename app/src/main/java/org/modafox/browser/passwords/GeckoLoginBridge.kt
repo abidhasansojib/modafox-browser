@@ -105,9 +105,9 @@ object GeckoLoginBridge : Autocomplete.StorageDelegate {
      * leak into private browsing or cross profile boundaries.
      */
     private fun resolveProfileIdForForeground(app: Context): String? {
-        val fg = ModaFoxGecko.foregroundView?.get()
-        if (fg != null && fg.isPrivate) return null
-        val profileId = fg?.profileId?.takeIf { it.isNotBlank() } ?: ActiveProfile.id(app)
+        val fg = ModaFoxGecko.foregroundView?.get() ?: return null
+        if (fg.isPrivate) return null
+        val profileId = fg.profileId?.takeIf { it.isNotBlank() } ?: ActiveProfile.id(app)
         if (PasswordRepository.isTemporaryProfile(app, profileId)) return null
         return profileId
     }

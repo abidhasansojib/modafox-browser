@@ -152,15 +152,21 @@ internal suspend fun loadHomeTiles(context: Context, profileId: String?): List<H
 internal suspend fun loadHomeBookmarks(
     context: Context,
     folderId: Long,
-    limit: Int
+    limit: Int,
+    profileId: String? = null
 ): List<HomeSite> = withContext(Dispatchers.IO) {
-    val all = runCatching { BookmarkManager.getAll(context) }.getOrElse { emptyList() }
+    val all = runCatching {
+        if (profileId.isNullOrBlank()) BookmarkManager.getAll(context) else BookmarkManager.getAll(context, profileId)
+    }.getOrElse { emptyList() }
     val filtered = when (folderId) {
         HOMEPAGE_BOOKMARKS_ALL -> all
         HOMEPAGE_BOOKMARKS_ROOT -> all.filter { it.folderId == null }
         else -> {
-            val folders = runCatching { BookmarkManager.getAllFoldersFlat(context) }.getOrElse { emptyList() }
-            if (folders.any { it.id == folderId }) all.filter { it.folderId == folderId } else all
+            val folders = runCatching {
+                if (profileId.isNullOrBlank()) BookmarkManager.getAllFoldersFlat(context)
+                else BookmarkManager.getAllFoldersFlat(context, profileId)
+            }.getOrElse { emptyList() }
+            if (folders.any { it.id == folderId }) all.filter { it.folderId == folderId } else emptyList()
         }
     }
     filtered
@@ -211,6 +217,7 @@ internal fun ModaFoxHomeScreen(
     }
     LaunchedEffect(
         state.activeTabId,
+        profileId,
         isIncognito,
         layout.showBookmarks,
         layout.bookmarksFolderId,
@@ -221,7 +228,7 @@ internal fun ModaFoxHomeScreen(
         bookmarks = if (isIncognito || !layout.showBookmarks) {
             emptyList()
         } else {
-            loadHomeBookmarks(context, layout.bookmarksFolderId, layout.bookmarksLimit)
+            loadHomeBookmarks(context, layout.bookmarksFolderId, layout.bookmarksLimit, profileId)
         }
     }
     LaunchedEffect(state.activeTabId) {
@@ -804,9 +811,9 @@ internal fun HomeBookmarksSection(
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
+                .clip(RoundedCornerShape(10.dp))
                 .clickable(onClick = onSeeAll)
-                .padding(horizontal = 6.dp, vertical = 2.dp)
+                .padding(horizontal = 10.dp, vertical = 8.dp)
         )
     }
     HomeBookmarkGrid(bookmarks = bookmarks, columns = columns, onOpen = onOpen, menuFor = menuFor)

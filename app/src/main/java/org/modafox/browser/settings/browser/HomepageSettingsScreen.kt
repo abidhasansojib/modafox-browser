@@ -221,9 +221,14 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
         it.toString() to if (it == 0) stringResource(R.string.homepage_columns_auto) else it.toString()
     }
     val bookmarksRevision by BookmarkManager.revision.collectAsState()
-    val bookmarkFolders by produceState<List<BookmarkFolder>>(emptyList(), bookmarksRevision) {
+    val bookmarkFolders by produceState<List<BookmarkFolder>>(emptyList(), scopeId, bookmarksRevision) {
         value = withContext(Dispatchers.IO) {
-            runCatching { BookmarkManager.getAllFoldersFlat(activity) }.getOrElse { emptyList() }
+            runCatching {
+                BookmarkManager.getAllFoldersFlat(
+                    activity,
+                    scopeId ?: org.modafox.browser.profiles.WebProfiles.DEFAULT_ID
+                )
+            }.getOrElse { emptyList() }
         }
     }
     val folderAllLabel = stringResource(R.string.homepage_bookmarks_folder_all)

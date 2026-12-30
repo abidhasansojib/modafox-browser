@@ -167,6 +167,7 @@ object AutofillRepository {
         }
     }
     private val pinnedSyncCounts = HashMap<String, Int>()
+    private val pendingWipeApps = HashMap<String, Context>()
 
     private val _cardsRevision = MutableStateFlow(0L)
     val cardsRevision: StateFlow<Long> = _cardsRevision.asStateFlow()
@@ -236,9 +237,24 @@ object AutofillRepository {
     }
 
     fun endSync(profileId: String) {
+        var wiped = false
         synchronized(storeLock) {
             val next = (pinnedSyncCounts[profileId] ?: 0) - 1
-            if (next <= 0) pinnedSyncCounts.remove(profileId) else pinnedSyncCounts[profileId] = next
+            if (next <= 0) {
+                pinnedSyncCounts.remove(profileId)
+                pendingWipeApps.remove(profileId)?.let { app ->
+                    stores.remove(profileId)?.let { store -> runQuietly { store.close() } }
+                    AutofillVaultStorage.deleteAutofillDbFiles(app, profileId)
+                    AutofillVaultStorage.wipeProfileMetadata(app, profileId)
+                    wiped = true
+                }
+            } else {
+                pinnedSyncCounts[profileId] = next
+            }
+        }
+        if (wiped) {
+            bumpCardsRevision()
+            bumpAddressesRevision()
         }
     }
 
@@ -318,14 +334,25 @@ object AutofillRepository {
         if (normalizedNumber.length < 12) {
             return@withContext Result.failure(IllegalArgumentException("Invalid card number"))
         }
-        val existing = listCreditCards(context, profileId).firstOrNull {
-            AutofillVaultStorage.normalizeCardNumber(it.cardNumber) == normalizedNumber
+        if (!AutofillVaultStorage.isValidExpiry(draft.expMonth, draft.expYear)) {
+            return@withContext Result.failure(IllegalArgumentException("Invalid expiry date"))
         }
-        if (existing != null) {
-            updateCreditCard(context, existing.guid, draft, profileId)
-        } else {
-            addCreditCard(context, draft, profileId)
-        }
+        val fields = draft.toUpdatable()
+            ?: return@withContext Result.failure(IllegalArgumentException("Invalid credit card fields"))
+        val saved = withStore(context, profileId) { store ->
+            val existing = store.getAllCreditCards().firstOrNull {
+                AutofillVaultStorage.normalizeCardNumber(it.ccNumber) == normalizedNumber
+            }
+            if (existing != null) {
+                store.updateCreditCard(existing.guid, fields)
+                store.getCreditCard(existing.guid).toSavedCreditCard()
+            } else {
+                store.addCreditCard(fields).toSavedCreditCard()
+            }
+        } ?: return@withContext Result.failure(IllegalStateException("Credit card store unavailable"))
+        bumpCardsRevision()
+        SyncAccountManager.scheduleDebouncedSync(context, "creditcards")
+        Result.success(saved)
     }
 
     suspend fun deleteCreditCard(
@@ -417,19 +444,26 @@ object AutofillRepository {
         }
         val normStreet = draft.streetAddress.trim().lowercase()
         val normPostal = draft.postalCode.trim().lowercase()
-        val existing = if (normStreet.isNotBlank()) {
-            listAddresses(context, profileId).firstOrNull {
-                it.streetAddress.trim().lowercase() == normStreet &&
-                    (normPostal.isBlank() || it.postalCode.trim().lowercase() == normPostal)
+        val fields = draft.toUpdatable()
+        val saved = withStore(context, profileId) { store ->
+            val existing = if (normStreet.isNotBlank()) {
+                store.getAllAddresses().firstOrNull {
+                    it.streetAddress.trim().lowercase() == normStreet &&
+                        (normPostal.isBlank() || it.postalCode.trim().lowercase() == normPostal)
+                }
+            } else {
+                null
             }
-        } else {
-            null
-        }
-        if (existing != null) {
-            updateAddress(context, existing.guid, draft, profileId)
-        } else {
-            addAddress(context, draft, profileId)
-        }
+            if (existing != null) {
+                store.updateAddress(existing.guid, fields)
+                store.getAddress(existing.guid).toSavedAddress()
+            } else {
+                store.addAddress(fields).toSavedAddress()
+            }
+        } ?: return@withContext Result.failure(IllegalStateException("Address store unavailable"))
+        bumpAddressesRevision()
+        SyncAccountManager.scheduleDebouncedSync(context, "addresses")
+        Result.success(saved)
     }
 
     suspend fun deleteAddress(
@@ -459,14 +493,22 @@ object AutofillRepository {
 
     fun wipeProfile(context: Context, profileId: String) {
         val app = context.applicationContext
+        var wiped = false
         synchronized(storeLock) {
-            stores.remove(profileId)?.let { store -> runQuietly { store.close() } }
-            pinnedSyncCounts.remove(profileId)
+            if ((pinnedSyncCounts[profileId] ?: 0) > 0) {
+                pendingWipeApps[profileId] = app
+            } else {
+                pendingWipeApps.remove(profileId)
+                stores.remove(profileId)?.let { store -> runQuietly { store.close() } }
+                AutofillVaultStorage.deleteAutofillDbFiles(app, profileId)
+                AutofillVaultStorage.wipeProfileMetadata(app, profileId)
+                wiped = true
+            }
         }
-        AutofillVaultStorage.deleteAutofillDbFiles(app, profileId)
-        AutofillVaultStorage.wipeProfileMetadata(app, profileId)
-        bumpCardsRevision()
-        bumpAddressesRevision()
+        if (wiped) {
+            bumpCardsRevision()
+            bumpAddressesRevision()
+        }
     }
 
     fun trimMemory() {
