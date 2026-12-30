@@ -2,6 +2,12 @@
 
 All notable changes to ModaFox are documented here.
 
+# v1.9.1
+
+### Bug Fixes
+
+- **privacy:** Fix incognito thumbnail leak and privacy isolation bugs
+
 # v1.9.0
 
 ### Features

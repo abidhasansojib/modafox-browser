@@ -1,17 +1,17 @@
 {
-  "version": "1.9.0",
-  "changelog": "### Features\n\n- **home:** Add optional Bookmarks section to homepage\n- **browser:** Open Bookmarks, History, and Downloads in tabs on large screens\n- **backup:** Add passwords, payment methods, addresses, strength meter, and last-backup timestamp\n- **ui:** Remove remaining stray borders and convert outlined buttons to tonal pills\n- **ui:** Polish non-blocking popup alert snackbar with icon and host preview\n- **ui:** Polish web permission sheet to match dynamic Material 3 theme\n- **ui:** Align floating browser dialogs to dynamic Material 3 theme\n- **sync:** Add close remote tabs, synced tabs search, and autofill UX polish\n- **autofill:** Add payment methods and addresses autofill with Firefox Sync\n- **settings:** Promote Passwords & Autofill pane and streamline Privacy & Security\n- **passwords:** Add built-in encrypted password manager, smart autofill, and Firefox Sync\n\n### Bug Fixes\n\n- **app:** Resolve security, concurrency, lifecycle, backup, and UI audit bugs\n- **tabs:** Update tab switcher list when switching Normal/Incognito mode\n- **browser:** Harden internal library tabs and fix lifecycle and routing bugs\n- **ui:** Remove border line from translate bar and toolbar edge dividers\n- **customtab:** Improve OAuth, app-link, and custom-scheme return handoff and window.close support\n\n### Performance\n\n- **deps:** Drop Material Components and Markwon, clean release workflow and unused strings",
+  "version": "1.9.1",
+  "changelog": "### Bug Fixes\n\n- **privacy:** Fix incognito thumbnail leak and privacy isolation bugs",
   "downloads": {
-    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.0/ModaFox-1.9.0-arm64-v8a.apk",
-    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.0/ModaFox-1.9.0-armeabi-v7a.apk",
-    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.0/ModaFox-1.9.0-x86_64.apk",
-    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.0/ModaFox-1.9.0-universal.apk"
+    "arm64-v8a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.1/ModaFox-1.9.1-arm64-v8a.apk",
+    "armeabi-v7a": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.1/ModaFox-1.9.1-armeabi-v7a.apk",
+    "x86_64": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.1/ModaFox-1.9.1-x86_64.apk",
+    "universal": "https://github.com/abidhasansojib/modafox-browser/releases/download/v1.9.1/ModaFox-1.9.1-universal.apk"
   },
-  "versionCode": 1090099,
+  "versionCode": 1090199,
   "sha256": {
-    "arm64-v8a": "f29a36af8055b017e45c20fcc35a5935f2f173139baad757f8898853a28f4167",
-    "armeabi-v7a": "a49d4e884bba1ec95ded86c72051a52a544e067de1a9a3da836ec95f2832377d",
-    "x86_64": "f2ec40ecaab01384d3f55935134ba7f314d46bd9d1fd7243f50bb9e626944964",
-    "universal": "73c83e923e3aa9157b93e1135fe44d1db5bf84ef88d83153bb79915a8e4c2ea1"
+    "arm64-v8a": "3556145c077bf9a69c1912895def9a1dcff62d9a4838c2c8ccf61390bfdea423",
+    "armeabi-v7a": "e76a149bed047df23171ccccf6ec5763d31a752bac6599ea2c42a6babbcc7187",
+    "x86_64": "b2ff4b1a37ae6f8ef4c7211762c1ba6748bf0b4c3519a1e7a45b48f9bc84349e",
+    "universal": "25244f24d7f4200df2af5490b9168a4e0fe61316ad488c010d94712a2b555fc4"
   }
 }
