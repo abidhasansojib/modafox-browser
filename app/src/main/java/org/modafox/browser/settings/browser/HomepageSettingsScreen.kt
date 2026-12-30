@@ -28,16 +28,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.FormatListNumbered
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.modafox.browser.bookmarks.BookmarkFolder
+import org.modafox.browser.bookmarks.BookmarkManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -47,13 +55,19 @@ import androidx.compose.ui.unit.dp
 import androidx.preference.PreferenceManager
 import org.modafox.browser.R
 import org.modafox.browser.browser.home.HOMEPAGE_MODAFOX
+import org.modafox.browser.browser.home.HOMEPAGE_BOOKMARKS_ALL
+import org.modafox.browser.browser.home.HOMEPAGE_BOOKMARKS_ROOT
+import org.modafox.browser.browser.home.HOMEPAGE_BOOKMARK_LIMIT_CHOICES
 import org.modafox.browser.browser.home.HOMEPAGE_COLUMN_CHOICES
 import org.modafox.browser.browser.home.HOMEPAGE_CUSTOM
 import org.modafox.browser.browser.home.HOMEPAGE_SEARCH_ENGINE
 import org.modafox.browser.browser.home.PREF_HOMEPAGE
+import org.modafox.browser.browser.home.PREF_HOMEPAGE_BOOKMARKS_FOLDER
+import org.modafox.browser.browser.home.PREF_HOMEPAGE_BOOKMARKS_LIMIT
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_COLUMNS
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_CUSTOM_URL
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_SEPARATE_TILES
+import org.modafox.browser.browser.home.PREF_HOMEPAGE_SHOW_BOOKMARKS
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_SHOW_FAVORITES
 import org.modafox.browser.browser.home.PREF_HOMEPAGE_SHOW_RECENT
 import org.modafox.browser.browser.home.HOMEPAGE_PREVIEW_RATIO
@@ -206,6 +220,21 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
     val columnOptions = HOMEPAGE_COLUMN_CHOICES.map {
         it.toString() to if (it == 0) stringResource(R.string.homepage_columns_auto) else it.toString()
     }
+    val bookmarksRevision by BookmarkManager.revision.collectAsState()
+    val bookmarkFolders by produceState<List<BookmarkFolder>>(emptyList(), bookmarksRevision) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { BookmarkManager.getAllFoldersFlat(activity) }.getOrElse { emptyList() }
+        }
+    }
+    val folderAllLabel = stringResource(R.string.homepage_bookmarks_folder_all)
+    val folderRootLabel = stringResource(R.string.homepage_bookmarks_folder_root)
+    val bookmarkFolderOptions = remember(bookmarkFolders, folderAllLabel, folderRootLabel) {
+        listOf(
+            HOMEPAGE_BOOKMARKS_ALL.toString() to folderAllLabel,
+            HOMEPAGE_BOOKMARKS_ROOT.toString() to folderRootLabel
+        ) + bookmarkFolders.map { it.id.toString() to it.name }
+    }
+    val bookmarkLimitOptions = HOMEPAGE_BOOKMARK_LIMIT_CHOICES.map { it.toString() to it.toString() }
     val scopeOptions = listOf("" to defaultProfileName) + profiles.map { it.id to it.name }
 
     fun optionLabel(options: List<Pair<String, String>>, key: String): String =
@@ -245,6 +274,23 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                     title = stringResource(R.string.homepage_columns_title), options = columnOptions, current = layout.columns.toString(),
                     hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
                     onConfirm = { picked -> save { putInt(key(PREF_HOMEPAGE_COLUMNS), picked.toInt()) } },
+                    onDismiss = dismiss
+                )
+                "bookmark_folder" -> HomepageChoiceDialog(
+                    title = stringResource(R.string.homepage_bookmarks_folder_title),
+                    options = bookmarkFolderOptions,
+                    current = bookmarkFolderOptions.firstOrNull { it.first == layout.bookmarksFolderId.toString() }?.first
+                        ?: HOMEPAGE_BOOKMARKS_ALL.toString(),
+                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+                    onConfirm = { picked -> save { putLong(key(PREF_HOMEPAGE_BOOKMARKS_FOLDER), picked.toLong()) } },
+                    onDismiss = dismiss
+                )
+                "bookmark_limit" -> HomepageChoiceDialog(
+                    title = stringResource(R.string.homepage_bookmarks_limit_title),
+                    options = bookmarkLimitOptions,
+                    current = layout.bookmarksLimit.toString(),
+                    hideStatusBar = hideStatusBar, hideSystemNavigation = hideSystemNavigation,
+                    onConfirm = { picked -> save { putInt(key(PREF_HOMEPAGE_BOOKMARKS_LIMIT), picked.toInt()) } },
                     onDismiss = dismiss
                 )
                 "reset" -> HomepageConfirmDialog(
@@ -297,6 +343,24 @@ fun HomepageSettingsPane(activity: SettingsActivity) {
                 Icons.Filled.Bookmark, stringResource(R.string.homepage_show_favorites_title),
                 stringResource(R.string.homepage_show_favorites_summary), layout.showFavorites, optionsEnabled
             ) { flip(PREF_HOMEPAGE_SHOW_FAVORITES, layout.showFavorites) }
+            HomepageSwitchRow(
+                Icons.Filled.Bookmarks, stringResource(R.string.homepage_show_bookmarks_title),
+                stringResource(R.string.homepage_show_bookmarks_summary), layout.showBookmarks, optionsEnabled
+            ) { flip(PREF_HOMEPAGE_SHOW_BOOKMARKS, layout.showBookmarks) }
+            if (layout.showBookmarks) {
+                HomepageValueRow(
+                    Icons.Filled.Folder,
+                    stringResource(R.string.homepage_bookmarks_folder_title),
+                    optionLabel(bookmarkFolderOptions, layout.bookmarksFolderId.toString()).ifEmpty { folderAllLabel },
+                    optionsEnabled
+                ) { dialog = "bookmark_folder" }
+                HomepageValueRow(
+                    Icons.Filled.FormatListNumbered,
+                    stringResource(R.string.homepage_bookmarks_limit_title),
+                    layout.bookmarksLimit.toString(),
+                    optionsEnabled
+                ) { dialog = "bookmark_limit" }
+            }
             HomepageSwitchRow(
                 Icons.Filled.History, stringResource(R.string.homepage_show_recent_title),
                 stringResource(R.string.homepage_show_recent_summary), layout.showRecent, optionsEnabled

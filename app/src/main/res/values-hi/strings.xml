@@ -1204,6 +1204,13 @@
     <string name="homepage_show_favorites_summary">ModaFox होमपेज पर आपकी पिन की गई साइटें और फ़ोल्डर दिखाएं</string>
     <string name="homepage_show_recent_title">हाल ही में देखी गई साइटें दिखाएं</string>
     <string name="homepage_show_recent_summary">ModaFox होमपेज पर हाल ही में देखी गई साइटें दिखाएं</string>
+    <string name="homepage_show_bookmarks_title">बुकमार्क दिखाएं</string>
+    <string name="homepage_show_bookmarks_summary">ModaFox होमपेज पर आइकन के साथ अलग-अलग बुकमार्क दिखाएं</string>
+    <string name="homepage_bookmarks_folder_title">बुकमार्क फ़ोल्डर</string>
+    <string name="homepage_bookmarks_folder_all">सभी बुकमार्क</string>
+    <string name="homepage_bookmarks_folder_root">कोई फ़ोल्डर नहीं</string>
+    <string name="homepage_bookmarks_limit_title">दिखाए गए बुकमार्क</string>
+    <string name="home_see_all">सभी देखें</string>
     <string name="homepage_action_mode">गुप्त मोड स्विच</string>
     <string name="homepage_columns_title">पसंदीदा के कॉलम</string>
     <string name="homepage_columns_auto">अपने-आप</string>

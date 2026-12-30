@@ -1224,6 +1224,13 @@
     <string name="homepage_show_favorites_summary">Ipakita ang mga naka-pin mong site at folder sa homepage ng ModaFox</string>
     <string name="homepage_show_recent_title">Ipakita ang kamakailang binisita</string>
     <string name="homepage_show_recent_summary">Ipakita ang mga site na kamakailan mong binisita sa homepage ng ModaFox</string>
+    <string name="homepage_show_bookmarks_title">Ipakita ang Mga Bookmark</string>
+    <string name="homepage_show_bookmarks_summary">Ipakita ang mga indibidwal na bookmark na may icon sa homepage ng ModaFox</string>
+    <string name="homepage_bookmarks_folder_title">Folder ng Mga Bookmark</string>
+    <string name="homepage_bookmarks_folder_all">Lahat ng bookmark</string>
+    <string name="homepage_bookmarks_folder_root">Walang folder</string>
+    <string name="homepage_bookmarks_limit_title">Mga Ipinapakitang Bookmark</string>
+    <string name="home_see_all">Tingnan lahat</string>
     <string name="homepage_action_mode">Switch ng Incognito</string>
     <string name="homepage_columns_title">Mga column ng paborito</string>
     <string name="homepage_columns_auto">Awtomatiko</string>
